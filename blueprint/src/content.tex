@@ -5,11 +5,12 @@ and are given in normed spaces, with matrices as a special case. Each proof ends
 uses, from this library and from mathlib; elementary algebra of real numbers is not listed.
 
 \section{Constants}
-\begin{center}\footnotesize
-\begin{tabular}{lll}
+{\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{longtable}{lll}
 \toprule
 Result & Constant & Depends on \\
 \midrule
+\endhead
 Inverse of $1-a$, upper & $1/(1-\norm a)$ & $\norm a<1$ \\
 Inverse of $1-a$, lower & $1/(1+\norm a)$ & $\norm a<1$ \\
 Neumann truncation, $n$ terms & $\norm a^n/(1-\norm a)$ & $\norm a<1$, $n$ \\
@@ -61,8 +62,7 @@ Discrete Poisson, maximum norm & $\ell^2/8$ & length $\ell$ of the interval \\
 Finite differences for $-u''=f$ & $M\ell^2h^2/96$ & $M$ and $\ell$ \\
 Upwind, error at time $T$ & $\frac M2cT(1-\nu)h$ & $M$ of $g'$; Courant number $\nu=ck/h\le1$ \\
 \bottomrule
-\end{tabular}
-\end{center}
+\end{longtable}}
 
 \section{Neumann series and spectral radius}\label{sec:neumann}
 Let $R$ be a complete normed ring with $\norm 1=1$ and $a\in R$ with $\norm a<1$.
@@ -948,7 +948,7 @@ For $\theta\ge0$, $\abs{R_\theta(z)}\le1$ whenever $\operatorname{Re}z\le0$ if a
 $\abs{1-\theta z}^2-\abs{1+(1-\theta)z}^2=-2\operatorname{Re}z+(2\theta-1)\abs z^2$. If $\theta<\frac12$, take $z=-t$ with
 $t=\frac2{1-2\theta}+1$.
 \uses{normSq_theta_sub}
-\mathlib{Complex.normSq_apply, Complex.normSq_eq_norm_sq}
+\mathlib{Complex.normSq_eq_norm_sq}
 \end{proof}
 In a real inner product space write one step as $v-u+kg=kf$, where $g$ is the value at $w=\theta v+(1-\theta)u$ of the
 operator of the equation.
