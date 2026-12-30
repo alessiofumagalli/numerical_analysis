@@ -1,6 +1,15 @@
+/-
+Copyright (c) 2026 Alessio Fumagalli. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alessio Fumagalli
+-/
 module
 
 public import Mathlib
+
+/-!
+# Galerkin orthogonality and Céa's lemma
+-/
 
 @[expose] public section
 

@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Alessio Fumagalli. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alessio Fumagalli
+-/
 module
 
 public import Mathlib
@@ -27,7 +32,8 @@ theorem exists_iteratedDeriv_eq_zero (n : ℕ) {g : ℝ → ℝ} (hg : ContDiff 
       w i < z i.succ := (hw i).2
       _ ≤ z j.castSucc := hz.monotone (Fin.succ_le_castSucc_iff.mpr hij)
       _ < w j := (hw j).1
-    obtain ⟨ξ, hξ, hξ0⟩ := ih (g := deriv g) ((contDiff_succ_iff_deriv.mp (by exact_mod_cast hg)).2.2)
+    obtain ⟨ξ, hξ, hξ0⟩ := ih (g := deriv g)
+      ((contDiff_succ_iff_deriv.mp (by exact_mod_cast hg)).2.2)
       hwm hw0
     refine ⟨ξ, ⟨?_, ?_⟩, by rwa [iteratedDeriv_succ']⟩
     · exact ((hw 0).1.le).trans hξ.1

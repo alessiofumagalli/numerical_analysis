@@ -1,6 +1,15 @@
+/-
+Copyright (c) 2026 Alessio Fumagalli. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alessio Fumagalli
+-/
 module
 
 public import Mathlib
+
+/-!
+# Inf-sup conditions and quasi-optimality
+-/
 
 @[expose] public section
 
@@ -24,7 +33,7 @@ theorem quasi_optimal (a : V →L[ℝ] W →L[ℝ] ℝ)
   -- by orthogonality, a(uh - vh, ·) and a(u - vh, ·) agree on Wh
   have hcomp : (a (uh - vh)).comp Wh.subtypeL = (a (u - vh)).comp Wh.subtypeL := by
     ext w
-    have h := horth w w.2
+    have h := horth w w.property
     simp only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
     rw [← sub_add_sub_cancel u uh vh, map_add, add_apply, h, zero_add]
   have hbound : β * ‖uh - vh‖ ≤ ‖a‖ * ‖u - vh‖ := calc

@@ -8,3 +8,10 @@ rev = "master"  # the exact commit is pinned in lake-manifest.json
 
 [[lean_lib]]
 name = "NumericalAnalysis"
+
+[leanOptions]
+autoImplicit = false
+pp.unicode.fun = true
+maxSynthPendingDepth = 3
+weak.linter.mathlibStandardSet = true
+weak.linter.style.header = true

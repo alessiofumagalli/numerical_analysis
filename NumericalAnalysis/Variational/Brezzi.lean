@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Alessio Fumagalli. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alessio Fumagalli
+-/
 module
 
 public import Mathlib
@@ -177,22 +182,23 @@ theorem mixed_galerkin_error {V Q : Type*} [NormedAddCommGroup V] [InnerProductS
     let g' : Qh →L[ℝ] ℝ := (b (u - vh)).comp Qh.subtypeL
     have ha'n := norm_bilinearComp_le a Vh.subtypeL (Submodule.norm_subtypeL_le Vh)
     have hf' : ‖f'‖ ≤ ‖a‖ * ‖u - vh‖ + ‖b‖ * ‖p - qh‖ := by
-      refine (norm_comp_subtypeL_le Vh _).trans ((norm_add_le _ _).trans (add_le_add (a.le_opNorm _) ?_))
+      refine (norm_comp_subtypeL_le Vh _).trans
+        ((norm_add_le _ _).trans (add_le_add (a.le_opNorm _) ?_))
       rw [← b.opNorm_flip]
       exact b.flip.le_opNorm _
     have hg' : ‖g'‖ ≤ ‖b‖ * ‖u - vh‖ := (norm_comp_subtypeL_le Qh _).trans (b.le_opNorm _)
     obtain ⟨w, r, hwr, hw, -, huniq⟩ := brezzi a' b' f' g' hα hβ
-      (fun v hv => ha v v.2 fun q hq => hv ⟨q, hq⟩) (fun q => hb q q.2)
+      (fun v hv => ha v v.property fun q hq => hv ⟨q, hq⟩) (fun q => hb q q.property)
     have hsol : IsSaddlePoint a' b' f' g' ⟨uh - vh, Vh.sub_mem huh hvh⟩
         ⟨ph - qh, Qh.sub_mem hph hqh⟩ := by
       constructor
       · intro v
-        have h := h1 v v.2
+        have h := h1 v v.property
         change a (uh - vh) v + b v (ph - qh) = a (u - vh) v + b v (p - qh)
         simp only [map_sub, sub_apply] at h ⊢
         linarith
       · intro q
-        have h := h2 q q.2
+        have h := h2 q q.property
         change b (uh - vh) q = b (u - vh) q
         simp only [map_sub, sub_apply] at h ⊢
         linarith
@@ -213,12 +219,13 @@ theorem mixed_galerkin_error {V Q : Type*} [NormedAddCommGroup V] [InnerProductS
       have h4 : (b.flip (ph - qh)).comp Vh.subtypeL
           = (a (u - uh) + b.flip (p - qh)).comp Vh.subtypeL := by
         ext v
-        have h := h1 v v.2
+        have h := h1 v v.property
         change b v (ph - qh) = a (u - uh) v + b v (p - qh)
         simp only [map_sub] at h ⊢
         linarith
       rw [h4]
-      refine (norm_comp_subtypeL_le Vh _).trans ((norm_add_le _ _).trans (add_le_add (a.le_opNorm _) ?_))
+      refine (norm_comp_subtypeL_le Vh _).trans
+        ((norm_add_le _ _).trans (add_le_add (a.le_opNorm _) ?_))
       rw [← b.opNorm_flip]
       exact b.flip.le_opNorm _
     have h5 : ‖ph - qh‖ ≤ (‖a‖ * ‖u - uh‖ + ‖b‖ * ‖p - qh‖) / β := by

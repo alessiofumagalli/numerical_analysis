@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Alessio Fumagalli. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alessio Fumagalli
+-/
 module
 
 public import Mathlib
@@ -44,12 +49,12 @@ theorem galerkin_exists_unique {V : Type*} [NormedAddCommGroup V] [InnerProductS
     ∃ uh ∈ Vh, (∀ v ∈ Vh, a uh v = f v) ∧ ‖uh‖ ≤ ‖f‖ / α ∧
       ∀ w ∈ Vh, (∀ v ∈ Vh, a w v = f v) → w = uh := by
   obtain ⟨u, hu, hn, huniq⟩ := lax_milgram (a.bilinearComp Vh.subtypeL Vh.subtypeL)
-    (f.comp Vh.subtypeL) hα (fun v => hcoer v v.2)
-  refine ⟨u, u.2, fun v hv => hu ⟨v, hv⟩, ?_, fun w hw h => ?_⟩
+    (f.comp Vh.subtypeL) hα (fun v => hcoer v v.property)
+  refine ⟨u, u.property, fun v hv => hu ⟨v, hv⟩, ?_, fun w hw h => ?_⟩
   · refine hn.trans ?_
     gcongr
     refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
     exact mul_le_of_le_one_right (norm_nonneg _) (Submodule.norm_subtypeL_le Vh)
-  · exact congrArg Subtype.val (huniq ⟨w, hw⟩ fun v => h v v.2)
+  · exact congrArg Subtype.val (huniq ⟨w, hw⟩ fun v => h v v.property)
 
 end NumericalAnalysis

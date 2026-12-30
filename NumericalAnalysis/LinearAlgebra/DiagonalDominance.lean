@@ -1,3 +1,8 @@
+/-
+Copyright (c) 2026 Alessio Fumagalli. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alessio Fumagalli
+-/
 module
 
 public import Mathlib
@@ -63,7 +68,8 @@ theorem norm_le_of_diagDominant {A : Matrix ι ι ℝ} {δ : ℝ} (hδ : 0 < δ)
 theorem isMMatrix_of_diagDominant {A : Matrix ι ι ℝ}
     (hdom : IsStrictDiagDominant A)
     (hdiag : ∀ i, 0 < A i i) (hoff : ∀ i j, i ≠ j → A i j ≤ 0) : IsMMatrix A := by
-  have hdet : IsUnit A.det := (det_ne_zero_of_sum_row_lt_diag fun k => by simpa only [Real.norm_eq_abs] using hdom k).isUnit
+  have hdet : IsUnit A.det :=
+    (det_ne_zero_of_sum_row_lt_diag fun k => by simpa only [Real.norm_eq_abs] using hdom k).isUnit
   -- inverse positivity: `0 ≤ A x` implies `0 ≤ x`
   have hpos : ∀ x : ι → ℝ, 0 ≤ A *ᵥ x → 0 ≤ x := by
     intro x hx k
