@@ -62,7 +62,7 @@ Discrete Poisson, maximum norm & $\ell^2/8$ & length $\ell$ of the interval \\
 Finite differences for $-u''=f$ & $M\ell^2h^2/96$ & $M$ and $\ell$ \\
 Upwind, error at time $T$ & $\frac M2cT(1-\nu)h$ & $M$ of $g'$; Courant number $\nu=ck/h\le1$ \\
 Petrov--Galerkin, Hilbert spaces & $\norm a/\beta$ & $\beta$ discrete inf-sup constant \\
-Heun, local error & $\left(\frac M{12}+\frac{\Lambda M_2}4\right)h^3$ & $M_2\ge\norm{y''}$, $M$ Lipschitz constant of $y''$, $\Lambda$ of $f$ \\
+Heun, local error & $\left(\frac M{12}+\frac{\Lambda M_2}4\right)h^3$ & $\norm{y''}\le M_2$; $M$ of $y''$, $\Lambda$ of $f$ \\
 Heun, increment & $\Lambda(1+\frac{h\Lambda}2)$ & Lipschitz constant \\
 GMRES, squared residual & $\left(1-\frac{m^2}{\Gamma^2}\right)^n$ & $m\norm v^2\le(Av,v)$, $\norm{Av}\le\Gamma\norm v$ \\
 Richardson extrapolation & $C\frac{\delta^q+\delta^p}{1-\delta^p}h^q$ & remainder $Ch^q$, leading term $ch^p$, ratio $\delta$ \\
