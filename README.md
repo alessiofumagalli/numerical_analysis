@@ -8,14 +8,19 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 
 | Folder | Content |
 | --- | --- |
-| `NumericalAnalysis/Analysis` | general inequalities |
-| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, eigenvalue perturbation |
-| `NumericalAnalysis/Nonlinear` | Newton's method |
-| `NumericalAnalysis/ODE` | one-step methods, forward Euler |
-| `NumericalAnalysis/Approximation` | projections, Lebesgue constant, Lagrange interpolation error |
-| `NumericalAnalysis/Quadrature` | midpoint, trapezoidal and composite rules |
+| `NumericalAnalysis/Analysis` | general inequalities, Richardson extrapolation |
+| `NumericalAnalysis/Analysis/InnerProductSpace` | conjugate gradient, GMRES |
+| `NumericalAnalysis/Analysis/Matrix` | Cholesky, QR, least squares |
+| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, power method, eigenvalue perturbation |
+| `NumericalAnalysis/LinearAlgebra/Matrix` | LU, SOR |
+| `NumericalAnalysis/FloatingPoint` | roundoff unit, accumulation of rounding errors |
+| `NumericalAnalysis/Nonlinear` | bisection, fixed point iterations, Newton, secant |
+| `NumericalAnalysis/ODE` | one-step methods, Euler, theta method, Heun, explicit Runge-Kutta, Adams-Bashforth, zero-stability |
+| `NumericalAnalysis/Approximation` | projections, Lebesgue constant, Lagrange and piecewise linear interpolation |
+| `NumericalAnalysis/Quadrature` | midpoint, trapezoidal, Simpson, composite and Gauss rules |
+| `NumericalAnalysis/FiniteDifference` | Poisson problem, schemes for the transport equation |
 | `NumericalAnalysis/Stability` | well-posedness, consistency, stability, convergence |
-| `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Fortin's criterion, Brezzi, mixed Galerkin error |
+| `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Babuška, Xu-Zikatanov, Fortin's criterion, Brezzi, mixed Galerkin error |
 | `blueprint` | LaTeX statements and proofs, each linked to its Lean declaration |
 
 ## Build

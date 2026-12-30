@@ -68,12 +68,12 @@ GMRES, squared residual & $\left(1-\frac{m^2}{\Gamma^2}\right)^n$ & $m\norm v^2\
 Richardson extrapolation & $C\frac{\delta^q+\delta^p}{1-\delta^p}h^q$ & remainder $Ch^q$, leading term $ch^p$, ratio $\delta$ \\
 Rounding to $t$ digits in base $\beta$ & $\frac12\beta^{1-t}$ & relative error \\
 Product of $n$ factors $(1+\delta)^{\pm1}$ & $\gamma_n=\frac{nu}{1-nu}$ & $\abs\delta\le u$, $nu<1$ \\
-Explicit Runge--Kutta, increment & $\sum_i\abs{b_i}L_i$ & $L_i=\Lambda\bigl(1+h\sum_{j<i}\abs{a_{ij}}L_j\bigr)$ \\
+Explicit Runge--Kutta & $\sum_i\abs{b_i}L_i$ & Lipschitz constant, $L_i$ of the stages \\
 Adams--Bashforth, two steps, local error & $\frac5{12}Mh^3$ & $M$ Lipschitz constant of $y''$ \\
 Lax--Wendroff, dissipation & $\frac{\nu^2(1-\nu^2)}4$ & times $\sum_j\norm{u_{j+1}-2u_j+u_{j-1}}^2$ \\
 Lax--Friedrichs, dissipation & $\frac{1-\nu^2}4$ & times $\sum_j\norm{u_{j+1}-u_{j-1}}^2$ \\
 Upwind, dissipation & $\nu(1-\nu)$ & times $\sum_j\norm{u_j-u_{j-1}}^2$ \\
-Secant method & $\abs{e_{k+1}}\le\frac M{2m}\abs{e_k}\abs{e_{k-1}}$ & $\abs{f'}\ge m$, $M$ Lipschitz constant of $f'$ \\
+Secant method & $\frac M{2m}$ & $\abs{e_{k+1}}$ against $\abs{e_k}\abs{e_{k-1}}$ \\
 \bottomrule
 \end{longtable}}
 
@@ -1516,9 +1516,9 @@ Expand the square; sums on $G$ are invariant by translation.
 The differences on the right are three-point schemes too: apply the lemma to each term and compare the coefficients.
 \uses{sum_norm_threePoint_sq, threePoint, upwind, laxFriedrichs, laxWendroff, centred}
 \end{proof}
-\begin{corollary}\lean{laxFriedrichs_energy_le, laxWendroff_energy_le}
+\begin{theorem}[Stability]\lean{laxFriedrichs_energy_le, laxWendroff_energy_le}
 If $\abs\nu\le1$ the Lax--Friedrichs and Lax--Wendroff schemes do not increase the norm.
-\end{corollary}
+\end{theorem}
 \begin{proof}
 $1-\nu^2\ge0$.
 \uses{laxFriedrichs_energy, laxWendroff_energy}
