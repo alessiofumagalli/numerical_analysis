@@ -7,6 +7,7 @@ public import NumericalAnalysis.Analysis.Matrix.Cholesky
 public import NumericalAnalysis.Analysis.Matrix.QR
 public import NumericalAnalysis.Analysis.RichardsonExtrapolation
 public import NumericalAnalysis.Analysis.Taylor
+public import NumericalAnalysis.Approximation.Hermite
 public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation
