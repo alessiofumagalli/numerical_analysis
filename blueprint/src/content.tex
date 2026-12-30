@@ -42,6 +42,7 @@ C\'ea, symmetric form & $\sqrt{\norm a/\alpha}$ & same \\
 Discrete inf-sup & $1+\norm a/\beta$ & continuity, inf-sup \\
 LU pivots & $u_{ii}=\det A_{\le i}/\det A_{<i}$ & leading principal minors \\
 Cholesky factor, entries & $\abs{h_{ij}}\le\sqrt{a_{jj}}$ & diagonal of $A$ \\
+Conjugate gradient, energy norm & $2c^n/(1+c^{2n})$, $c=\frac{\sqrt M-\sqrt m}{\sqrt M+\sqrt m}$ & spectral bounds $m,M$; $n$ steps \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -584,6 +585,112 @@ $\bigl(\frac{M-m}{M+m}\bigr)^2(Ae,e)$.
 The new energy is $(Ae,e)-\norm{Ae}^4/(A^2e,Ae)$; apply Kantorovich's inequality.
 \uses{kantorovich}
 \end{proof}
+
+\section{Conjugate gradient method}
+$A$ is a symmetric operator on a real inner product space $H$, not necessarily complete or finite
+dimensional, with $(Av,v)>0$ for $v\ne0$. The energy of $v$ is $(Av,v)$.
+\begin{definition}[Krylov space]\lean{krylov}
+$K_n(A,r)=\operatorname{span}\{r,Ar,\dots,A^{n-1}r\}$.
+\end{definition}
+\begin{lemma}\lean{pow_apply_mem_krylov, krylov_mono, apply_mem_krylov, aeval_apply_mem_krylov}
+$K_n\subset K_k$ for $n\le k$; $AK_n\subset K_{n+1}$; $q(A)r\in K_n$ if $\deg q<n$.
+\end{lemma}
+\begin{proof}
+Check the generators, then use linearity.
+\uses{pow_apply_mem_krylov}
+\mathlib{Submodule.span_induction, Submodule.span_mono, Polynomial.aeval_eq_sum_range}
+\end{proof}
+\begin{definition}[Conjugate gradient]\lean{CG.State, CG.alpha, CG.nextR, CG.beta, CG.step, CG.iter}
+From $r_0=p_0=b-Ax_0$,
+\[ \alpha_n=\frac{(p_n,r_n)}{(Ap_n,p_n)},\quad x_{n+1}=x_n+\alpha_np_n,\quad r_{n+1}=r_n-\alpha_nAp_n,\quad
+\beta_n=\frac{(Ap_n,r_{n+1})}{(Ap_n,p_n)},\quad p_{n+1}=r_{n+1}-\beta_np_n, \]
+where a quotient with zero denominator is zero: after termination the state does not change.
+\end{definition}
+\begin{lemma}\lean{CG.iter_succ_x, CG.iter_succ_r, CG.iter_succ_p, CG.residual_eq, CG.residual_eq_zero_of_le}
+$r_n=b-Ax_n$. If $r_n=0$, then $r_k=0$ for $k\ge n$.
+\end{lemma}
+\begin{proof}
+Induction on the recurrences.
+\uses{CG.iter_succ_x, CG.iter_succ_r}
+\end{proof}
+\begin{theorem}[Orthogonality]\lean{CG.invariants, CG.inner_residual, CG.inner_direction}
+$(p_n,r_n)=\norm{r_n}^2$ and $(r_n,p_i)=0$ for $i<n$. For $i\ne j$, $(r_i,r_j)=0$ and $(Ap_i,p_j)=0$.
+\end{theorem}
+\begin{proof}
+Induction on $n$, all relations together. $(r_{n+1},p_n)=0$ by the choice of $\alpha_n$, and $(Ap_n,p_{n+1})=0$ by the choice of
+$\beta_n$. Since $r_i=p_i+\beta_{i-1}p_{i-1}$, also $(r_{n+1},r_i)=0$ for $i\le n$. For $i<n$, $\alpha_iAp_i=r_i-r_{i+1}$ is orthogonal to $r_{n+1}$. If
+$\alpha_i=0$, then $r_i=0$, because $(p_i,r_i)=\norm{r_i}^2$, and all later residuals vanish.
+\uses{CG.invariants, CG.iter_succ_r, CG.iter_succ_p, CG.residual_eq_zero_of_le}
+\mathlib{real_inner_comm, real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Finite termination]\lean{CG.residual_eq_zero_of_finrank_le}
+If $\dim H\le n<\infty$, then $r_n=0$.
+\end{theorem}
+\begin{proof}
+Otherwise $r_0,\dots,r_n$ are $n+1$ nonzero, pairwise orthogonal vectors.
+\uses{CG.inner_residual, CG.residual_eq_zero_of_le}
+\mathlib{linearIndependent_of_ne_zero_of_inner_eq_zero, LinearIndependent.fintype_card_le_finrank}
+\end{proof}
+\begin{lemma}\lean{CG.mem_krylov, CG.inner_residual_eq_zero_of_mem_krylov}
+$x_n-x_0\in K_n(A,r_0)$, $r_n,p_n\in K_{n+1}(A,r_0)$, and $r_n$ is orthogonal to $K_n(A,r_0)$.
+\end{lemma}
+\begin{proof}
+The inclusions follow by induction. If $r_n\ne0$, no earlier $\alpha_i$ vanishes, so
+$Ap_i=\alpha_i\inv(r_i-r_{i+1})\in\operatorname{span}\{p_0,\dots,p_{i+1}\}$. Hence $K_n\subset\operatorname{span}\{p_0,\dots,p_{n-1}\}$, which is orthogonal to $r_n$.
+\uses{CG.invariants, CG.iter_succ_x, CG.iter_succ_r, CG.iter_succ_p, CG.residual_eq_zero_of_le, krylov_mono, apply_mem_krylov, pow_apply_mem_krylov}
+\mathlib{Submodule.span_induction, Submodule.span_le}
+\end{proof}
+\begin{theorem}[Optimality]\lean{CG.energy_error_le_of_mem_krylov, CG.energy_error_le_aeval}
+Let $Ax=b$. Among the elements of $x_0+K_n(A,r_0)$, $x_n$ minimizes the energy of the error. In
+particular, for every polynomial $q$ of degree at most $n$ with $q(0)=1$, the energy of $x-x_n$ is at most that of $q(A)(x-x_0)$.
+\end{theorem}
+\begin{proof}
+Let $e=x-x_n$ and $y\in K_n$. Then $x-(x_0+y)=e+w$ with $w\in K_n$ and $(Ae,w)=(r_n,w)=0$, so the energies add up. For
+the second part, $q=1+tq'$ and $q(A)(x-x_0)=x-x_0+q'(A)r_0$, with $q'(A)r_0\in K_n$.
+\uses{CG.energy_error_le_of_mem_krylov, CG.residual_eq, CG.mem_krylov, CG.inner_residual_eq_zero_of_mem_krylov, aeval_apply_mem_krylov}
+\mathlib{Polynomial.divX_mul_X_add, Polynomial.natDegree_divX_eq_natDegree_tsub_one}
+\end{proof}
+\begin{lemma}\lean{inner_aeval_eq}
+If $Tv=\mu v$ with $T$ symmetric, $(v,q(T)e)=q(\mu)(v,e)$ for every polynomial $q$.
+\end{lemma}
+\begin{proof}
+On powers, by induction, moving $T$ to the other side.
+\mathlib{Polynomial.aeval_eq_sum_range, Polynomial.eval_eq_sum_range}
+\end{proof}
+\begin{theorem}\lean{energy_aeval_le_of_finiteDimensional, energy_aeval_le}
+Let $m\norm v^2\le(Av,v)\le M\norm v^2$ with $m\ge0$, and $\abs q\le C$ on $[m,M]$. The energy of
+$q(A)e$ is at most $C^2$ times that of $e$.
+\end{theorem}
+\begin{proof}
+In finite dimension, expand on an orthonormal basis of eigenvectors: the energy is
+$\sum_i\mu_i(v_i,\cdot)^2$ with $\mu_i\in[m,M]$. In general, let $P$ be the orthogonal projection on $K=K_{d+1}(A,e)$, with
+$d=\deg q$, and $T=PA$ on $K$. $T$ is symmetric with the same bounds, and $T^ie=A^ie$ for $i\le d$, so $q(T)e=q(A)e$; the energies
+of $A$ and $T$ agree on $K$.
+\uses{energy_aeval_le_of_finiteDimensional, inner_aeval_eq, pow_apply_mem_krylov}
+\mathlib{LinearMap.IsSymmetric.apply_eigenvectorBasis, OrthonormalBasis.sum_inner_mul_inner, Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self}
+\end{proof}
+\begin{lemma}\lean{exists_polynomial_abs_eval_le}
+Let $0<m\le M$ and $c=(\sqrt M-\sqrt m)/(\sqrt M+\sqrt m)$. There is a polynomial $q$ of degree at most $n$ with $q(0)=1$ and
+$\abs q\le2c^n/(1+c^{2n})$ on $[m,M]$.
+\end{lemma}
+\begin{proof}
+If $m=M$, take $(1-t/m)^n$. Otherwise let $T_n$ be the Chebyshev polynomial and
+$q(t)=T_n\bigl(\frac{M+m-2t}{M-m}\bigr)/T_n(z)$ with $z=\frac{M+m}{M-m}$. The numerator is at most $1$ on $[m,M]$. Since $z=\frac12(c+c\inv)=\cosh(\log c)$,
+$T_n(z)=\cosh(n\log c)=\frac12(c^n+c^{-n})$.
+\mathlib{Polynomial.Chebyshev.T_real_cosh, Polynomial.Chebyshev.abs_eval_T_real_le_one, Real.cosh_log, Polynomial.natDegree_comp_le}
+\end{proof}
+\begin{theorem}[Convergence]\lean{CG.energy_error_le}
+Let $m\norm v^2\le(Av,v)\le M\norm v^2$ with $0<m\le M$, $Ax=b$, and $c$ as above. Then
+\[ (A(x-x_n),x-x_n)\le\Bigl(\frac{2c^n}{1+c^{2n}}\Bigr)^2(A(x-x_0),x-x_0). \]
+\end{theorem}
+\begin{proof}
+Combine the optimality, the previous theorem and the lemma.
+\uses{CG.energy_error_le_aeval, energy_aeval_le, exists_polynomial_abs_eval_le}
+\end{proof}
+\begin{remark}
+With $\kappa=M/m$, $c=(\sqrt\kappa-1)/(\sqrt\kappa+1)$: this is the bound of Theorem 4.12 in \cite{QSS}, here without
+restriction on the dimension. In the energy norm the factor is at most $2c^n$, against $((\kappa-1)/(\kappa+1))^n$ for steepest descent.
+\end{remark}
 
 \section{Perturbation of eigenvalues}
 \begin{theorem}[Bauer--Fike]\lean{bauer_fike}

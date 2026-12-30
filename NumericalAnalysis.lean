@@ -1,6 +1,7 @@
 module
 
 public import NumericalAnalysis.Analysis.Inequalities
+public import NumericalAnalysis.Analysis.InnerProductSpace.ConjugateGradient
 public import NumericalAnalysis.Analysis.Matrix.Cholesky
 public import NumericalAnalysis.Analysis.Matrix.QR
 public import NumericalAnalysis.Analysis.Taylor
