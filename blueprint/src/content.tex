@@ -43,6 +43,8 @@ Discrete inf-sup & $1+\norm a/\beta$ & continuity, inf-sup \\
 LU pivots & $u_{ii}=\det A_{\le i}/\det A_{<i}$ & leading principal minors \\
 Cholesky factor, entries & $\abs{h_{ij}}\le\sqrt{a_{jj}}$ & diagonal of $A$ \\
 Conjugate gradient, energy norm & $2c^n/(1+c^{2n})$, $c=\frac{\sqrt M-\sqrt m}{\sqrt M+\sqrt m}$ & spectral bounds $m,M$; $n$ steps \\
+Simpson, one interval & $M(b-a)^5/2880$ & Lipschitz constant $M$ of $f'''$ \\
+Simpson, composite & $M(b-a)h^4/2880$ & same; $h$ length of each interval \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -847,6 +849,36 @@ composite rule has error at most $K\,(Nh)\,h^p$.
 Additivity of the integral and the triangle inequality.
 \mathlib{intervalIntegral.sum_integral_adjacent_intervals, norm_sum_le}
 \end{proof}
+
+\begin{lemma}\lean{norm_le_of_norm_deriv_le_pow}
+If $g(0)=0$ and $\norm{g'(t)}\le Kt^k$ on $[0,h)$, then $\norm{g(t)}\le\frac K{k+1}t^{k+1}$ on $[0,h]$.
+\end{lemma}
+\begin{proof}
+Compare with $\frac K{k+1}t^{k+1}$, whose derivative is $Kt^k$.
+\mathlib{image_norm_le_of_norm_deriv_right_le_deriv_boundary, hasDerivAt_pow}
+\end{proof}
+\begin{theorem}[Simpson's rule]\lean{norm_integral_sub_simpson_le}
+Let $f$ be three times differentiable on $[a,b]$, with $f'''$ Lipschitz of constant $M$. Then
+\[ \Bigl\lVert\int_a^bf-\frac{b-a}6\Bigl(f(a)+4f\bigl(\tfrac{a+b}2\bigr)+f(b)\Bigr)\Bigr\rVert\le\frac M{2880}(b-a)^5. \]
+\end{theorem}
+\begin{proof}
+Let $c=(a+b)/2$ and let $g(t)$ be the error of the rule on $[c-t,c+t]$. Then $g(0)=g'(0)=g''(0)=0$ and
+$g'''(t)=-\frac t3\bigl(f'''(c+t)-f'''(c-t)\bigr)$, so $\norm{g'''(t)}\le\frac{2M}3t^2$. Integrating three times,
+$\norm{g(t)}\le\frac{2M}{3\cdot3\cdot4\cdot5}t^5=\frac M{90}t^5$; take $t=(b-a)/2$.
+\uses{norm_le_of_norm_deriv_le_pow}
+\mathlib{intervalIntegral.integral_hasDerivAt_right, intervalIntegral.continuousOn_primitive_interval}
+\end{proof}
+\begin{theorem}\lean{norm_integral_sub_composite_simpson_le}
+On $N$ intervals of length $h$ the error is at most $\frac M{2880}(Nh)h^4$.
+\end{theorem}
+\begin{proof}
+Sum the errors on the intervals.
+\uses{norm_integral_sub_composite_le, norm_integral_sub_simpson_le}
+\end{proof}
+\begin{remark}
+For $f\in C^4$ one takes $M=\max\norm{f^{(4)}}$, and the constant is the classical one. If $f$ is a
+polynomial of degree at most three, $M=0$ and the rule is exact.
+\end{remark}
 
 \section{Galerkin methods}
 $V,W$ are real normed spaces, $a$ is a bounded bilinear form with norm $\norm a$.

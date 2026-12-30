@@ -19,6 +19,7 @@ public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.Nonlinear.Newton
 public import NumericalAnalysis.ODE.OneStep
 public import NumericalAnalysis.Quadrature.MidpointTrapezoid
+public import NumericalAnalysis.Quadrature.Simpson
 public import NumericalAnalysis.Stability.Convergence
 public import NumericalAnalysis.Stability.WellPosed
 public import NumericalAnalysis.Variational.Brezzi
