@@ -30,6 +30,7 @@ public import NumericalAnalysis.Quadrature.MidpointTrapezoid
 public import NumericalAnalysis.Quadrature.Simpson
 public import NumericalAnalysis.Stability.Convergence
 public import NumericalAnalysis.Stability.WellPosed
+public import NumericalAnalysis.Variational.Babuska
 public import NumericalAnalysis.Variational.Brezzi
 public import NumericalAnalysis.Variational.Cea
 public import NumericalAnalysis.Variational.Fortin

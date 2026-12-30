@@ -61,6 +61,7 @@ Centered second difference & $Mh^4/12$ & Lipschitz constant $M$ of $u'''$ \\
 Discrete Poisson, maximum norm & $\ell^2/8$ & length $\ell$ of the interval \\
 Finite differences for $-u''=f$ & $M\ell^2h^2/96$ & $M$ and $\ell$ \\
 Upwind, error at time $T$ & $\frac M2cT(1-\nu)h$ & $M$ of $g'$; Courant number $\nu=ck/h\le1$ \\
+Petrov--Galerkin, Hilbert spaces & $\norm a/\beta$ & $\beta$ discrete inf-sup constant \\
 \bottomrule
 \end{longtable}}
 
@@ -1357,6 +1358,36 @@ is present. The bound for $u$ agrees with the one obtained in \cite{Quarteroni} 
 the discrete affine kernel and the lifting constant $1+\norm b/\beta$.
 \end{remark}
 
+\subsection*{Babu\v{s}ka's theorem}
+$V,W$ are real Hilbert spaces and $a$ is a bounded bilinear form on $V\times W$.
+\begin{theorem}[Babu\v{s}ka]\lean{babuska, babuska_iff}
+Let $\beta>0$. The following are equivalent:
+\begin{enumerate}
+\item for every $f\in W'$ there is exactly one $u\in V$ with $a(u,\cdot)=f$, and $\norm u\le\norm f/\beta$;
+\item $\beta\norm v\le\norm{a(v,\cdot)}_{W'}$ for all $v\in V$, and $a(\cdot,w)=0$ only for $w=0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+From (2) to (1): the second part of the inf-sup lemma, applied to the transposed form, gives $u$ and its bound, since $f$ vanishes on the trivial
+kernel. The difference of two solutions satisfies $\beta\norm{v-u}\le0$. From (1) to (2): $v$ is the solution for the datum $a(v,\cdot)$, which gives the
+inf-sup condition; if $a(\cdot,w)=0$, the solution for the datum $(w,\cdot)$ gives $\norm w^2=0$.
+\uses{inf_sup_solve, babuska}
+\mathlib{norm_le_zero_iff, inner_self_eq_zero}
+\end{proof}
+\begin{theorem}[Xu--Zikatanov]\lean{quasi_optimal_of_inner}
+Let $V_h\ne\{0\}$ and $W_h$ be subspaces with $\beta\norm v\le\norm{a(v,\cdot)}_{W_h'}$ for all $v\in V_h$, $\beta>0$. If $u_h\in V_h$ and
+$a(u-u_h,w)=0$ for all $w\in W_h$, then $\norm{u-u_h}\le\frac{\norm a}\beta\norm{u-v_h}$ for every $v_h\in V_h$. Completeness is not needed.
+\end{theorem}
+\begin{proof}
+If $x_h\in V_h$ and $a(x-x_h,\cdot)=0$ on $W_h$, then $\beta\norm{x_h}\le\norm a\norm x$; with $x=x_h\ne0$ this gives $\beta\le\norm a$. Let $p=u_h-v_h$ and
+$q=u-u_h$, so that $u-v_h=p+q$. If $p=0$ or $q=0$ the estimate is clear. Otherwise let $x_h=\frac{\norm q}{\norm p}p$ and $x=x_h+\frac{\norm p}{\norm q}q$.
+Expanding the squares, $\norm x=\norm{p+q}$, and $\norm{x_h}=\norm q$: the bound for $x_h$ is the claim.
+\mathlib{norm_add_sq_real, ContinuousLinearMap.opNorm_comp_le, Submodule.norm_subtypeL_le, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{remark}
+The estimate is in \cite{XZ}; \cite[Theorem 3.2]{Bacuta} states it for symmetric forms. The classical proof gives $1+\norm a/\beta$.
+\end{remark}
+
 \section{An elementary inequality}
 \begin{lemma}[Young]\lean{young_eps}
 For $\varepsilon>0$, $\displaystyle ab\le\frac\varepsilon2a^2+\frac1{2\varepsilon}b^2$.
@@ -1378,4 +1409,6 @@ Theorem 15.6.
 \bibitem{QSS} A.~Quarteroni, R.~Sacco, F.~Saleri, \emph{Numerical Mathematics}, 2nd ed., Springer, 2007.
 \bibitem{GW} G.~H.~Golub, J.~H.~Welsch, Calculation of Gauss quadrature rules, \emph{Math. Comp.} 23 (1969), 221--230.
 \bibitem{LeV} R.~J.~LeVeque, \emph{Finite Volume Methods for Hyperbolic Problems}, Cambridge University Press, 2002. Section 8.6.
+\bibitem{XZ} J.~Xu, L.~Zikatanov, Some observations on Babu\v{s}ka and Brezzi theories, \emph{Numer. Math.} 94 (2003), 195--202.
+\bibitem{Bacuta} C.~Bacuta, \emph{A note on stability and optimal approximation estimates for symmetric saddle point systems}, arXiv:1411.0634. Theorem 3.2.
 \end{thebibliography}
