@@ -73,6 +73,7 @@ Adams--Bashforth, two steps, local error & $\frac5{12}Mh^3$ & $M$ Lipschitz cons
 Lax--Wendroff, dissipation & $\frac{\nu^2(1-\nu^2)}4$ & times $\sum_j\norm{u_{j+1}-2u_j+u_{j-1}}^2$ \\
 Lax--Friedrichs, dissipation & $\frac{1-\nu^2}4$ & times $\sum_j\norm{u_{j+1}-u_{j-1}}^2$ \\
 Upwind, dissipation & $\nu(1-\nu)$ & times $\sum_j\norm{u_j-u_{j-1}}^2$ \\
+Secant method & $\abs{e_{k+1}}\le\frac M{2m}\abs{e_k}\abs{e_{k-1}}$ & $\abs{f'}\ge m$, $M$ Lipschitz constant of $f'$ \\
 \bottomrule
 \end{longtable}}
 
@@ -994,6 +995,42 @@ If $K,e_k\ge0$ and $e_{k+1}\le Ke_k^2$, then $Ke_k\le(Ke_0)^{2^k}$.
 Induction on $k$, from $Ke_{k+1}\le(Ke_k)^2$.
 \mathlib{pow_mul, pow_succ}
 \end{proof}
+
+\subsection*{The secant method}
+$f$ is differentiable on a convex set $s\subseteq\mathbb R$, $\abs{f'}\ge m>0$, $f'$ is Lipschitz of constant $M$ and $f(\alpha)=0$.
+\begin{definition}\lean{secantStep}
+From $a$ and $b$ the next iterate is $b-f(b)\frac{b-a}{f(b)-f(a)}$.
+\end{definition}
+\begin{lemma}\lean{mul_abs_sub_le_abs_sub, abs_mul_sub_mul_le}
+For $a,b\in s$: $m\abs{b-a}\le\abs{f(b)-f(a)}$, and
+\[\bigl|(f(b)-f(a))(b-\alpha)-(f(b)-f(\alpha))(b-a)\bigr|\le\frac M2\abs{b-\alpha}\abs{a-\alpha}\abs{b-a}.\]
+\end{lemma}
+\begin{proof}
+The first is the mean value theorem. For the second let
+$\varphi(t)=(f(b)-f(b+t(a-b)))(b-\alpha)-(f(b)-f(b+t(\alpha-b)))(b-a)$. Then $\varphi(0)=0$ and $\varphi'(t)$ is $(b-a)(b-\alpha)$ times a difference of values of $f'$ at points
+with distance $t\abs{a-\alpha}$, so $\abs{\varphi'(t)}\le Mt\abs{b-\alpha}\abs{a-\alpha}\abs{b-a}$; integrate on $[0,1]$.
+\mathlib{exists_hasDerivAt_eq_slope, image_norm_le_of_norm_deriv_right_le_deriv_boundary}
+\end{proof}
+\begin{theorem}[Error of one step]\lean{abs_secantStep_sub_le}
+If $a\ne b$, the distance of the next iterate from $\alpha$ is at most $\frac M{2m}\abs{b-\alpha}\abs{a-\alpha}$.
+\end{theorem}
+\begin{proof}
+The new error is the left-hand side of the lemma divided by $f(b)-f(a)$, which is at least $m\abs{b-a}$ in modulus.
+\uses{mul_abs_sub_le_abs_sub, abs_mul_sub_mul_le, secantStep}
+\end{proof}
+\begin{theorem}[Local convergence]\lean{abs_secant_sub_le}
+Let the assumptions hold on $[\alpha-\rho,\alpha+\rho]$, let $K=\frac M{2m}$ and $K\rho<1$. If $x_0\ne x_1$ are in this interval, all the iterates are, and
+$K\abs{x_k-\alpha}\le(K\rho)^{F_{k+1}}$, with $F_k$ the Fibonacci numbers.
+\end{theorem}
+\begin{proof}
+$K\abs{e_{k+2}}\le K\abs{e_{k+1}}\cdot K\abs{e_k}$, and the exponents add up as $F_{k+3}=F_{k+2}+F_{k+1}$. Two consecutive iterates coincide only if both are $\alpha$, and then
+the sequence is constant.
+\uses{abs_secantStep_sub_le, mul_abs_sub_le_abs_sub, secantStep}
+\mathlib{Nat.fib_add_two, convex_closedBall}
+\end{proof}
+\begin{remark}
+$F_k$ grows as the powers of $\frac{1+\sqrt5}2$, the order in \cite[Property 6.2]{QSS}.
+\end{remark}
 
 \section{One-step methods for ordinary differential equations}
 \begin{theorem}[Zero-stability and convergence]\lean{oneStep_norm_sub_le}
