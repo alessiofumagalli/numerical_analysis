@@ -14,6 +14,7 @@ public import NumericalAnalysis.LinearAlgebra.EnergyMethods
 public import NumericalAnalysis.LinearAlgebra.IterativeMethods
 public import NumericalAnalysis.LinearAlgebra.JacobiGaussSeidel
 public import NumericalAnalysis.LinearAlgebra.Matrix.LU
+public import NumericalAnalysis.LinearAlgebra.Matrix.SOR
 public import NumericalAnalysis.LinearAlgebra.NeumannSeries
 public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.Nonlinear.Newton

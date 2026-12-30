@@ -45,6 +45,8 @@ Cholesky factor, entries & $\abs{h_{ij}}\le\sqrt{a_{jj}}$ & diagonal of $A$ \\
 Conjugate gradient, energy norm & $2c^n/(1+c^{2n})$, $c=\frac{\sqrt M-\sqrt m}{\sqrt M+\sqrt m}$ & spectral bounds $m,M$; $n$ steps \\
 Simpson, one interval & $M(b-a)^5/2880$ & Lipschitz constant $M$ of $f'''$ \\
 Simpson, composite & $M(b-a)h^4/2880$ & same; $h$ length of each interval \\
+Splitting $P$, energy, per step & $1-\delta m/\Gamma^2$ & $P+P^T-A\ge\delta$, $A\ge m$, $\norm P\le\Gamma$ \\
+SOR, necessary bound & $\rho\ge\abs{1-\omega}$ & relaxation parameter only \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -587,6 +589,68 @@ $\bigl(\frac{M-m}{M+m}\bigr)^2(Ae,e)$.
 The new energy is $(Ae,e)-\norm{Ae}^4/(A^2e,Ae)$; apply Kantorovich's inequality.
 \uses{kantorovich}
 \end{proof}
+
+\subsection*{Convergent splittings and SOR}
+\begin{theorem}\lean{splitting_energy_le}
+Let $A$ be symmetric with $(Ax,x)\ge m\norm x^2$, $m>0$. Let $2(Pz,z)-(Az,z)\ge\delta\norm z^2$, $\delta\ge0$, and
+$\norm{Pz}\le\Gamma\norm z$. If $Pz=Ae$, the energy of $e-z$ is at most $1-\delta m/\Gamma^2$ times that of $e$.
+\end{theorem}
+\begin{proof}
+The energy decreases by $2(Pz,z)-(Az,z)\ge\delta\norm z^2$. Moreover $\Gamma^2\norm z^2\ge\norm{Ae}^2\ge m(Ae,e)$, the last because
+$\norm{Ae-me}^2\ge0$.
+\uses{energy_step_eq}
+\mathlib{norm_sub_sq_real}
+\end{proof}
+\begin{lemma}\lean{exists_pos_mul_norm_sq_le}
+In finite dimension, if $(Av,v)>0$ for $v\ne0$, there is $m>0$ with $(Ax,x)\ge m\norm x^2$.
+\end{lemma}
+\begin{proof}
+Minimum on the unit sphere.
+\mathlib{isCompact_sphere, IsCompact.exists_isMinOn, LinearMap.continuous_of_finiteDimensional}
+\end{proof}
+\begin{definition}[SOR]\lean{strictLower, strictUpper, IsSORStep, sorSplitting}
+$L$ and $U$ are the strict triangular parts of $A$ and $D$ its diagonal. The step $x\mapsto y$ is
+$a_{ii}y_i=(1-\omega)a_{ii}x_i+\omega\bigl(b_i-\sum_{j<i}a_{ij}y_j-\sum_{j>i}a_{ij}x_j\bigr)$, and $P=D/\omega+L$.
+\end{definition}
+\begin{lemma}\lean{IsSORStep.correction_eq, two_mul_dotProduct_sorSplitting}
+If $As=b$ and $\omega\ne0$, $P(x-y)=A(x-s)$. If $A$ is symmetric, $2z^TPz-z^TAz=(\frac2\omega-1)\sum_ia_{ii}z_i^2$.
+\end{lemma}
+\begin{proof}
+The first is the definition of the step divided by $\omega$. For the second, $A=D+L+L^T$ and $z^TL^Tz=z^TLz$.
+\uses{strictLower, sorSplitting}
+\mathlib{Finset.add_sum_erase, Matrix.mulVec_diagonal, Matrix.dotProduct_mulVec}
+\end{proof}
+\begin{theorem}[Energy of SOR]\lean{IsSORStep.energy_eq}
+For $A$ symmetric, $As=b$, $\omega\ne0$, with $\norm v_A^2=v^TAv$,
+\[ \norm{y-s}_A^2=\norm{x-s}_A^2-\Bigl(\frac2\omega-1\Bigr)\sum_ia_{ii}(y_i-x_i)^2. \]
+\end{theorem}
+\begin{proof}
+Expand $y-s=(x-s)-(x-y)$ and use the lemma.
+\uses{IsSORStep.correction_eq, two_mul_dotProduct_sorSplitting}
+\mathlib{Matrix.mulVec_sub, Matrix.dotProduct_mulVec}
+\end{proof}
+\begin{theorem}[Ostrowski--Reich]\lean{exists_sor_energy_le}
+Let $A$ be symmetric positive definite and $0<\omega<2$. There is $q<1$, dependent on $A$ and $\omega$ only, with
+$\norm{y-s}_A^2\le q\norm{x-s}_A^2$ at every step.
+\end{theorem}
+\begin{proof}
+The first theorem of this part, with $\delta=(\frac2\omega-1)\min_ia_{ii}$, $m$ from the lemma on positive operators and
+$\Gamma=\norm P+1$: $q=\max(1-\delta m/\Gamma^2,0)$.
+\uses{splitting_energy_le, exists_pos_mul_norm_sq_le, two_mul_dotProduct_sorSplitting, IsSORStep.correction_eq}
+\mathlib{Matrix.PosDef.diag_pos, Finite.exists_min, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}[Kahan]\lean{exists_eigenvalue_sor}
+Let $A$ be complex with $a_{ii}\ne0$ and $(D+\omega L)B=(1-\omega)D-\omega U$. Then $B$ has an eigenvalue $\mu$ with
+$\abs\mu\ge\abs{1-\omega}$: convergence requires $\abs{1-\omega}<1$.
+\end{theorem}
+\begin{proof}
+The matrices are triangular, so $\det B=(1-\omega)^n$, and the determinant is the product of the eigenvalues.
+\uses{strictLower, strictUpper}
+\mathlib{Matrix.det_mul, Matrix.det_of_isLowerTriangular, Matrix.det_of_isUpperTriangular, Matrix.det_eq_prod_roots_charpoly, Matrix.mem_spectrum_of_isRoot_charpoly}
+\end{proof}
+\begin{remark}
+Together these give Property 4.3 of \cite{QSS} (Ostrowski), first part.
+\end{remark}
 
 \section{Conjugate gradient method}
 $A$ is a symmetric operator on a real inner product space $H$, not necessarily complete or finite
