@@ -1,11 +1,11 @@
 Each entry carries the name of its Lean declaration, in the namespace
 \texttt{NumericalAnalysis}. The topics are standard; \cite{QSSG} is a textbook reference for
-Sections~\ref{sec:neumann}--\ref{sec:cond}. Statements and proofs are written independently of it
+most of the material. Statements and proofs are written independently of it
 and are given in normed spaces, with matrices as a special case. Each proof ends with the results it
 uses, from this library and from mathlib; elementary algebra of real numbers is not listed.
 
 \section{Constants}
-\begin{center}
+\begin{center}\small
 \begin{tabular}{lll}
 \toprule
 Result & Constant & Depends on \\
@@ -21,6 +21,14 @@ Residual to error & $1/\cond A$ and $\cond A$ & $A$ \\
 Approximate inverse $C$ & $\norm C/(1-\norm{AC-1})$ & computable \\
 Stable scheme & $C$ & stability constant \\
 Dominance with margin $\delta$ & $1/\delta$ & independent of the size \\
+Increment stopping test & $\norm B/(1-\norm B)$ & $\norm B<1$ \\
+Jacobi, Gauss--Seidel, per step & $\theta$ & dominance ratio, not the size \\
+Richardson, optimal parameter & $(M-m)/(M+m)$ & spectral bounds $m,M$ \\
+Bauer--Fike & $\cond X$ & eigenvector basis \\
+Newton, one step & $CL/(2(1-CLe))$ & $\norm{F'(x)\inv}$, Lipschitz $L$, error $e$ \\
+One-step methods & $e^{nh\Lambda}$ & $\Lambda$, final time \\
+Forward Euler & $\frac M2\,nh\,e^{nh\Lambda}$ & $\Lambda$, Lipschitz constant $M$ of $y'$ \\
+Linear projection & $1+\norm P$ & Lebesgue constant \\
 C\'ea & $\norm a/\alpha$ & continuity, coercivity \\
 Discrete inf-sup & $1+\norm a/\beta$ & continuity, inf-sup \\
 \bottomrule
@@ -67,7 +75,7 @@ $a=\begin{psmallmatrix}0&t\\0&0\end{psmallmatrix}$ one has $\rho(a)=0$ and $\nor
 This is the transient growth seen with non-normal iteration matrices.
 \end{remark}
 
-\begin{theorem}\lean{tendsto_pow_zero_iff_spectralRadius_lt_one}
+\begin{theorem}\label{thm:powers}\lean{tendsto_pow_zero_iff_spectralRadius_lt_one}
 $a^k\to0$ if and only if $\rho(a)<1$.
 \end{theorem}
 \begin{proof}
@@ -275,6 +283,177 @@ $a_{ij}\le0$ for $j\ne i$, $(Ax)_i\le x_i\sum_ja_{ij}<0$, a contradiction. So $A
 $x\ge0$; apply this to the columns of $A\inv$.
 \uses{IsMMatrix, IsStrictDiagDominant}
 \mathlib{det_ne_zero_of_sum_row_lt_diag, Finite.exists_min, Matrix.mul_nonsing_inv}
+\end{proof}
+
+\section{Stationary iterative methods}
+Let $B:V\to V$ be bounded and linear, $x=Bx+f$, and $x_{k+1}=Bx_k+f$ from an arbitrary $x_0$.
+
+\begin{definition}\lean{affineIter}
+$x_k$ is the $k$-th iterate of $x\mapsto Bx+f$.
+\end{definition}
+\begin{theorem}\lean{affineIter_succ, affineIter_sub, norm_affineIter_sub_le}
+$x_k-x=B^k(x_0-x)$ and $\norm{x_k-x}\le\norm B^k\norm{x_0-x}$.
+\end{theorem}
+\begin{proof}
+$x_{k+1}-x=B(x_k-x)$; induction on $k$.
+\uses{affineIter}
+\mathlib{Function.iterate_succ_apply', ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}[Stopping test on the increment]\lean{norm_affineIter_succ_sub_le}
+If $\norm B<1$, then
+$\displaystyle\norm{x_{k+1}-x}\le\frac{\norm B}{1-\norm B}\norm{x_{k+1}-x_k}$.
+\end{theorem}
+\begin{proof}
+$x_{k+1}-x=B(x_{k+1}-x)-B(x_{k+1}-x_k)$; take norms and solve.
+\uses{affineIter_succ}
+\mathlib{ContinuousLinearMap.le_opNorm, norm_sub_le}
+\end{proof}
+\begin{theorem}\lean{forall_tendsto_affineIter_iff}
+Let $V$ be complex and finite dimensional. Then $x_k\to x$ for every $x_0$ if and only if
+$\rho(B)<1$.
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:powers} it is enough to compare with $B^k\to0$. If $B^k\to0$, evaluate at
+$x_0-x$. Conversely $B^ke\to0$ for each $e$, in particular on a basis, and the operator norm is
+bounded by a constant times the largest norm on the basis.
+\uses{tendsto_pow_zero_iff_spectralRadius_lt_one, affineIter_sub}
+\mathlib{Module.Basis.exists_opNorm_le, squeeze_zero_norm, Finset.single_le_sum}
+\end{proof}
+
+Now let $A\in\mathbb R^{n\times n}$ with $a_{ii}\ne0$ and
+$\sum_{j\ne i}\abs{a_{ij}}\le\theta\abs{a_{ii}}$ for all $i$, and let $As=b$.
+\begin{definition}\lean{IsJacobiStep, IsGaussSeidelStep}
+$y$ follows from $x$ by one step if, for all $i$, $a_{ii}y_i+\sum_{j\ne i}a_{ij}z_j=b_i$, with
+$z=x$ for \emph{Jacobi}, and $z_j=y_j$ for $j<i$, $z_j=x_j$ for $j>i$ for \emph{Gauss--Seidel}.
+\end{definition}
+\begin{lemma}\lean{abs_step_sub_le}
+If $a_{ii}y_i+\sum_{j\ne i}a_{ij}z_j=b_i$ and $\abs{z_j-s_j}\le c$ for all $j$, then
+$\abs{y_i-s_i}\le\theta c$.
+\end{lemma}
+\begin{proof}
+Subtract the $i$-th equation of $As=b$ and divide by $a_{ii}$.
+\mathlib{Finset.add_sum_erase, Finset.abs_sum_le_sum_abs, Finset.sum_le_sum}
+\end{proof}
+\begin{theorem}\lean{IsJacobiStep.norm_sub_le, IsGaussSeidelStep.norm_sub_le}
+One Jacobi step satisfies $\norm{y-s}_\infty\le\theta\norm{x-s}_\infty$ for $\theta\geq0$; one
+Gauss--Seidel step satisfies the same bound for $0\le\theta<1$.
+\end{theorem}
+\begin{proof}
+Jacobi: the lemma with $c=\norm{x-s}_\infty$. Gauss--Seidel: the lemma with
+$c=\max(\norm{y-s}_\infty,\norm{x-s}_\infty)$; if the maximum were the new error, then
+$\norm{y-s}_\infty\le\theta\norm{y-s}_\infty$ would force it to vanish.
+\uses{abs_step_sub_le, IsJacobiStep, IsGaussSeidelStep}
+\mathlib{pi_norm_le_iff_of_nonneg, norm_le_pi_norm}
+\end{proof}
+
+Finally let $A$ be bounded and symmetric on a real inner product space, with
+$m\norm x^2\le(Ax,x)\le M\norm x^2$.
+\begin{theorem}[Richardson]\lean{norm_one_sub_smul_le, norm_one_sub_optimal_smul_le}
+For every $\omega\in\mathbb R$, $\norm{1-\omega A}\le\max(\abs{1-\omega m},\abs{1-\omega M})$. If
+$0<m\le M$ and $\omega=2/(m+M)$, then $\norm{1-\omega A}\le(M-m)/(M+m)$.
+\end{theorem}
+\begin{proof}
+$1-\omega A$ is symmetric, so its norm is the supremum of its Rayleigh quotients in absolute value.
+These are $1-\omega r$ with $m\le r\le M$, and $r\mapsto1-\omega r$ is monotone.
+\mathlib{ContinuousLinearMap.norm_eq_iSup_rayleighQuotient, ciSup_le}
+\end{proof}
+\begin{lemma}\lean{optimal_factor_le}
+If $0<m\le M$, then $(M-m)/(M+m)\le\max(\abs{1-\omega m},\abs{1-\omega M})$ for every $\omega$.
+\end{lemma}
+\begin{proof}
+Call $\mu$ the maximum. Then $1-\omega m\le\mu$ and $\omega M-1\le\mu$; multiply by $M$ and $m$ and
+add.
+\end{proof}
+
+\section{Perturbation of eigenvalues}
+\begin{theorem}[Bauer--Fike]\lean{bauer_fike}
+Let $A,E:V\to V$ be bounded, $X:\mathbb K^n\to V$ an isomorphism with $AX=X\operatorname{diag}(d)$
+and $(A+E)v=\mu v$, $v\ne0$. Then $\abs{d_i-\mu}\le\cond X\,\norm E$ for some $i$, with the maximum
+norm on $\mathbb K^n$.
+\end{theorem}
+\begin{proof}
+With $v=Xw$ one has $(\operatorname{diag}(d)-\mu)w=-X\inv EXw$. Read the component $i$ where
+$\abs{w_i}=\norm w_\infty>0$.
+\uses{cond}
+\mathlib{Finite.exists_max, norm_le_pi_norm, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}\lean{exists_eigenvalue_abs_sub_mul_le}
+Let $A$ be symmetric on a finite dimensional real inner product space, $\mu\in\mathbb R$ and
+$x\ne0$. Some eigenvalue $\lambda_i$ of $A$ satisfies
+$\abs{\lambda_i-\mu}\,\norm x\le\norm{Ax-\mu x}$.
+\end{theorem}
+\begin{proof}
+In an orthonormal basis of eigenvectors
+$\norm{Ax-\mu x}^2=\sum_j(\lambda_j-\mu)^2x_j^2\ge\min_j(\lambda_j-\mu)^2\norm x^2$.
+\mathlib{LinearMap.IsSymmetric.eigenvectorBasis_apply_self_apply, EuclideanSpace.norm_sq_eq, Finite.exists_min, Finset.sum_le_sum}
+\end{proof}
+
+\section{Newton's method}
+\begin{lemma}\lean{norm_sub_sub_smul_deriv_le}
+Let $g:[a,b]\to E$ be differentiable with $\norm{g'(t)-g'(a)}\le L(t-a)$. Then
+$\norm{g(b)-g(a)-(b-a)g'(a)}\le\frac L2(b-a)^2$.
+\end{lemma}
+\begin{proof}
+The remainder $r(t)=g(t)-g(a)-(t-a)g'(a)$ vanishes at $a$ and $\norm{r'(t)}\le L(t-a)$, the
+derivative of $\frac L2(t-a)^2$.
+\mathlib{image_norm_le_of_norm_deriv_right_le_deriv_boundary}
+\end{proof}
+\begin{theorem}\lean{newton_step}
+Let $V$ be complete, $F(x)=0$, $F'(x)$ invertible, $C=\norm{F'(x)\inv}$, and let $F$ be
+differentiable on the ball $B(x,R)$ with $\norm{F'(z)-F'(w)}\le L\norm{z-w}$. If $y\in B(x,R)$ and
+$e=\norm{y-x}$ satisfies $CLe<1$, then $F'(y)$ is invertible and
+\[ \norm{y-F'(y)\inv F(y)-x}\le\frac{CL}{2(1-CLe)}\,e^2. \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:perturbed} with $E=F'(y)-F'(x)$ gives $\norm{F'(y)\inv}\le C/(1-CLe)$. The new error
+is $F'(y)\inv(F(x)-F(y)-F'(y)(x-y))$, and the lemma on the segment from $y$ to $x$ bounds the
+bracket by $\frac L2e^2$.
+\uses{exists_equiv_add_norm_symm_le, norm_sub_sub_smul_deriv_le}
+\mathlib{Convex.add_smul_sub_mem, HasFDerivAt.comp_hasDerivAt, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{remark}
+For $e\le1/(2CL)$ the constant is at most $CL$. The error decreases as long as $e<2/(3CL)$.
+\end{remark}
+\begin{lemma}\lean{quadratic_decay}
+If $K,e_k\ge0$ and $e_{k+1}\le Ke_k^2$, then $Ke_k\le(Ke_0)^{2^k}$.
+\end{lemma}
+\begin{proof}
+Induction on $k$, from $Ke_{k+1}\le(Ke_k)^2$.
+\mathlib{pow_mul, pow_succ}
+\end{proof}
+
+\section{One-step methods for ordinary differential equations}
+\begin{theorem}[Zero-stability and convergence]\lean{oneStep_norm_sub_le}
+For $n<N$ let $u_{n+1}=u_n+h\Phi_n(u_n)$ and $y_{n+1}=y_n+h\Phi_n(y_n)+h\delta_n$, with
+$\norm{\Phi_n(y_n)-\Phi_n(u_n)}\le\Lambda\norm{y_n-u_n}$, $\norm{\delta_n}\le\varepsilon$ and
+$h,\Lambda,\varepsilon\ge0$. Then for $n\le N$
+\[ \norm{y_n-u_n}\le\bigl(\norm{y_0-u_0}+nh\varepsilon\bigr)e^{nh\Lambda}. \]
+\end{theorem}
+\begin{proof}
+$\norm{y_{n+1}-u_{n+1}}\le(1+h\Lambda)\norm{y_n-u_n}+h\varepsilon$ and $1+h\Lambda\le e^{h\Lambda}$;
+induction on $n$.
+\mathlib{norm_add₃_le, Real.add_one_le_exp, Real.one_le_exp, Real.exp_add}
+\end{proof}
+\begin{theorem}[Forward Euler]\lean{euler_norm_sub_le}
+Let $y'=f(t,y)$ on $[t_0,t_0+Nh]$, $h>0$, with $f$ Lipschitz in $y$ with constant $\Lambda$ and $y'$
+Lipschitz in time with constant $M$. If $u_0=y(t_0)$ and $u_{n+1}=u_n+hf(t_0+nh,u_n)$, then for
+$n\le N$
+\[ \norm{y(t_0+nh)-u_n}\le nh\,\frac M2h\,e^{nh\Lambda}. \]
+\end{theorem}
+\begin{proof}
+By the Taylor lemma of the previous section the local truncation error is at most $\frac M2h$; apply
+the previous theorem.
+\uses{norm_sub_sub_smul_deriv_le, oneStep_norm_sub_le}
+\end{proof}
+
+\section{Linear projections}
+\begin{theorem}\lean{norm_sub_projection_le}
+Let $P:V\to V$ be bounded, linear, with $Pq=q$ on a subspace $S$. Then
+$\norm{f-Pf}\le(1+\norm P)\norm{f-q}$ for all $f\in V$, $q\in S$.
+\end{theorem}
+\begin{proof}
+$f-Pf=(f-q)-P(f-q)$.
+\mathlib{ContinuousLinearMap.le_opNorm, norm_sub_le}
 \end{proof}
 
 \section{Galerkin methods}

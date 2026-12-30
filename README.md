@@ -9,7 +9,10 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | Folder | Content |
 | --- | --- |
 | `NumericalAnalysis/Analysis` | general inequalities |
-| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative methods |
+| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative methods, eigenvalue perturbation |
+| `NumericalAnalysis/Nonlinear` | Newton's method |
+| `NumericalAnalysis/ODE` | one-step methods, forward Euler |
+| `NumericalAnalysis/Approximation` | projections and Lebesgue constant |
 | `NumericalAnalysis/Stability` | well-posedness, consistency, stability, convergence |
 | `NumericalAnalysis/Variational` | Galerkin methods, inf-sup conditions |
 | `blueprint` | LaTeX statements and proofs, each linked to its Lean declaration |

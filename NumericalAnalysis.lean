@@ -1,9 +1,17 @@
 module
 
 public import NumericalAnalysis.Analysis.Inequalities
+public import NumericalAnalysis.Analysis.Taylor
+public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.LinearAlgebra.Conditioning
 public import NumericalAnalysis.LinearAlgebra.DiagonalDominance
+public import NumericalAnalysis.LinearAlgebra.EigenvaluePerturbation
+public import NumericalAnalysis.LinearAlgebra.IterativeMethods
+public import NumericalAnalysis.LinearAlgebra.JacobiGaussSeidel
 public import NumericalAnalysis.LinearAlgebra.NeumannSeries
+public import NumericalAnalysis.LinearAlgebra.Richardson
+public import NumericalAnalysis.Nonlinear.Newton
+public import NumericalAnalysis.ODE.OneStep
 public import NumericalAnalysis.Stability.Convergence
 public import NumericalAnalysis.Stability.WellPosed
 public import NumericalAnalysis.Variational.Cea
