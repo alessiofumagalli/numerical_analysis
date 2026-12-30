@@ -457,7 +457,7 @@ If $A=QR$, the normal equations $A^*Ax=A^*b$ are equivalent to $Rx=Q^*b$.
 \end{theorem}
 \begin{proof}
 Both sides of the normal equations carry the invertible factor $R^*$.
-\uses{IsQR.isCholesky, IsCholesky.isUnit, IsQR, IsCholesky}
+\uses{IsQR.isCholesky, IsCholesky.isUnit, IsQR}
 \mathlib{Matrix.mulVec_mulVec, Matrix.mulVec_injective_of_isUnit}
 \end{proof}
 \begin{remark}
@@ -604,8 +604,10 @@ Check the generators, then use linearity.
 \end{proof}
 \begin{definition}[Conjugate gradient]\lean{CG.State, CG.alpha, CG.nextR, CG.beta, CG.step, CG.iter}
 From $r_0=p_0=b-Ax_0$,
-\[ \alpha_n=\frac{(p_n,r_n)}{(Ap_n,p_n)},\quad x_{n+1}=x_n+\alpha_np_n,\quad r_{n+1}=r_n-\alpha_nAp_n,\quad
-\beta_n=\frac{(Ap_n,r_{n+1})}{(Ap_n,p_n)},\quad p_{n+1}=r_{n+1}-\beta_np_n, \]
+\begin{gather*}
+\alpha_n=\frac{(p_n,r_n)}{(Ap_n,p_n)},\qquad x_{n+1}=x_n+\alpha_np_n,\qquad r_{n+1}=r_n-\alpha_nAp_n,\\
+\beta_n=\frac{(Ap_n,r_{n+1})}{(Ap_n,p_n)},\qquad p_{n+1}=r_{n+1}-\beta_np_n,
+\end{gather*}
 where a quotient with zero denominator is zero: after termination the state does not change.
 \end{definition}
 \begin{lemma}\lean{CG.iter_succ_x, CG.iter_succ_r, CG.iter_succ_p, CG.residual_eq, CG.residual_eq_zero_of_le}

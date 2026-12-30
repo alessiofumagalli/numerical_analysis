@@ -27,6 +27,10 @@ lean = """import NumericalAnalysis
 open Lean Elab Command
 def entries : Array (Array Name × Array Name × Array Name) := #[
   %s]
+-- `foo.eq_1`, `foo.eq_def`: unfolding a definition, not a result to cite
+def isEqn : Name → Bool
+  | .str _ s => s == "eq_def" || (s.startsWith "eq_" && (s.drop 3).all Char.isDigit)
+  | _ => false
 run_cmd do
   let env ← getEnv
   let mut listed : NameSet := {}
@@ -53,7 +57,8 @@ run_cmd do
       unless used.contains n || own.contains n do logError m!"{own}: cited {n} is not used"
     for n in used.toList do
       if (`NumericalAnalysis).isPrefixOf n && (env.find? n matches some (.thmInfo _)) then
-        unless uses.contains n || own.contains n || n.isInternal || (env.getProjectionFnInfo? n).isSome do
+        unless uses.contains n || own.contains n || n.isInternal || isEqn n ||
+            (env.getProjectionFnInfo? n).isSome do
           logError m!"{own}: {n} is used but not cited"
   for (mod, data) in env.header.moduleNames.zip env.header.moduleData do
     unless (`NumericalAnalysis).isPrefixOf mod do continue
