@@ -40,6 +40,7 @@ Midpoint, trapezoid & $M/24$, $M/12$ & Lipschitz constant $M$ of $f'$ \\
 C\'ea & $\norm a/\alpha$ & continuity, coercivity \\
 C\'ea, symmetric form & $\sqrt{\norm a/\alpha}$ & same \\
 Discrete inf-sup & $1+\norm a/\beta$ & continuity, inf-sup \\
+LU pivots & $u_{ii}=\det A_{\le i}/\det A_{<i}$ & leading principal minors \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -292,6 +293,82 @@ $a_{ij}\le0$ for $j\ne i$, $(Ax)_i\le x_i\sum_ja_{ij}<0$, a contradiction. So $A
 $x\ge0$; apply this to the columns of $A\inv$.
 \uses{IsMMatrix, IsStrictDiagDominant}
 \mathlib{det_ne_zero_of_sum_row_lt_diag, Finite.exists_min, Matrix.mul_nonsing_inv}
+\end{proof}
+
+\section{Direct methods}
+The indices of a square matrix form a finite linear order. $A_{<i}$ and $A_{\le i}$ are the leading
+principal submatrices with indices before $i$, and up to $i$. With indices $1,\dots,n$, the blocks
+$A_{<i}$ are those of order $0,\dots,n-1$; the determinant of order zero is $1$.
+\begin{definition}[LU factorization]\lean{IsLU}
+$A=LU$ with $L$ lower triangular, $l_{ii}=1$, and $U$ upper triangular.
+\end{definition}
+\begin{lemma}\lean{toBlock_mul_of_isLowerTriangular}
+If $L$ is lower triangular and $p$ is an initial segment of the indices, $(LU)_p=L_pU_p$ for every $U$.
+\end{lemma}
+\begin{proof}
+For $i\in p$ and $k\notin p$ one has $i<k$, hence $l_{ik}=0$.
+\mathlib{Matrix.toBlock_apply, Matrix.mul_apply, Fintype.sum_subtype_add_sum_subtype}
+\end{proof}
+\begin{theorem}[Minors and pivots]\lean{IsLU.det_toBlock, IsLU.pivot_mul_det}
+If $A=LU$ as above, $\det A_p=\prod_{i\in p}u_{ii}$ on every initial segment $p$. In particular
+$u_{ii}\det A_{<i}=\det A_{\le i}$.
+\end{theorem}
+\begin{proof}
+Take determinants in the lemma; $L_p$ and $U_p$ are triangular and $L_p$ has unit diagonal.
+\uses{toBlock_mul_of_isLowerTriangular, IsLU}
+\mathlib{Matrix.det_mul, Matrix.det_of_isLowerTriangular, Matrix.det_of_isUpperTriangular, IsLowerSet.Iio, IsLowerSet.Iic, Finset.prod_insert}
+\end{proof}
+\begin{lemma}\lean{isUnit_of_isLowerTriangular, inv_isLowerTriangular}
+A lower triangular matrix with unit diagonal is invertible, and its inverse has the same form.
+\end{lemma}
+\begin{proof}
+The determinant is $1$. The inverse is lower triangular, and the diagonal of a product of lower
+triangular matrices is the product of the diagonals.
+\mathlib{Matrix.isUnit_iff_isUnit_det, Matrix.det_of_isLowerTriangular, Matrix.blockTriangular_inv_of_blockTriangular, Matrix.IsLowerTriangular.diag_mul}
+\end{proof}
+\begin{theorem}[Existence]\lean{isLU_exists}
+Over a commutative ring, if $\det A_{<i}$ is a unit for every $i$, then $A$ has an LU factorization.
+\end{theorem}
+\begin{proof}
+Let $c_i$ be the row vector that solves $c_iA_{<i}=(a_{ik})_{k<i}$. Let $N$ be unit lower triangular
+with row $i$ equal to $-c_i$ before the diagonal. Then $(NA)_{ik}=-(c_iA_{<i})_k+a_{ik}=0$ for $k<i$, so $U=NA$
+is upper triangular, and $L=N\inv$.
+\uses{inv_isLowerTriangular, isUnit_of_isLowerTriangular, IsLU}
+\mathlib{Matrix.nonsing_inv_mul, Matrix.vecMul_vecMul, Fintype.sum_subtype_add_sum_subtype}
+\end{proof}
+\begin{theorem}[Uniqueness]\lean{IsLU.unique}
+Under the same hypothesis the factorization is unique.
+\end{theorem}
+\begin{proof}
+Let $LU=L'U'$ and $M=(L')\inv L$: it is unit lower triangular and $MU=U'$. For $k<i$,
+$0=u'_{ik}=\sum_{j<i}m_{ij}u_{jk}$, so the part of row $i$ of $M$ before the diagonal is in the left kernel
+of $U_{<i}$, whose determinant $\det A_{<i}$ is a unit. Hence $M=1$.
+\uses{inv_isLowerTriangular, isUnit_of_isLowerTriangular, IsLU.det_toBlock, IsLU}
+\mathlib{Matrix.IsLowerTriangular.diag_mul, Matrix.BlockTriangular.mul, Matrix.mul_nonsing_inv, Matrix.det_of_isUpperTriangular}
+\end{proof}
+\begin{theorem}[Characterization]\lean{existsUnique_isLU_iff}
+Over a field, the LU factorization of $A$ exists and is unique if and only if $\det A_{<i}\ne0$ for every
+$i$.
+\end{theorem}
+\begin{proof}
+One direction is given by the two theorems above. Conversely, let $A=LU$ with $\det A_{<i}=0$ for some $i$. Then
+$\det U_{<i}=0$ and there is $v\ne0$, supported before $i$, with $vU_{<i}=0$. Let $E=e_iv$: it is
+strictly lower triangular, $E^2=0$, and $EU$ is upper triangular. So $A=L(1-E)\cdot(1+E)U$ is a second
+factorization.
+\uses{isLU_exists, IsLU.unique, IsLU.det_toBlock, isUnit_of_isLowerTriangular, IsLU}
+\mathlib{Matrix.exists_vecMul_eq_zero_iff, Matrix.det_of_isUpperTriangular, Matrix.IsLowerTriangular.diag_mul}
+\end{proof}
+\begin{remark}
+This is Theorem 3.4 of \cite{QSS}; for invertible matrices see also \cite{HJ}. No assumption is made
+on $\det A$ itself: only the last pivot can vanish.
+\end{remark}
+\begin{theorem}\lean{existsUnique_isLU_of_sum_row_lt_diag}
+A real matrix that is strictly diagonally dominant by rows has a unique LU factorization.
+\end{theorem}
+\begin{proof}
+The blocks $A_{<i}$ are strictly diagonally dominant too, hence nonsingular.
+\uses{existsUnique_isLU_iff}
+\mathlib{det_ne_zero_of_sum_row_lt_diag, Finset.sum_map, Finset.sum_le_sum_of_subset_of_nonneg}
 \end{proof}
 
 \section{Stationary iterative methods}
@@ -731,4 +808,6 @@ Differential Equations}, Springer, 2016. Theorem 2.2.
 Theorem 15.6.
 \bibitem{Boffi} D.~Boffi, lecture notes on mixed finite elements,
 \url{https://www-dimat.unipv.it/boffi/cimpa2026/lecture2.pdf}.
+\bibitem{HJ} R.~A.~Horn, C.~R.~Johnson, \emph{Matrix Analysis}, 2nd ed., Cambridge University Press. Section 3.5.
+\bibitem{QSS} A.~Quarteroni, R.~Sacco, F.~Saleri, \emph{Numerical Mathematics}, 2nd ed., Springer, 2007.
 \end{thebibliography}
