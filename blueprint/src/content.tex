@@ -62,6 +62,8 @@ Discrete Poisson, maximum norm & $\ell^2/8$ & length $\ell$ of the interval \\
 Finite differences for $-u''=f$ & $M\ell^2h^2/96$ & $M$ and $\ell$ \\
 Upwind, error at time $T$ & $\frac M2cT(1-\nu)h$ & $M$ of $g'$; Courant number $\nu=ck/h\le1$ \\
 Petrov--Galerkin, Hilbert spaces & $\norm a/\beta$ & $\beta$ discrete inf-sup constant \\
+Heun, local error & $\left(\frac M{12}+\frac{\Lambda M_2}4\right)h^3$ & $M_2\ge\norm{y''}$, $M$ Lipschitz constant of $y''$, $\Lambda$ of $f$ \\
+Heun, increment & $\Lambda(1+\frac{h\Lambda}2)$ & Lipschitz constant \\
 \bottomrule
 \end{longtable}}
 
@@ -978,6 +980,37 @@ $(f,w)\le\alpha\norm w^2+\frac1{4\alpha}\norm f^2$, because the difference is a 
 Applied to the difference between exact and discrete solution of a linear problem, with $f$ the truncation error, the stability
 theorem is an error estimate without exponential constants.
 \end{remark}
+
+\subsection*{Heun's method}
+\begin{definition}\lean{heunIncrement}
+$\Phi_h(t,v)=\frac12\bigl(f(t,v)+f(t+h,v+hf(t,v))\bigr)$, and $u_{n+1}=u_n+h\Phi_h(t_n,u_n)$.
+\end{definition}
+\begin{lemma}\lean{norm_heunIncrement_sub_le}
+If $f(t,\cdot)$ is Lipschitz of constant $\Lambda$ for all $t$ and $h\ge0$, then $\Phi_h(t,\cdot)$ is Lipschitz of constant $\Lambda(1+h\Lambda/2)$.
+\end{lemma}
+\begin{proof}
+The arguments $v+hf(t,v)$ and $w+hf(t,w)$ differ by at most $(1+h\Lambda)\norm{v-w}$; average the two bounds.
+\uses{heunIncrement}
+\mathlib{norm_add_le, norm_smul}
+\end{proof}
+\begin{lemma}[Local error]\lean{norm_heun_local_error_le}
+Let $y'=f(t,y)$ on $[t,t+h]$, with $\norm{y''}\le M_2$ and $y''$ Lipschitz of constant $M$. Then
+\[\norm{y(t+h)-y(t)-h\Phi_h(t,y(t))}\le\Bigl(\frac M{12}+\frac{\Lambda M_2}4\Bigr)h^3.\]
+\end{lemma}
+\begin{proof}
+$y(t+h)-y(t)=\int_t^{t+h}y'$. The trapezoidal rule for $y'$ has error at most $\frac M{12}h^3$. Replacing $y(t+h)$ with the Euler predictor, whose error is
+at most $\frac{M_2}2h^2$, changes the rule by at most $\frac h2\Lambda\frac{M_2}2h^2$.
+\uses{norm_integral_sub_trapezoid_le, norm_sub_sub_smul_deriv_le, heunIncrement}
+\mathlib{intervalIntegral.integral_eq_sub_of_hasDerivAt, Convex.norm_image_sub_le_of_norm_hasDerivWithin_le}
+\end{proof}
+\begin{theorem}[Convergence of order two]\lean{heun_norm_sub_le}
+Under these assumptions on $[t_0,t_0+Nh]$, if $u_0=y(t_0)$ then for $n\le N$
+\[\norm{y(t_n)-u_n}\le nh\Bigl(\frac M{12}+\frac{\Lambda M_2}4\Bigr)h^2\,e^{nh\Lambda(1+h\Lambda/2)}.\]
+\end{theorem}
+\begin{proof}
+The theorem on one-step methods, with the two lemmas.
+\uses{oneStep_norm_sub_le, norm_heunIncrement_sub_le, norm_heun_local_error_le}
+\end{proof}
 
 \section{Linear projections}
 \begin{theorem}\lean{norm_sub_projection_le}
