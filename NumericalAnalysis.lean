@@ -26,6 +26,7 @@ public import NumericalAnalysis.LinearAlgebra.PowerMethod
 public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.Nonlinear.FixedPoint
 public import NumericalAnalysis.Nonlinear.Newton
+public import NumericalAnalysis.ODE.AdamsBashforth
 public import NumericalAnalysis.ODE.Heun
 public import NumericalAnalysis.ODE.OneStep
 public import NumericalAnalysis.ODE.RungeKutta
