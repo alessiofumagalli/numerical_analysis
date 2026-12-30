@@ -53,6 +53,8 @@ Bisection, $k$-th midpoint & $(b-a)/2^{k+1}$ & initial interval \\
 Fixed point, order $n+1$ & $M/(n+1)!$ & $M\ge\abs{g^{(n+1)}}$; $g^{(j)}(\alpha)=0$, $1\le j\le n$ \\
 Gauss, $n$ nodes & exact up to degree $2n-1$, sharp & positivity of the functional \\
 Quadrature with positive weights & $2(b-a)E$ & distance $E$ from the exact polynomials \\
+Theta method, perturbation & $2\theta k\norm\delta$ per step & no condition on $k$; $\frac12\le\theta\le1$ \\
+Theta method, energy & $k/(2\alpha)$ & coercivity $\alpha$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -929,6 +931,47 @@ By the Taylor lemma of the previous section the local truncation error is at mos
 the previous theorem.
 \uses{norm_sub_sub_smul_deriv_le, oneStep_norm_sub_le}
 \end{proof}
+
+\subsection*{Theta method}
+\begin{definition}[Stability function]\lean{thetaStability}
+$R_\theta(z)=\dfrac{1+(1-\theta)z}{1-\theta z}$: one step for $y'=\lambda y$ with $z=k\lambda$.
+\end{definition}
+\begin{theorem}[A-stability]\lean{normSq_theta_sub, forall_norm_thetaStability_le_one_iff}
+For $\theta\ge0$, $\abs{R_\theta(z)}\le1$ whenever $\operatorname{Re}z\le0$ if and only if $\theta\ge\frac12$.
+\end{theorem}
+\begin{proof}
+$\abs{1-\theta z}^2-\abs{1+(1-\theta)z}^2=-2\operatorname{Re}z+(2\theta-1)\abs z^2$. If $\theta<\frac12$, take $z=-t$ with
+$t=\frac2{1-2\theta}+1$.
+\uses{normSq_theta_sub}
+\mathlib{Complex.normSq_apply, Complex.normSq_eq_norm_sq}
+\end{proof}
+In a real inner product space write one step as $v-u+kg=kf$, where $g$ is the value at $w=\theta v+(1-\theta)u$ of the
+operator of the equation.
+\begin{lemma}\lean{inner_sub_theta}
+$(v-u,w)=\frac12(\norm v^2-\norm u^2)+(\theta-\frac12)\norm{v-u}^2$.
+\end{lemma}
+\begin{theorem}[Stability]\lean{theta_step_norm_le, theta_norm_le}
+Let $\frac12\le\theta\le1$, $k\ge0$ and $(g,w)\ge0$ at every step. Then $\norm v\le\norm u+2\theta k\norm f$, and over $N$ steps
+$\norm{u_N}\le\norm{u_0}+2\theta\sum_{n<N}k\norm{f_n}$.
+\end{theorem}
+\begin{proof}
+If $\norm v>\norm u$, the lemma gives $\frac12(\norm v^2-\norm u^2)\le k(f,w)\le k\theta\norm f(\norm v+\norm u)$; divide by the sum.
+\uses{inner_sub_theta, theta_step_norm_le}
+\mathlib{real_inner_le_norm, norm_add_le}
+\end{proof}
+\begin{theorem}[Energy]\lean{theta_step_energy_le, theta_energy_le}
+Let $\theta\ge\frac12$, $k\ge0$, $\alpha>0$ and $(g,w)\ge\alpha\norm w^2$ at every step. Then
+$\norm{u_N}^2\le\norm{u_0}^2+\frac k{2\alpha}\sum_{n<N}\norm{f_n}^2$.
+\end{theorem}
+\begin{proof}
+$(f,w)\le\alpha\norm w^2+\frac1{4\alpha}\norm f^2$, because the difference is a square, and the lemma.
+\uses{inner_sub_theta, theta_step_energy_le}
+\mathlib{real_inner_le_norm}
+\end{proof}
+\begin{remark}
+Applied to the difference between exact and discrete solution of a linear problem, with $f$ the truncation error, the stability
+theorem is an error estimate without exponential constants.
+\end{remark}
 
 \section{Linear projections}
 \begin{theorem}\lean{norm_sub_projection_le}
