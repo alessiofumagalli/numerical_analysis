@@ -70,6 +70,9 @@ Rounding to $t$ digits in base $\beta$ & $\frac12\beta^{1-t}$ & relative error \
 Product of $n$ factors $(1+\delta)^{\pm1}$ & $\gamma_n=\frac{nu}{1-nu}$ & $\abs\delta\le u$, $nu<1$ \\
 Explicit Runge--Kutta, increment & $\sum_i\abs{b_i}L_i$ & $L_i=\Lambda\bigl(1+h\sum_{j<i}\abs{a_{ij}}L_j\bigr)$ \\
 Adams--Bashforth, two steps, local error & $\frac5{12}Mh^3$ & $M$ Lipschitz constant of $y''$ \\
+Lax--Wendroff, dissipation & $\frac{\nu^2(1-\nu^2)}4$ & times $\sum_j\norm{u_{j+1}-2u_j+u_{j-1}}^2$ \\
+Lax--Friedrichs, dissipation & $\frac{1-\nu^2}4$ & times $\sum_j\norm{u_{j+1}-u_{j-1}}^2$ \\
+Upwind, dissipation & $\nu(1-\nu)$ & times $\sum_j\norm{u_j-u_{j-1}}^2$ \\
 \bottomrule
 \end{longtable}}
 
@@ -1447,6 +1450,46 @@ One step is linear interpolation at the foot of the characteristic, with error $
 \end{proof}
 \begin{remark}
 $\frac12ch(1-\nu)$ is the diffusion coefficient of the modified equation of the scheme \cite{LeV}: the bound is $MT$ times it.
+\end{remark}
+
+\subsection*{Energy identities on a periodic grid}
+$G$ is a finite commutative group, $s\in G$ and $u:G\to E$ with $E$ a real inner product space; for a periodic grid $G=\mathbb Z/N$ and $s=1$. $\nu$ is the Courant number and
+$\norm u^2=\sum_{j\in G}\norm{u_j}^2$.
+\begin{definition}\lean{threePoint, upwind, laxFriedrichs, laxWendroff, centred}
+A three-point scheme is $(Su)_j=au_{j-s}+bu_j+cu_{j+s}$. The coefficients $(a,b,c)$ are $(\nu,1-\nu,0)$ for upwind, $\bigl(\frac{1+\nu}2,0,\frac{1-\nu}2\bigr)$ for
+Lax--Friedrichs, $\bigl(\frac{\nu^2+\nu}2,1-\nu^2,\frac{\nu^2-\nu}2\bigr)$ for Lax--Wendroff and $\bigl(\frac\nu2,1,-\frac\nu2\bigr)$ for the centred scheme.
+\end{definition}
+\begin{lemma}\lean{sum_norm_threePoint_sq}
+$\norm{Su}^2=(a^2+b^2+c^2)\norm u^2+2b(a+c)\sum_j(u_j,u_{j+s})+2ac\sum_j(u_{j-s},u_{j+s})$.
+\end{lemma}
+\begin{proof}
+Expand the square; sums on $G$ are invariant by translation.
+\uses{threePoint}
+\mathlib{norm_add_sq_real, Equiv.sum_comp}
+\end{proof}
+\begin{theorem}[Energy identities]\lean{upwind_energy, laxFriedrichs_energy, laxWendroff_energy, centred_energy}
+\begin{align*}
+\text{upwind}&&\norm{Su}^2&=\norm u^2-\nu(1-\nu)\sum_j\norm{u_j-u_{j-s}}^2,\\
+\text{Lax--Friedrichs}&&\norm{Su}^2&=\norm u^2-\tfrac{1-\nu^2}4\sum_j\norm{u_{j+s}-u_{j-s}}^2,\\
+\text{Lax--Wendroff}&&\norm{Su}^2&=\norm u^2-\tfrac{\nu^2(1-\nu^2)}4\sum_j\norm{u_{j+s}-2u_j+u_{j-s}}^2,\\
+\text{centred}&&\norm{Su}^2&=\norm u^2+\tfrac{\nu^2}4\sum_j\norm{u_{j+s}-u_{j-s}}^2.
+\end{align*}
+\end{theorem}
+\begin{proof}
+The differences on the right are three-point schemes too: apply the lemma to each term and compare the coefficients.
+\uses{sum_norm_threePoint_sq, threePoint, upwind, laxFriedrichs, laxWendroff, centred}
+\end{proof}
+\begin{corollary}\lean{laxFriedrichs_energy_le, laxWendroff_energy_le}
+If $\abs\nu\le1$ the Lax--Friedrichs and Lax--Wendroff schemes do not increase the norm.
+\end{corollary}
+\begin{proof}
+$1-\nu^2\ge0$.
+\uses{laxFriedrichs_energy, laxWendroff_energy}
+\mathlib{sq_le_one_iff_abs_le_one}
+\end{proof}
+\begin{remark}
+On the mode $e^{ij\theta}$ the identities are the squares of the amplification factors of the von Neumann analysis: for Lax--Wendroff
+$\abs{g(\theta)}^2=1-\nu^2(1-\nu^2)(1-\cos\theta)^2$. The centred scheme is unstable for every fixed $\nu\ne0$.
 \end{remark}
 
 \section{Galerkin methods}

@@ -10,6 +10,7 @@ public import NumericalAnalysis.Analysis.Taylor
 public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation
+public import NumericalAnalysis.FiniteDifference.EnergyIdentity
 public import NumericalAnalysis.FiniteDifference.Poisson
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FloatingPoint.Rounding
