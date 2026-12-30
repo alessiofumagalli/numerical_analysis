@@ -75,6 +75,7 @@ Lax--Friedrichs, dissipation & $\frac{1-\nu^2}4$ & times $\sum_j\norm{u_{j+1}-u_
 Upwind, dissipation & $\nu(1-\nu)$ & times $\sum_j\norm{u_j-u_{j-1}}^2$ \\
 Secant method & $\frac M{2m}$ & $\abs{e_{k+1}}$ against $\abs{e_k}\abs{e_{k-1}}$ \\
 Cubic Hermite interpolation & $\frac M{384}(b-a)^4$ & $M\ge\abs{f^{(4)}}$ \\
+Interpolatory rule, $n$ nodes & $\frac M{n!}\int_a^b\abs{\omega}$ & $M\ge\abs{f^{(n)}}$, $\omega$ nodal polynomial \\
 \bottomrule
 \end{longtable}}
 
@@ -1456,6 +1457,21 @@ The error on $f$ is the error on $f-p$, and integral and rule are each at most $
 \begin{remark}
 The degree of exactness is Theorem 10.1 of \cite{QSS}, there for weighted integrals. The existence proof is the
 algorithm of Golub and Welsch \cite{GW} and needs no information on the sign changes of orthogonal polynomials.
+\end{remark}
+
+\subsection*{Interpolatory rules and Newton--Cotes formulas}
+\begin{theorem}\lean{abs_integral_sub_interpolatory_le}
+Let $s\subset[a,b]$ have $n$ elements and let the rule $\sum_{y\in s}w_yf(y)$ be exact on $[a,b]$ for polynomials of degree less than $n$. If $f\in C^n$ and $\abs{f^{(n)}}\le M$ on $[a,b]$, then
+\[\Bigl|\int_a^bf-\sum_{y\in s}w_yf(y)\Bigr|\le\frac M{n!}\int_a^b\prod_{y\in s}\abs{t-y}\,dt.\]
+\end{theorem}
+\begin{proof}
+The rule is the integral of the interpolating polynomial. Integrate the bound of the interpolation error.
+\uses{abs_sub_interpolate_le}
+\mathlib{Lagrange.degree_interpolate_lt, Lagrange.eval_interpolate_at_node, intervalIntegral.norm_integral_le_of_norm_le}
+\end{proof}
+\begin{remark}
+With equispaced nodes these are the Newton--Cotes formulas. With the two endpoints the constant is $\frac M2\cdot\frac{(b-a)^3}6=\frac M{12}(b-a)^3$, the one of the trapezoidal rule. For
+an odd number of symmetric nodes the order is higher than this theorem says, as for Simpson's rule.
 \end{remark}
 
 \subsection*{Richardson extrapolation}
