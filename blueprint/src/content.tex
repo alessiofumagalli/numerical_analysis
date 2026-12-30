@@ -66,6 +66,8 @@ Heun, local error & $\left(\frac M{12}+\frac{\Lambda M_2}4\right)h^3$ & $M_2\ge\
 Heun, increment & $\Lambda(1+\frac{h\Lambda}2)$ & Lipschitz constant \\
 GMRES, squared residual & $\left(1-\frac{m^2}{\Gamma^2}\right)^n$ & $m\norm v^2\le(Av,v)$, $\norm{Av}\le\Gamma\norm v$ \\
 Richardson extrapolation & $C\frac{\delta^q+\delta^p}{1-\delta^p}h^q$ & remainder $Ch^q$, leading term $ch^p$, ratio $\delta$ \\
+Rounding to $t$ digits in base $\beta$ & $\frac12\beta^{1-t}$ & relative error \\
+Product of $n$ factors $(1+\delta)^{\pm1}$ & $\gamma_n=\frac{nu}{1-nu}$ & $\abs\delta\le u$, $nu<1$ \\
 \bottomrule
 \end{longtable}}
 
@@ -206,6 +208,43 @@ bounded, so $(T_n)$ is pointwise bounded and Banach--Steinhaus applies.
 \begin{remark}
 Completeness of $W$ enters only through Banach--Steinhaus, that is in showing that convergence
 requires stability. This direction gives no explicit constant.
+\end{remark}
+
+\section{Rounding errors}\label{sec:float}
+Floating point numbers with $t$ digits in base $\beta$, without bounds on the exponent.
+\begin{definition}\lean{roundTo}
+For $x\ne0$ let $e=\lfloor\log_\beta\abs x\rfloor$. $\mathrm{fl}(x)$ is $x$ rounded to the nearest multiple of $\beta^{e+1-t}$.
+\end{definition}
+\begin{theorem}[Roundoff unit]\lean{abs_roundTo_sub_le}
+$\abs{\mathrm{fl}(x)-x}\le\frac12\beta^{1-t}\abs x$, for every integer $\beta\ge2$.
+\end{theorem}
+\begin{proof}
+The absolute error is at most $\frac12\beta^{e+1-t}$, and $\beta^e\le\abs x$.
+\uses{roundTo}
+\mathlib{abs_sub_round, Int.zpow_log_le_self}
+\end{proof}
+\begin{theorem}[Accumulation]\lean{abs_prod_sub_one_le}
+Let $nu<1$, $u\ge0$, and let each of $c_1,\dots,c_n$ be $1+\delta$ or $(1+\delta)^{-1}$ with $\abs\delta\le u$. Then
+$\bigl|\prod_ic_i-1\bigr|\le\gamma_n=\frac{nu}{1-nu}$.
+\end{theorem}
+\begin{proof}
+Each factor lies in $[1-u,(1-u)^{-1}]$. By Bernoulli's inequality $(1-u)^n\ge1-nu$, so the product lies in $[1-nu,(1-nu)^{-1}]$. Finally
+$(1-nu)^{-1}-1=\gamma_n\ge nu$.
+\mathlib{one_add_mul_le_pow, Finset.prod_le_prod₀}
+\end{proof}
+\begin{definition}\lean{floatDot}
+The inner product computed from left to right: $s_0=0$, $s_{k+1}=\bigl(s_k+x_ky_k(1+\varepsilon_k)\bigr)(1+\delta_k)$.
+\end{definition}
+\begin{theorem}[Backward stability of the inner product]\lean{exists_floatDot_eq}
+Let $\abs{\varepsilon_k},\abs{\delta_k}\le u$, $nu<1$ and $\delta_0=0$, since the first sum is exact. Then $s_n=\sum_{i<n}x_iy_i(1+\theta_i)$ with $\abs{\theta_i}\le\gamma_n$.
+\end{theorem}
+\begin{proof}
+By induction $1+\theta_i=(1+\varepsilon_i)\prod_{k=i}^{n-1}(1+\delta_k)$. Since $\delta_0=0$, at most $n$ factors differ from one.
+\uses{abs_prod_sub_one_le, floatDot}
+\mathlib{Finset.sum_range_succ, Finset.prod_Ico_succ_top}
+\end{proof}
+\begin{remark}
+$\gamma_n$ is the quantity in the a posteriori bounds of \cite{QSSG}, Chapter 3.
 \end{remark}
 
 \section{Conditioning of linear problems}\label{sec:cond}
