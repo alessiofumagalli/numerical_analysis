@@ -7,6 +7,7 @@ public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.LinearAlgebra.Conditioning
 public import NumericalAnalysis.LinearAlgebra.DiagonalDominance
 public import NumericalAnalysis.LinearAlgebra.EigenvaluePerturbation
+public import NumericalAnalysis.LinearAlgebra.EnergyMethods
 public import NumericalAnalysis.LinearAlgebra.IterativeMethods
 public import NumericalAnalysis.LinearAlgebra.JacobiGaussSeidel
 public import NumericalAnalysis.LinearAlgebra.NeumannSeries

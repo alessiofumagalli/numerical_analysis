@@ -9,7 +9,7 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | Folder | Content |
 | --- | --- |
 | `NumericalAnalysis/Analysis` | general inequalities |
-| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative methods, eigenvalue perturbation |
+| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, eigenvalue perturbation |
 | `NumericalAnalysis/Nonlinear` | Newton's method |
 | `NumericalAnalysis/ODE` | one-step methods, forward Euler |
 | `NumericalAnalysis/Approximation` | projections, Lebesgue constant, Lagrange interpolation error |

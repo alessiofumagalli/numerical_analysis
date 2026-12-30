@@ -41,4 +41,32 @@ theorem cea (a : V →L[ℝ] V →L[ℝ] ℝ) (f : V →L[ℝ] ℝ)
   · refine le_of_mul_le_mul_right ?_ h
     nlinarith [hc, hbound, hsplit]
 
+/-- Céa's lemma for a symmetric form: the Galerkin solution is the best approximation in energy, and
+the constant improves to `√(‖a‖ / α)`. -/
+theorem cea_symmetric (a : V →L[ℝ] V →L[ℝ] ℝ) (f : V →L[ℝ] ℝ)
+    (Vh : Submodule ℝ V) {u uh : V} {α : ℝ} (hα : 0 < α) (hsymm : ∀ v w, a v w = a w v)
+    (hcoer : ∀ v, α * ‖v‖ ^ 2 ≤ a v v)
+    (hu : ∀ v, a u v = f v)
+    (huh_mem : uh ∈ Vh) (huh : ∀ v ∈ Vh, a uh v = f v) :
+    ∀ vh ∈ Vh, a (u - uh) (u - uh) ≤ a (u - vh) (u - vh) ∧
+      ‖u - uh‖ ≤ √(‖a‖ / α) * ‖u - vh‖ := by
+  intro vh hvh
+  have horth : a (u - uh) (uh - vh) = 0 :=
+    galerkin_orthogonality a f Vh hu huh _ (Vh.sub_mem huh_mem hvh)
+  have hbest : a (u - uh) (u - uh) ≤ a (u - vh) (u - vh) := by
+    have h : a (u - vh) (u - vh) = a (u - uh) (u - uh) + a (uh - vh) (uh - vh) := by
+      rw [← sub_add_sub_cancel u uh vh]
+      simp only [map_add, add_apply, horth, hsymm (uh - vh) (u - uh)]
+      ring
+    have h1 := hcoer (uh - vh)
+    have h2 : 0 ≤ α * ‖uh - vh‖ ^ 2 := by positivity
+    linarith
+  refine ⟨hbest, ?_⟩
+  have hbound : a (u - vh) (u - vh) ≤ ‖a‖ * ‖u - vh‖ * ‖u - vh‖ :=
+    (Real.le_norm_self _).trans (a.le_opNorm₂ _ _)
+  rw [← Real.sqrt_sq (norm_nonneg (u - vh)), ← Real.sqrt_mul (by positivity)]
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [div_mul_eq_mul_div, le_div_iff₀ hα]
+  linarith [hcoer (u - uh)]
+
 end NumericalAnalysis

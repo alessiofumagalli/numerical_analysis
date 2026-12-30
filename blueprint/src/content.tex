@@ -24,6 +24,7 @@ Dominance with margin $\delta$ & $1/\delta$ & independent of the size \\
 Increment stopping test & $\norm B/(1-\norm B)$ & $\norm B<1$ \\
 Jacobi, Gauss--Seidel, per step & $\theta$ & dominance ratio, not the size \\
 Richardson, optimal parameter & $(M-m)/(M+m)$ & spectral bounds $m,M$ \\
+Steepest descent, energy & $((M-m)/(M+m))^2$ & spectral bounds $m,M$ \\
 Bauer--Fike & $\cond X$ & eigenvector basis \\
 Newton, one step & $CL/(2(1-CLe))$ & $\norm{F'(x)\inv}$, Lipschitz $L$, error $e$ \\
 One-step methods & $e^{nh\Lambda}$ & $\Lambda$, final time \\
@@ -37,6 +38,7 @@ Mixed Galerkin, $u$ & $(1+\frac{\norm a}\alpha)(1+\frac{\norm b}\beta)$, $\frac{
 Lagrange interpolation, $n$ nodes & $M/n!$ & $M\ge\abs{f^{(n)}}$ \\
 Midpoint, trapezoid & $M/24$, $M/12$ & Lipschitz constant $M$ of $f'$ \\
 C\'ea & $\norm a/\alpha$ & continuity, coercivity \\
+C\'ea, symmetric form & $\sqrt{\norm a/\alpha}$ & same \\
 Discrete inf-sup & $1+\norm a/\beta$ & continuity, inf-sup \\
 \bottomrule
 \end{tabular}
@@ -372,6 +374,50 @@ Call $\mu$ the maximum. Then $1-\omega m\le\mu$ and $\omega M-1\le\mu$; multiply
 add.
 \end{proof}
 
+\section{Iterative methods in the energy norm}
+$A$ is linear and symmetric on a real inner product space $H$; the energy of $e$ is $(Ae,e)$.
+\begin{theorem}\lean{energy_step_eq}
+Let $P:H\to H$ be linear and $Pz=Ae$. Then
+$(A(e-z),e-z)=(Ae,e)-\bigl(2(Pz,z)-(Az,z)\bigr)$.
+\end{theorem}
+\begin{proof}
+Expand and use $(Az,e)=(Ae,z)=(Pz,z)$.
+\mathlib{real_inner_comm, inner_sub_left, inner_sub_right}
+\end{proof}
+\begin{remark}
+$e\mapsto e-z$ is the error map of the splitting with preconditioner $P$. The energy decreases
+strictly if $P+P^T-A$ is positive definite. For Gauss--Seidel $P+P^T-A$ is the diagonal of $A$, so
+the method converges monotonically in energy for symmetric positive definite matrices.
+\end{remark}
+From here on $m\norm x^2\le(Ax,x)\le M\norm x^2$ with $0<m\le M$.
+\begin{lemma}\lean{energy_apply_le, energy_le_norm_sq}
+If $(ATx,y)=(Ax,Ty)$ and $\abs{(ATx,x)}\le r(Ax,x)$ for all $x,y$, then
+$(ATx,Tx)\le r^2(Ax,x)$. Moreover $m(Ae,e)\le\norm{Ae}^2\le M(Ae,e)$.
+\end{lemma}
+\begin{proof}
+Polarization: $4t(ATx,Tx)=(AT(x+tTx),x+tTx)-(AT(x-tTx),x-tTx)
+\le2r\bigl((Ax,x)+t^2(ATx,Tx)\bigr)$; take $t=1/r$. For the second part expand
+$\norm{Ae-me}^2\ge0$ and the energy of $Me-Ae$.
+\mathlib{norm_sub_sq_real, real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Kantorovich]\lean{kantorovich}
+$4mM\,(Ae,e)\,(A^2e,Ae)\le(M+m)^2\norm{Ae}^4$.
+\end{theorem}
+\begin{proof}
+The lemma with $T=A-\frac{M+m}2$ and $r=\frac{M-m}2$ gives
+$(A^2e,Ae)+mM(Ae,e)\le(M+m)\norm{Ae}^2$. Square and use $4xy\le(x+y)^2$.
+\uses{energy_apply_le, energy_le_norm_sq}
+\mathlib{real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Steepest descent]\lean{steepest_descent_energy_le}
+With the exact step $\tau=\norm{Ae}^2/(A^2e,Ae)$ the energy of $e-\tau Ae$ is at most
+$\bigl(\frac{M-m}{M+m}\bigr)^2(Ae,e)$.
+\end{theorem}
+\begin{proof}
+The new energy is $(Ae,e)-\norm{Ae}^4/(A^2e,Ae)$; apply Kantorovich's inequality.
+\uses{kantorovich}
+\end{proof}
+
 \section{Perturbation of eigenvalues}
 \begin{theorem}[Bauer--Fike]\lean{bauer_fike}
 Let $A,E:V\to V$ be bounded, $X:\mathbb K^n\to V$ an isomorphism with $AX=X\operatorname{diag}(d)$
@@ -541,6 +587,17 @@ With $e=u-u_h$, orthogonality gives
 $\alpha\norm e^2\le a(e,e)=a(e,u-v_h)\le\norm a\norm e\norm{u-v_h}$.
 \uses{galerkin_orthogonality}
 \mathlib{map_sub, map_add, sub_add_sub_cancel, Submodule.sub_mem, Real.le_norm_self, ContinuousLinearMap.le_opNorm₂}
+\end{proof}
+\begin{theorem}\lean{cea_symmetric}
+If moreover $a$ is symmetric, then for all $v_h\in V_h$ one has
+$a(u-u_h,u-u_h)\le a(u-v_h,u-v_h)$ and
+$\norm{u-u_h}\le\sqrt{\norm a/\alpha}\,\norm{u-v_h}$.
+\end{theorem}
+\begin{proof}
+By orthogonality $a(u-v_h,u-v_h)=a(u-u_h,u-u_h)+a(u_h-v_h,u_h-v_h)$, and the last term is
+nonnegative. Bound the two sides by coercivity and continuity.
+\uses{galerkin_orthogonality}
+\mathlib{ContinuousLinearMap.le_opNorm₂, Real.le_sqrt_of_sq_le}
 \end{proof}
 \begin{definition}\lean{UniformInfSup}
 $b$ on $V\times Q$ satisfies the uniform inf-sup condition on $(V_h,Q_h)_h$ if there is $\beta>0$,
