@@ -76,6 +76,7 @@ Upwind, dissipation & $\nu(1-\nu)$ & times $\sum_j\norm{u_j-u_{j-1}}^2$ \\
 Secant method & $\frac M{2m}$ & $\abs{e_{k+1}}$ against $\abs{e_k}\abs{e_{k-1}}$ \\
 Cubic Hermite interpolation & $\frac M{384}(b-a)^4$ & $M\ge\abs{f^{(4)}}$ \\
 Interpolatory rule, $n$ nodes & $\frac M{n!}\int_a^b\abs{\omega}$ & $M\ge\abs{f^{(n)}}$, $\omega$ nodal polynomial \\
+Linear finite elements in 1D, energy & $\frac{h^2}2\norm f_{L^2}^2$ & squared seminorm $\abs{u-u_h}_1^2$, $-u''=f$ \\
 \bottomrule
 \end{longtable}}
 
@@ -1650,6 +1651,46 @@ $b(v,q)=b(\Pi v,q)\le\norm{b(\cdot,q)}_{V_h'}C\norm v$ for every $v\in V$.
 \mathlib{ContinuousLinearMap.opNorm_le_bound, ContinuousLinearMap.le_opNorm}
 \end{proof}
 
+\section{Finite elements in one dimension}
+$-u''=f$ on $[x_0,x_N]$, with $f$ continuous and mesh $x_0<x_1<\dots<x_N$, $h_i=x_{i+1}-x_i$.
+\begin{definition}\lean{slope₁, IsP1Solution}
+A continuous piecewise linear function is given by its nodal values $V_i$; its slope on $[x_i,x_{i+1}]$ is $\sigma_i(V)=(V_{i+1}-V_i)/h_i$. The finite element solution has nodal values $U$ with
+$U_0=u(x_0)$, $U_N=u(x_N)$ and $\int u_h'v_h'=\int fv_h$ for all $v_h$ with $V_0=V_N=0$:
+\[\sum_{i<N}h_i\,\sigma_i(U)\,\sigma_i(V)=\sum_{i<N}\int_{x_i}^{x_{i+1}}f(t)\bigl(V_i+\sigma_i(V)(t-x_i)\bigr)dt.\]
+\end{definition}
+\begin{lemma}\lean{sq_integral_le, integral_deriv_sq_le}
+\begin{enumerate}
+\item If $g$ is continuous on $[a,b]$, then $\bigl(\int_a^bg\bigr)^2\le(b-a)\int_a^bg^2$.
+\item If $w(a)=w(b)=0$ and $w''$ is continuous on $[a,b]$, then $\int_a^b\abs{w'}^2\le\frac{(b-a)^2}2\int_a^b\abs{w''}^2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) Expand $\int_a^b(g-m)^2\ge0$, with $m$ the mean of $g$. (2) By Rolle's theorem $w'(\xi)=0$ for some $\xi$, so by (1) $\abs{w'(t)}^2\le\abs{t-\xi}\int_a^b\abs{w''}^2$. Integrate:
+$\int_a^b\abs{t-\xi}\,dt=\frac12\bigl((\xi-a)^2+(b-\xi)^2\bigr)\le\frac12(b-a)^2$.
+\uses{sq_integral_le}
+\mathlib{exists_hasDerivAt_eq_zero, intervalIntegral.integral_eq_sub_of_hasDerivAt, intervalIntegral.integral_mono_on, intervalIntegral.integral_mono_interval}
+\end{proof}
+\begin{theorem}[Exactness at the nodes]\lean{sum_slope_mul_slope_eq, IsP1Solution.eq_nodal}
+The nodal values $u(x_i)$ satisfy the discrete equations, and $U_i=u(x_i)$ for all $i\le N$.
+\end{theorem}
+\begin{proof}
+Integrating by parts on each element, $\int fv_h=\int u'v_h'-[u'v_h]$. The boundary terms cancel in the sum, and $\int_{x_i}^{x_{i+1}}u'=h_i\sigma_i(u)$ since $v_h'$ is constant there. With
+$V_i=U_i-u(x_i)$ the difference of the two equations is $\sum_ih_i\sigma_i(V)^2=0$: all the slopes vanish and $V_0=0$.
+\uses{sum_slope_mul_slope_eq, slope₁, IsP1Solution}
+\mathlib{intervalIntegral.integral_deriv_mul_eq_sub, Finset.sum_range_sub, Finset.sum_eq_zero_iff_of_nonneg}
+\end{proof}
+\begin{theorem}[Energy error]\lean{IsP1Solution.energy_error_le}
+If $h_i\le h$ for all $i<N$, then $\sum_{i<N}\int_{x_i}^{x_{i+1}}\abs{u'-\sigma_i(U)}^2\le\frac{h^2}2\int_{x_0}^{x_N}f^2$.
+\end{theorem}
+\begin{proof}
+On each element $u-u_h$ vanishes at the endpoints and its second derivative is $-f$: apply the lemma and add.
+\uses{IsP1Solution.eq_nodal, integral_deriv_sq_le, slope₁, IsP1Solution}
+\mathlib{intervalIntegral.sum_integral_adjacent_intervals}
+\end{proof}
+\begin{remark}
+The interpolation estimate with the constant $\frac12$, and the identity between $u_h$ and the interpolant, are in \cite[Chapter 0]{BS}.
+\end{remark}
+
 \section{Mixed problems}
 $V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
 $f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
@@ -1779,4 +1820,5 @@ Theorem 15.6.
 \bibitem{XZ} J.~Xu, L.~Zikatanov, Some observations on Babu\v{s}ka and Brezzi theories, \emph{Numer. Math.} 94 (2003), 195--202.
 \bibitem{Bacuta} C.~Bacuta, \emph{A note on stability and optimal approximation estimates for symmetric saddle point systems}, arXiv:1411.0634. Theorem 3.2.
 \bibitem{CHQZ} C.~Canuto, M.~Y.~Hussaini, A.~Quarteroni, T.~A.~Zang, \emph{Spectral Methods. Fundamentals in Single Domains}, Springer, 2006. Appendix C.3.
+\bibitem{BS} S.~C.~Brenner, L.~R.~Scott, \emph{The Mathematical Theory of Finite Element Methods}, Springer. Chapter 0.
 \end{thebibliography}

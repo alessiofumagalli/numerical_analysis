@@ -14,6 +14,7 @@ public import NumericalAnalysis.Approximation.LinearInterpolation
 public import NumericalAnalysis.FiniteDifference.EnergyIdentity
 public import NumericalAnalysis.FiniteDifference.Poisson
 public import NumericalAnalysis.FiniteDifference.Upwind
+public import NumericalAnalysis.FiniteElement.OneDimensional
 public import NumericalAnalysis.FloatingPoint.Rounding
 public import NumericalAnalysis.LinearAlgebra.Conditioning
 public import NumericalAnalysis.LinearAlgebra.DiagonalDominance
