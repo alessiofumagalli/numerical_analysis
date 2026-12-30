@@ -59,6 +59,7 @@ Linear interpolation & $\frac M2\nu(1-\nu)h^2\le\frac M8h^2$ & Lipschitz constan
 Centered second difference & $Mh^4/12$ & Lipschitz constant $M$ of $u'''$ \\
 Discrete Poisson, maximum norm & $\ell^2/8$ & length $\ell$ of the interval \\
 Finite differences for $-u''=f$ & $M\ell^2h^2/96$ & $M$ and $\ell$ \\
+Upwind, error at time $T$ & $\frac M2cT(1-\nu)h$ & $M$ of $g'$; Courant number $\nu=ck/h\le1$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1191,6 +1192,31 @@ The error vanishes at the boundary, and its second differences are at most $h^2\
 \uses{norm_second_difference_sub_le, abs_le_of_abs_second_difference_le}
 \end{proof}
 
+\subsection*{The upwind scheme}
+For $\partial_tu+c\,\partial_xu=0$, $c>0$, on the line, with spacing $h$, time step $k$ and $\nu=ck/h$.
+\begin{definition}\lean{upwindStep}
+One step replaces $u_j$ with $(1-\nu)u_j+\nu u_{j-1}$.
+\end{definition}
+\begin{theorem}[Stability]\lean{norm_upwindStep_le, norm_upwind_le}
+If $0\le\nu\le1$, the maximum norm does not increase.
+\end{theorem}
+\begin{proof}
+The new value is a convex combination of old ones.
+\uses{norm_upwindStep_le, upwindStep}
+\mathlib{norm_add_le, norm_smul}
+\end{proof}
+\begin{theorem}[Convergence]\lean{norm_upwind_sub_le}
+Let $0\le\nu\le1$ and let $g'$ be Lipschitz of constant $M$. From $u_j=g(jh)$, after $n$ steps the distance from the exact solution $g(jh-n\nu h)$ is
+at most $n\frac M2\nu(1-\nu)h^2=\frac M2cT(1-\nu)h$, with $T=nk$.
+\end{theorem}
+\begin{proof}
+One step is linear interpolation at the foot of the characteristic, with error $\frac M2\nu(1-\nu)h^2$; stability adds up the errors.
+\uses{norm_upwindStep_le, norm_sub_lineInterp_le, upwindStep}
+\end{proof}
+\begin{remark}
+$\frac12ch(1-\nu)$ is the diffusion coefficient of the modified equation of the scheme \cite{LeV}: the bound is $MT$ times it.
+\end{remark}
+
 \section{Galerkin methods}
 $V,W$ are real normed spaces, $a$ is a bounded bilinear form with norm $\norm a$.
 \begin{theorem}\lean{galerkin_orthogonality, cea}
@@ -1351,4 +1377,5 @@ Theorem 15.6.
 \bibitem{HJ} R.~A.~Horn, C.~R.~Johnson, \emph{Matrix Analysis}, 2nd ed., Cambridge University Press. Section 3.5.
 \bibitem{QSS} A.~Quarteroni, R.~Sacco, F.~Saleri, \emph{Numerical Mathematics}, 2nd ed., Springer, 2007.
 \bibitem{GW} G.~H.~Golub, J.~H.~Welsch, Calculation of Gauss quadrature rules, \emph{Math. Comp.} 23 (1969), 221--230.
+\bibitem{LeV} R.~J.~LeVeque, \emph{Finite Volume Methods for Hyperbolic Problems}, Cambridge University Press, 2002. Section 8.6.
 \end{thebibliography}
