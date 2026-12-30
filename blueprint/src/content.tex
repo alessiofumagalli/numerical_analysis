@@ -51,6 +51,8 @@ Power method, eigenvector & $(r/\abs\mu)^k$ & bound $r$ of $T$ on $v^\perp$ \\
 Power method, eigenvalue & $(r+\abs\mu)(\norm w/\norm v)^2(r/\mu)^{2k}$ & same, initial vector $v+w$ \\
 Bisection, $k$-th midpoint & $(b-a)/2^{k+1}$ & initial interval \\
 Fixed point, order $n+1$ & $M/(n+1)!$ & $M\ge\abs{g^{(n+1)}}$; $g^{(j)}(\alpha)=0$, $1\le j\le n$ \\
+Gauss, $n$ nodes & exact up to degree $2n-1$, sharp & positivity of the functional \\
+Quadrature with positive weights & $2(b-a)E$ & distance $E$ from the exact polynomials \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1033,6 +1035,64 @@ For $f\in C^4$ one takes $M=\max\norm{f^{(4)}}$, and the constant is the classic
 polynomial of degree at most three, $M=0$ and the rule is exact.
 \end{remark}
 
+\subsection*{Gaussian quadrature}
+$L$ is a linear functional on real polynomials. It is \emph{positive} if $L(p^2)>0$ for $p\ne0$. A rule has
+distinct nodes $x_i$ and weights $w_i$, $i=1,\dots,n$; $\omega=\prod(x-x_i)$ is the nodal polynomial, $\ell_i$ the Lagrange basis.
+\begin{definition}\lean{QuadExact}
+The rule is exact for degree $<N$ if $L(p)=\sum w_ip(x_i)$ whenever $\deg p<N$.
+\end{definition}
+\begin{theorem}\lean{QuadExact.mono, quadExact_card_iff}
+A rule is exact for degree $<n$ if and only if $w_i=L(\ell_i)$ for every $i$.
+\end{theorem}
+\begin{proof}
+Test on $\ell_i$; conversely, $p=\sum p(x_i)\ell_i$ if $\deg p<n$.
+\mathlib{Lagrange.eq_interpolate, Lagrange.eval_basis_self, Lagrange.eval_basis_of_ne, Lagrange.degree_basis}
+\end{proof}
+\begin{theorem}[Degree of exactness]\lean{quadExact_add_iff}
+A rule exact for degree $<n$ is exact for degree $<n+k$ if and only if $L(\omega p)=0$ for $\deg p<k$.
+\end{theorem}
+\begin{proof}
+$\omega p$ vanishes at the nodes. Conversely divide: $p=\omega q+r$ with $\deg r<n$ and $\deg q<k$.
+\mathlib{Lagrange.degree_nodal, Lagrange.nodal_monic, Lagrange.eval_nodal_at_node, Polynomial.modByMonic_add_div, Polynomial.degree_modByMonic_lt, Polynomial.degree_add_divByMonic}
+\end{proof}
+\begin{theorem}\lean{not_quadExact_of_pos, QuadExact.weight_pos}
+Let $L$ be positive. No rule with $n$ nodes is exact in degree $2n$. If a rule is exact for degree $<2n-1$, its weights are positive.
+\end{theorem}
+\begin{proof}
+Test on $\omega^2$, and on $\ell_i^2$: $0<L(\ell_i^2)=w_i$.
+\mathlib{Lagrange.nodal_ne_zero, Lagrange.degree_nodal, Lagrange.eval_nodal_at_node, Lagrange.basis_ne_zero, Lagrange.degree_basis, Lagrange.eval_basis_self, Lagrange.eval_basis_of_ne}
+\end{proof}
+\begin{theorem}[Existence]\lean{exists_gauss_quadrature}
+If $L$ is positive, for every $n$ there is a rule with $n$ distinct nodes and positive weights, exact for degree $<2n$.
+\end{theorem}
+\begin{proof}
+Use the inner product $(p,q)=L(pq)$. On the space $V$ of polynomials of degree $<n$ let $Tp$ be the orthogonal projection of $xp$: it is
+symmetric, with orthonormal eigenvectors $b_i$ and eigenvalues $x_i$. As $T^j1=x^j$ for $j<n$, symmetry gives
+$L(x^i)=(T^i1,1)=\sum_jx_j^i(b_j,1)^2$ for $i<2n$. So the nodes are $x_j$ and the weights $(b_j,1)^2$. If two nodes
+coincided, the product of $x-x_j$ over the distinct ones would have degree $<n$ and zero norm. The weights are positive by the previous theorem.
+\uses{inner_aeval_eq, QuadExact.mono, QuadExact.weight_pos}
+\mathlib{Submodule.inner_orthogonalProjectionOnto_eq_of_mem_right, Submodule.orthogonalProjectionOnto_mem_subspace_eq_self, LinearMap.IsSymmetric.apply_eigenvectorBasis, OrthonormalBasis.sum_inner_mul_inner, Lagrange.nodal_ne_zero}
+\end{proof}
+\begin{theorem}\lean{integral_mul_self_pos}
+For $a<b$, $L(p)=\int_a^bp$ is positive.
+\end{theorem}
+\begin{proof}
+If the integral of $p^2$ vanished, $p$ would have infinitely many roots.
+\mathlib{intervalIntegral.integral_pos, Polynomial.eq_zero_of_infinite_isRoot, Set.Icc_infinite}
+\end{proof}
+\begin{theorem}[Error]\lean{abs_integral_sub_quadrature_le}
+Let a rule on $[a,b]$ have nonnegative weights of sum $b-a$ and be exact on $p$. If $\abs{f-p}\le E$ on $[a,b]$, the error on $f$ is at most
+$2(b-a)E$.
+\end{theorem}
+\begin{proof}
+The error on $f$ is the error on $f-p$, and integral and rule are each at most $(b-a)E$.
+\mathlib{intervalIntegral.norm_integral_le_of_norm_le_const, Finset.abs_sum_le_sum_abs}
+\end{proof}
+\begin{remark}
+The degree of exactness is Theorem 10.1 of \cite{QSS}, there for weighted integrals. The existence proof is the
+algorithm of Golub and Welsch \cite{GW} and needs no information on the sign changes of orthogonal polynomials.
+\end{remark}
+
 \section{Galerkin methods}
 $V,W$ are real normed spaces, $a$ is a bounded bilinear form with norm $\norm a$.
 \begin{theorem}\lean{galerkin_orthogonality, cea}
@@ -1192,4 +1252,5 @@ Theorem 15.6.
 \url{https://www-dimat.unipv.it/boffi/cimpa2026/lecture2.pdf}.
 \bibitem{HJ} R.~A.~Horn, C.~R.~Johnson, \emph{Matrix Analysis}, 2nd ed., Cambridge University Press. Section 3.5.
 \bibitem{QSS} A.~Quarteroni, R.~Sacco, F.~Saleri, \emph{Numerical Mathematics}, 2nd ed., Springer, 2007.
+\bibitem{GW} G.~H.~Golub, J.~H.~Welsch, Calculation of Gauss quadrature rules, \emph{Math. Comp.} 23 (1969), 221--230.
 \end{thebibliography}

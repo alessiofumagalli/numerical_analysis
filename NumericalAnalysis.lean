@@ -21,6 +21,7 @@ public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.Nonlinear.FixedPoint
 public import NumericalAnalysis.Nonlinear.Newton
 public import NumericalAnalysis.ODE.OneStep
+public import NumericalAnalysis.Quadrature.Gauss
 public import NumericalAnalysis.Quadrature.MidpointTrapezoid
 public import NumericalAnalysis.Quadrature.Simpson
 public import NumericalAnalysis.Stability.Convergence
