@@ -1,6 +1,8 @@
 module
 
 public import NumericalAnalysis.Analysis.Inequalities
+public import NumericalAnalysis.Analysis.Matrix.Cholesky
+public import NumericalAnalysis.Analysis.Matrix.QR
 public import NumericalAnalysis.Analysis.Taylor
 public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant

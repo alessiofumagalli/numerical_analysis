@@ -41,6 +41,7 @@ C\'ea & $\norm a/\alpha$ & continuity, coercivity \\
 C\'ea, symmetric form & $\sqrt{\norm a/\alpha}$ & same \\
 Discrete inf-sup & $1+\norm a/\beta$ & continuity, inf-sup \\
 LU pivots & $u_{ii}=\det A_{\le i}/\det A_{<i}$ & leading principal minors \\
+Cholesky factor, entries & $\abs{h_{ij}}\le\sqrt{a_{jj}}$ & diagonal of $A$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -370,6 +371,95 @@ The blocks $A_{<i}$ are strictly diagonally dominant too, hence nonsingular.
 \uses{existsUnique_isLU_iff}
 \mathlib{det_ne_zero_of_sum_row_lt_diag, Finset.sum_map, Finset.sum_le_sum_of_subset_of_nonneg}
 \end{proof}
+
+Let $\mathbb K$ be $\mathbb R$ or $\mathbb C$.
+\begin{definition}[Cholesky factor]\lean{IsCholesky}
+$A=H^*H$ with $H$ upper triangular and $h_{ii}>0$.
+\end{definition}
+\begin{lemma}\lean{conjTranspose_isLowerTriangular, conjTranspose_isUpperTriangular}
+The conjugate transpose exchanges upper and lower triangular matrices.
+\end{lemma}
+\begin{lemma}\lean{IsCholesky.isUnit, IsCholesky.posDef}
+If $A=H^*H$ as above, $H$ is invertible and $A$ is positive definite.
+\end{lemma}
+\begin{proof}
+$\det H=\prod h_{ii}\ne0$, and $x^*Ax=\norm{Hx}_2^2$.
+\uses{IsCholesky.isUnit, IsCholesky}
+\mathlib{Matrix.det_of_isUpperTriangular, Matrix.PosDef.conjTranspose_mul_self, Matrix.mulVec_injective_of_isUnit}
+\end{proof}
+\begin{theorem}[No growth]\lean{IsCholesky.sum_norm_sq, IsCholesky.norm_apply_le}
+$\sum_i\abs{h_{ij}}^2=a_{jj}$, hence $\abs{h_{ij}}\le\sqrt{a_{jj}}$.
+\end{theorem}
+\begin{proof}
+Read the diagonal of $A=H^*H$.
+\uses{IsCholesky.sum_norm_sq, IsCholesky}
+\mathlib{Matrix.mul_apply, Matrix.conjTranspose_apply, Finset.single_le_sum, Real.le_sqrt_of_sq_le}
+\end{proof}
+\begin{lemma}\lean{exists_isLU_of_posDef}
+A positive definite matrix has an LU factorization, with positive pivots.
+\end{lemma}
+\begin{proof}
+Principal submatrices are positive definite, so their determinants are positive; the pivots are
+ratios of them.
+\uses{isLU_exists, IsLU.pivot_mul_det}
+\mathlib{Matrix.PosDef.submatrix, Matrix.PosDef.det_pos}
+\end{proof}
+\begin{theorem}[Cholesky factorization]\lean{exists_isCholesky, IsCholesky.unique, existsUnique_isCholesky}
+A positive definite matrix has exactly one Cholesky factor.
+\end{theorem}
+\begin{proof}
+\emph{Existence.} Let $A=LU$ with $u_{ii}>0$. The matrix $D=UL^{-*}=L\inv AL^{-*}$ is upper triangular and Hermitian, hence diagonal,
+with $d_{ii}=u_{ii}$. Then $H=D^{1/2}L^*$.
+\emph{Uniqueness.} Let $A=H^*H=K^*K$ and $Q=KH\inv$. Then $Q^*Q=1$, so $Q^*=Q\inv$ is both upper and lower
+triangular: $Q$ is diagonal, with $q_{ii}>0$ and $q_{ii}^2=1$. Hence $Q=1$.
+\uses{exists_isCholesky, IsCholesky.unique, exists_isLU_of_posDef, inv_isLowerTriangular, isUnit_of_isLowerTriangular, conjTranspose_isUpperTriangular, conjTranspose_isLowerTriangular, IsCholesky.isUnit, IsCholesky}
+\mathlib{Matrix.isHermitian_mul_mul_conjTranspose, Matrix.IsUpperTriangular.diag_mul, Matrix.blockTriangular_inv_of_blockTriangular, Matrix.BlockTriangular.mul, Matrix.inv_eq_left_inv, Real.mul_self_sqrt}
+\end{proof}
+\begin{remark}
+Same statement as Corollary 7.2.9 of \cite{HJ}, with $H=L^*$. mathlib has $A=LDL^*$, without uniqueness.
+\end{remark}
+\begin{definition}[QR factorization]\lean{IsQR}
+For $A\in\mathbb K^{m\times n}$: $A=QR$ with $Q^*Q=1$ and $R$ upper triangular with $r_{ii}>0$.
+\end{definition}
+\begin{lemma}\lean{IsQR.isCholesky, IsCholesky.isQR}
+If $A=QR$ as above, $R$ is the Cholesky factor of $A^*A$. Conversely, if $R$ is the Cholesky
+factor of $A^*A$, then $A=(AR\inv)R$ is a QR factorization.
+\end{lemma}
+\begin{proof}
+$A^*A=R^*Q^*QR=R^*R$; conversely $(AR\inv)^*(AR\inv)=R^{-*}R^*RR\inv=1$.
+\uses{IsCholesky.isUnit, IsCholesky, IsQR}
+\mathlib{Matrix.conjTranspose_mul, Matrix.mul_nonsing_inv}
+\end{proof}
+\begin{theorem}\lean{existsUnique_isQR}
+A matrix with full column rank has exactly one QR factorization.
+\end{theorem}
+\begin{proof}
+$A^*A$ is positive definite; $R$ is its Cholesky factor and $Q=AR\inv$.
+\uses{exists_isCholesky, IsCholesky.unique, IsQR.isCholesky, IsCholesky.isQR, IsCholesky.isUnit, IsQR}
+\mathlib{Matrix.PosDef.conjTranspose_mul_self}
+\end{proof}
+Let now $A:E\to F$ be linear, $F$ a real inner product space and $b\in F$.
+\begin{theorem}[Least squares]\lean{norm_sub_sq_eq_of_inner_eq_zero, norm_sub_le_iff_inner_eq_zero}
+$x$ minimizes $\norm{Ax-b}$ if and only if $(Ax-b,Av)=0$ for all $v$. In that case
+$\norm{Ay-b}^2=\norm{Ax-b}^2+\norm{A(y-x)}^2$ for all $y$.
+\end{theorem}
+\begin{proof}
+The identity expands $Ay-b=(Ax-b)+A(y-x)$, and gives one implication. For the other, the parabola
+$t\mapsto\norm{A(x+tv)-b}^2-\norm{Ax-b}^2$ is nonnegative and vanishes at $0$: its discriminant is at most zero.
+\uses{norm_sub_sq_eq_of_inner_eq_zero}
+\mathlib{norm_add_sq_real, discrim_le_zero}
+\end{proof}
+\begin{theorem}\lean{IsQR.normal_equations_iff}
+If $A=QR$, the normal equations $A^*Ax=A^*b$ are equivalent to $Rx=Q^*b$.
+\end{theorem}
+\begin{proof}
+Both sides of the normal equations carry the invertible factor $R^*$.
+\uses{IsQR.isCholesky, IsCholesky.isUnit, IsQR, IsCholesky}
+\mathlib{Matrix.mulVec_mulVec, Matrix.mulVec_injective_of_isUnit}
+\end{proof}
+\begin{remark}
+The QR statement is Theorem 2.1.14(b) of \cite{HJ}.
+\end{remark}
 
 \section{Stationary iterative methods}
 Let $B:V\to V$ be bounded and linear, $x=Bx+f$, and $x_{k+1}=Bx_k+f$ from an arbitrary $x_0$.
