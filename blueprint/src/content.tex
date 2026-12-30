@@ -49,6 +49,8 @@ Splitting $P$, energy, per step & $1-\delta m/\Gamma^2$ & $P+P^T-A\ge\delta$, $A
 SOR, necessary bound & $\rho\ge\abs{1-\omega}$ & relaxation parameter only \\
 Power method, eigenvector & $(r/\abs\mu)^k$ & bound $r$ of $T$ on $v^\perp$ \\
 Power method, eigenvalue & $(r+\abs\mu)(\norm w/\norm v)^2(r/\mu)^{2k}$ & same, initial vector $v+w$ \\
+Bisection, $k$-th midpoint & $(b-a)/2^{k+1}$ & initial interval \\
+Fixed point, order $n+1$ & $M/(n+1)!$ & $M\ge\abs{g^{(n+1)}}$; $g^{(j)}(\alpha)=0$, $1\le j\le n$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -819,6 +821,53 @@ $(r+\abs\mu)\bigl(\norm w/\norm v\bigr)^2(r/\mu)^{2k}$.
 Apply the previous theorem to $\mu^kv+T^kw$, whose norm is at least $\abs\mu^k\norm v$.
 \uses{abs_rayleigh_sub_le, inner_pow_apply_and_norm_le, pow_apply_eigenvector}
 \mathlib{norm_add_sq_real}
+\end{proof}
+
+\section{Bisection and fixed point iterations}
+\begin{definition}[Bisection]\lean{bisectionStep, bisection}
+With $m=(a+b)/2$, $[a,b]$ is replaced by $[a,m]$ if $f(a)f(m)\le0$ and by $[m,b]$ otherwise.
+\end{definition}
+\begin{lemma}\lean{bisection_invariant}
+If $a\le b$ and $f(a)f(b)\le0$, the $k$-th interval has length $(b-a)/2^k$, contains the next one, and
+$f$ has opposite signs, or a zero, at its end points.
+\end{lemma}
+\begin{proof}
+Induction. If $f(a)f(m)>0$, then $f(a)^2f(m)f(b)=\bigl(f(a)f(m)\bigr)\bigl(f(a)f(b)\bigr)\le0$.
+\end{proof}
+\begin{theorem}\lean{exists_root_forall_abs_bisection_sub_le}
+Let $f$ be continuous on $[a,b]$ with $f(a)f(b)\le0$. There is a root $\alpha\in[a,b]$ whose distance from the $k$-th midpoint is
+at most $(b-a)/2^{k+1}$ for every $k$.
+\end{theorem}
+\begin{proof}
+The end points are monotone and have the same limit $\alpha$, which is in all the intervals. By continuity $f(\alpha)^2\le0$.
+\uses{bisection_invariant}
+\mathlib{tendsto_atTop_ciSup, le_ciSup, ciSup_le, tendsto_pow_atTop_nhds_zero_of_lt_one, le_of_tendsto}
+\end{proof}
+\begin{theorem}[Local convergence]\lean{exists_forall_norm_iterate_sub_le}
+Let $g$ be a map of a normed space into itself, differentiable at a fixed point $\alpha$, with $\norm{g'(\alpha)}<L<1$. There is
+$\delta>0$ such that $\norm{x_0-\alpha}<\delta$ implies $\norm{x_k-\alpha}\le L^k\norm{x_0-\alpha}$ for all $k$.
+\end{theorem}
+\begin{proof}
+Near $\alpha$, $\norm{g(x)-\alpha-g'(\alpha)(x-\alpha)}\le(L-\norm{g'(\alpha)})\norm{x-\alpha}$, so one step contracts by $L$ and stays in
+the ball.
+\mathlib{hasFDerivAt_iff_isLittleO, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{lemma}\lean{taylorWithinEval_eq_of_iteratedDeriv_eq_zero}
+If $g^{(j)}(\alpha)=0$ for $1\le j\le n$, the Taylor polynomial of $g$ of degree $n$ at $\alpha$ is $g(\alpha)$.
+\end{lemma}
+\begin{proof}
+All the other terms vanish.
+\mathlib{taylor_within_apply, iteratedDerivWithin_eq_iteratedDeriv}
+\end{proof}
+\begin{theorem}[Order]\lean{abs_sub_le_of_iteratedDeriv_eq_zero, tendsto_div_pow_of_iteratedDeriv_eq_zero}
+Let $g\in C^{n+1}(\mathbb R)$, $g(\alpha)=\alpha$ and $g^{(j)}(\alpha)=0$ for $1\le j\le n$. If $\abs{g^{(n+1)}}\le M$ between $\alpha$ and $x$,
+\[ \abs{g(x)-\alpha}\le\frac M{(n+1)!}\abs{x-\alpha}^{n+1},\qquad
+\lim_{x\to\alpha}\frac{g(x)-\alpha}{(x-\alpha)^{n+1}}=\frac{g^{(n+1)}(\alpha)}{(n+1)!}. \]
+\end{theorem}
+\begin{proof}
+Lagrange remainder of the Taylor formula, and continuity of $g^{(n+1)}$ for the limit.
+\uses{taylorWithinEval_eq_of_iteratedDeriv_eq_zero}
+\mathlib{taylor_mean_remainder_lagrange_iteratedDeriv, ContDiff.continuous_iteratedDeriv}
 \end{proof}
 
 \section{Newton's method}
