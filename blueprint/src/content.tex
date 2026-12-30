@@ -56,6 +56,9 @@ Quadrature with positive weights & $2(b-a)E$ & distance $E$ from the exact polyn
 Theta method, perturbation & $2\theta k\norm\delta$ per step & no condition on $k$; $\frac12\le\theta\le1$ \\
 Theta method, energy & $k/(2\alpha)$ & coercivity $\alpha$ \\
 Linear interpolation & $\frac M2\nu(1-\nu)h^2\le\frac M8h^2$ & Lipschitz constant $M$ of $f'$; position $\nu$ \\
+Centered second difference & $Mh^4/12$ & Lipschitz constant $M$ of $u'''$ \\
+Discrete Poisson, maximum norm & $\ell^2/8$ & length $\ell$ of the interval \\
+Finite differences for $-u''=f$ & $M\ell^2h^2/96$ & $M$ and $\ell$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -1154,6 +1157,39 @@ The error on $f$ is the error on $f-p$, and integral and rule are each at most $
 The degree of exactness is Theorem 10.1 of \cite{QSS}, there for weighted integrals. The existence proof is the
 algorithm of Golub and Welsch \cite{GW} and needs no information on the sign changes of orthogonal polynomials.
 \end{remark}
+
+\section{Finite differences}
+\subsection*{The Poisson problem in one dimension}
+\begin{lemma}[Truncation error]\lean{norm_second_difference_sub_le}
+If $u'''$ is Lipschitz of constant $M$ on $[x-h,x+h]$, $\norm{u(x+h)-2u(x)+u(x-h)-h^2u''(x)}\le\frac M{12}h^4$.
+\end{lemma}
+\begin{proof}
+As a function of $h$ the quantity vanishes at $0$ with its first two derivatives, and the third is
+$u'''(x+h)-u'''(x-h)$, at most $2Mh$. Integrate three times.
+\uses{norm_le_of_norm_deriv_le_pow}
+\end{proof}
+\begin{theorem}[Discrete maximum principle]\lean{discrete_max_principle}
+If $v_{j+1}-2v_j+v_{j-1}\ge0$ for $0<j<n$, then $v_j\le\max(v_0,v_n)$ for $0\le j\le n$.
+\end{theorem}
+\begin{proof}
+At the first point of maximum, if it were interior, $v_{j-1}<v_j$ and $v_{j+1}\le v_j$ would give a negative second difference.
+\mathlib{Finset.exists_max_image}
+\end{proof}
+\begin{theorem}[Stability]\lean{abs_le_of_abs_second_difference_le}
+If $v_0=v_n=0$ and $\abs{v_{j+1}-2v_j+v_{j-1}}\le h^2F$ for $0<j<n$, then $\abs{v_j}\le\frac{(nh)^2}8F$.
+\end{theorem}
+\begin{proof}
+The maximum principle for $\pm v-w$, with $w_j=\frac{h^2F}2j(n-j)$, whose second differences are $-h^2F$ and whose maximum is at most $\frac{(nh)^2}8F$.
+\uses{discrete_max_principle}
+\end{proof}
+\begin{theorem}[Convergence]\lean{abs_poisson_sub_le}
+Let $-u''=f$ on $[a,a+\ell]$, $\ell=nh$, with $u'''$ Lipschitz of constant $M$. Let $U$ satisfy
+$-(U_{j+1}-2U_j+U_{j-1})=h^2f(x_j)$ at the interior nodes and agree with $u$ at the end points. Then $\abs{u(x_j)-U_j}\le\frac{M\ell^2}{96}h^2$.
+\end{theorem}
+\begin{proof}
+The error vanishes at the boundary, and its second differences are at most $h^2\cdot\frac M{12}h^2$.
+\uses{norm_second_difference_sub_le, abs_le_of_abs_second_difference_le}
+\end{proof}
 
 \section{Galerkin methods}
 $V,W$ are real normed spaces, $a$ is a bounded bilinear form with norm $\norm a$.

@@ -8,6 +8,7 @@ public import NumericalAnalysis.Analysis.Taylor
 public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation
+public import NumericalAnalysis.FiniteDifference.Poisson
 public import NumericalAnalysis.LinearAlgebra.Conditioning
 public import NumericalAnalysis.LinearAlgebra.DiagonalDominance
 public import NumericalAnalysis.LinearAlgebra.EigenvaluePerturbation
