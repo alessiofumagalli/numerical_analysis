@@ -31,6 +31,7 @@ public import NumericalAnalysis.ODE.Heun
 public import NumericalAnalysis.ODE.OneStep
 public import NumericalAnalysis.ODE.RungeKutta
 public import NumericalAnalysis.ODE.ThetaMethod
+public import NumericalAnalysis.ODE.ZeroStability
 public import NumericalAnalysis.Quadrature.Gauss
 public import NumericalAnalysis.Quadrature.MidpointTrapezoid
 public import NumericalAnalysis.Quadrature.Simpson

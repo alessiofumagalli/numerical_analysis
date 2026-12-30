@@ -1155,6 +1155,48 @@ Stability, with the local error as perturbation.
 $\frac5{12}$ is the error constant of the method in \cite[Table 11.1]{QSS}.
 \end{remark}
 
+\subsection*{Zero-stability of multistep methods}
+$p$ is a complex polynomial of degree $k$, the first characteristic polynomial of a linear multistep method.
+\begin{definition}\lean{IsZeroStable, RootCondition, shift}
+$p$ is zero-stable if every complex sequence with $\sum_{i=0}^kp_iu_{n+i}=0$ for all $n$ is bounded. It satisfies the root condition if its roots have modulus at most
+one and those of modulus one are simple. $S$ is the shift, $(Su)_n=u_{n+1}$.
+\end{definition}
+\begin{lemma}\lean{shift_apply, shift_pow_apply, aeval_shift_apply, isZeroStable_iff}
+$(p(S)u)_n=\sum_ip_iu_{n+i}$: zero-stability means that the kernel of $p(S)$ consists of bounded sequences.
+\end{lemma}
+\begin{proof}
+By induction $(S^iu)_n=u_{n+i}$.
+\uses{shift_apply, shift_pow_apply, aeval_shift_apply, IsZeroStable, shift}
+\mathlib{Polynomial.aeval_eq_sum_range}
+\end{proof}
+\begin{lemma}\lean{norm_le_of_norm_shift_sub_le, isBounded_of_pow_of_norm_lt_one, norm_eq_of_simple}
+\begin{enumerate}
+\item If $\abs r<1$ and $\abs{u_{n+1}-ru_n}\le C$ for all $n$, then $\abs{u_n}\le\abs{u_0}+\frac C{1-\abs r}$.
+\item If $\abs r<1$ and $(S-r)^mu=0$, then $u$ is bounded.
+\item If $\abs r=1$ and $(S-r)u=0$, then $\abs{u_n}=\abs{u_0}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) Induction on $n$. (2) Induction on $m$, with (1) applied to $(S-r)u$. (3) $u_{n+1}=ru_n$.
+\uses{norm_le_of_norm_shift_sub_le, shift_apply}
+\end{proof}
+\begin{theorem}[Root condition]\lean{RootCondition.isZeroStable, IsZeroStable.rootCondition, isZeroStable_iff_rootCondition}
+A polynomial $p\ne0$ is zero-stable if and only if it satisfies the root condition.
+\end{theorem}
+\begin{proof}
+Sufficiency, by induction on the degree. If $p$ is a nonzero constant, $u=0$. Otherwise let $r$ be a root of multiplicity $m$ and $p=(X-r)^mq$, $q(r)\ne0$. The factors are
+coprime, hence $\ker p(S)=\ker(S-r)^m+\ker q(S)$. The first kernel is bounded by the lemma, since $m=1$ if $\abs r=1$; the second by induction, since $q$ inherits the
+root condition.
+
+Necessity. If $p(r)=0$ then $u_n=r^n$ is a solution, unbounded if $\abs r>1$. If $\abs r=1$ and $(X-r)^2$ divides $p$ then $u_n=nr^n$ is a solution, since $(S-r)u=r\,(r^n)_n$, and it is
+unbounded.
+\uses{isZeroStable_iff, isBounded_of_pow_of_norm_lt_one, norm_eq_of_simple, RootCondition.isZeroStable, IsZeroStable.rootCondition, RootCondition, IsZeroStable}
+\mathlib{Complex.exists_root, Polynomial.exists_eq_pow_rootMultiplicity_mul_and_not_dvd, Polynomial.sup_ker_aeval_eq_ker_aeval_mul_of_coprime, Polynomial.rootMultiplicity_le_rootMultiplicity_of_dvd, Polynomial.pow_rootMultiplicity_dvd, pow_unbounded_of_one_lt}
+\end{proof}
+\begin{remark}
+\cite[Theorem 11.4]{QSS} states the equivalence for consistent methods, with zero-stability defined through perturbations of the scheme. Consistency is not needed here.
+\end{remark}
+
 \section{Linear projections}
 \begin{theorem}\lean{norm_sub_projection_le}
 Let $P:V\to V$ be bounded, linear, with $Pq=q$ on a subspace $S$. Then
