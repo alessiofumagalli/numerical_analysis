@@ -1,0 +1,10 @@
+name = "numerical_analysis"
+defaultTargets = ["NumericalAnalysis"]
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "master"  # the exact commit is pinned in lake-manifest.json
+
+[[lean_lib]]
+name = "NumericalAnalysis"

@@ -1,0 +1,322 @@
+Each entry carries the name of its Lean declaration, in the namespace
+\texttt{NumericalAnalysis}. The topics are standard; \cite{QSSG} is a textbook reference for
+Sections~\ref{sec:neumann}--\ref{sec:cond}. Statements and proofs are written independently of it
+and are given in normed spaces, with matrices as a special case. Each proof ends with the results it
+uses, from this library and from mathlib; elementary algebra of real numbers is not listed.
+
+\section{Constants}
+\begin{center}
+\begin{tabular}{lll}
+\toprule
+Result & Constant & Depends on \\
+\midrule
+Inverse of $1-a$, upper & $1/(1-\norm a)$ & $\norm a<1$ \\
+Inverse of $1-a$, lower & $1/(1+\norm a)$ & $\norm a<1$ \\
+Neumann truncation, $n$ terms & $\norm a^n/(1-\norm a)$ & $\norm a<1$, $n$ \\
+Powers, rate $r>\rho(a)$ & $C(a,r)$, not explicit & the whole of $a$, and $r$ \\
+Inverse of $A+E$ & $\norm{A\inv}/(1-\norm{A\inv}\norm E)$ & $\norm{A\inv}\norm E<1$ \\
+Relative error, data $(E,\delta b)$ & $\cond A/(1-\cond A\,\norm E/\norm A)$ & same \\
+Relative error, both at most $\gamma$ & $2\gamma\cond A/(1-\gamma\cond A)$ & $\gamma\cond A<1$ \\
+Residual to error & $1/\cond A$ and $\cond A$ & $A$ \\
+Approximate inverse $C$ & $\norm C/(1-\norm{AC-1})$ & computable \\
+Stable scheme & $C$ & stability constant \\
+Dominance with margin $\delta$ & $1/\delta$ & independent of the size \\
+C\'ea & $\norm a/\alpha$ & continuity, coercivity \\
+Discrete inf-sup & $1+\norm a/\beta$ & continuity, inf-sup \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Neumann series and spectral radius}\label{sec:neumann}
+Let $R$ be a complete normed ring with $\norm 1=1$ and $a\in R$ with $\norm a<1$.
+
+\begin{theorem}\lean{le_norm_inverse_one_sub, norm_inverse_one_sub_le}
+$1-a$ is invertible and
+\[ \frac1{1+\norm a}\le\norm{(1-a)\inv}\le\frac1{1-\norm a}. \]
+\end{theorem}
+\begin{proof}
+$z=(1-a)\inv$ exists because $\norm a<1$ and satisfies $z=1+az$, so
+$\norm z\le1+\norm a\norm z$: this is the upper bound. The lower bound follows from $1=\norm{(1-a)(1-a)\inv}$ and
+$\norm{1-a}\le1+\norm a$.
+\mathlib{isUnit_one_sub_of_norm_lt_one, NormedRing.inverse_one_sub_nth_order', norm_mul_le, norm_add_le, norm_sub_le}
+\end{proof}
+
+\begin{theorem}\lean{norm_inverse_one_sub_sub_sum_le}
+For every $n\ge0$,
+$\displaystyle\Bigl\lVert(1-a)\inv-\sum_{k<n}a^k\Bigr\rVert\le\frac{\norm a^n}{1-\norm a}$.
+\end{theorem}
+\begin{proof}
+The difference is $a^n(1-a)\inv$; apply the upper bound above.
+\uses{norm_inverse_one_sub_le}
+\mathlib{NormedRing.inverse_one_sub_nth_order', norm_mul_le, norm_pow_le}
+\end{proof}
+
+Now let $R$ be a complex Banach algebra and $\rho(a)$ the spectral radius.
+
+\begin{theorem}\lean{exists_norm_pow_le_of_spectralRadius_lt}
+If $\rho(a)<r$ there is $C>0$ with $\norm{a^k}\le C\,r^k$ for all $k$.
+\end{theorem}
+\begin{proof}
+By Gelfand's formula $\norm{a^k}^{1/k}\to\rho(a)$, so $\norm{a^k}\le r^k$ for $k\ge k_0$. Take $C$
+as $1+\sum_{k<k_0}\norm{a^k}/r^k$.
+\mathlib{pow_eNorm_pow_one_div_tendsto_nhds_spectralRadius, Finset.single_le_sum}
+\end{proof}
+\begin{remark}
+$C$ is not a function of $\rho(a)$ and $r$: for
+$a=\begin{psmallmatrix}0&t\\0&0\end{psmallmatrix}$ one has $\rho(a)=0$ and $\norm a=\abs t$.
+This is the transient growth seen with non-normal iteration matrices.
+\end{remark}
+
+\begin{theorem}\lean{tendsto_pow_zero_iff_spectralRadius_lt_one}
+$a^k\to0$ if and only if $\rho(a)<1$.
+\end{theorem}
+\begin{proof}
+If $\rho(a)<1$, use the previous theorem with $\rho(a)<r<1$. Conversely choose $k\geq 1$ with
+$\norm{a^k}<1$; then $\rho(a)^k\le\norm{a^k}<1$.
+\uses{exists_norm_pow_le_of_spectralRadius_lt}
+\mathlib{spectralRadius_pow_le, spectralRadius_le_eNorm, tendsto_pow_atTop_nhds_zero_of_lt_one, squeeze_zero_norm}
+\end{proof}
+
+\section{Well-posedness and conditioning of a problem}\label{sec:wellposed}
+$D$ and $X$ are normed spaces, $S\subset D$ is the set of admissible data and $G$ is the
+resolvent, mapping a datum to its solution.
+
+\begin{definition}\lean{DependsLipschitzAt}
+$G$ depends on the data at $d$ with constant $K$ if
+$\norm{G(e)-G(d)}\le K\norm{e-d}$ for all $e\in S$.
+\end{definition}
+\begin{definition}\lean{condAbs, condRel}
+With values in $[0,\infty]$,
+\[ K_{\mathrm{abs}}(d)=\sup_{e\in S,\,e\ne d}\frac{\norm{G(e)-G(d)}}{\norm{e-d}},\qquad
+K_{\mathrm{rel}}(d)=\sup_{e\in S,\,e\ne d}
+\frac{\norm{G(e)-G(d)}/\norm{G(d)}}{\norm{e-d}/\norm d}. \]
+\end{definition}
+\begin{theorem}\lean{condAbs_le_iff, condRel_eq}
+For $K\ge0$, $K_{\mathrm{abs}}(d)\le K$ if and only if $G$ depends on the data at $d$ with
+constant $K$. If $d\neq0$ and $G(d)\ne0$, then
+$K_{\mathrm{rel}}(d)=K_{\mathrm{abs}}(d)\,\norm d/\norm{G(d)}$.
+\end{theorem}
+\begin{proof}
+Both follow from the definition of supremum, the second by taking a finite positive factor out.
+\uses{condAbs, condRel, DependsLipschitzAt}
+\mathlib{iSup₂_le_iff, ENNReal.div_le_iff, ENNReal.iSup_mul}
+\end{proof}
+\begin{theorem}\lean{enorm_fderiv_le_condAbs}
+If $S$ is a neighbourhood of $d$ and $G$ is differentiable at $d$, then
+$\norm{G'(d)}\le K_{\mathrm{abs}}(d)$.
+\end{theorem}
+\begin{proof}
+If $K_{\mathrm{abs}}(d)=\infty$ there is nothing to prove. Otherwise $G$ is Lipschitz at $d$ with
+that constant on a neighbourhood, which bounds the norm of the derivative.
+\uses{condAbs_le_iff}
+\mathlib{HasFDerivAt.le_of_lip}
+\end{proof}
+
+\section{Consistency, stability, convergence}\label{sec:conv}
+At level $n$ the discrete problem is $F_n(u)=0$, $F_n:X_n\to Y_n$, and $x_n\in X_n$ represents the
+exact solution.
+
+\begin{definition}\lean{IsConsistent, IsStronglyConsistent, IsStable, IsConvergent}
+The family $(F_n)$ is
+\begin{itemize}
+\item \emph{consistent} at $(x_n)$ if $\norm{F_n(x_n)}\to0$, \emph{strongly} if $F_n(x_n)=0$ for
+all $n$;
+\item \emph{stable} with constant $C$ if $\norm{u-v}\le C\norm{F_n(u)-F_n(v)}$ for all $n$ and all
+$u,v\in X_n$;
+\item \emph{convergent} to $(x_n)$ if $\norm{F_n(\tilde x_n)}\to0$ implies
+$\norm{x_n-\tilde x_n}\to0$.
+\end{itemize}
+\end{definition}
+\begin{theorem}\lean{IsStable.norm_sub_le, IsStable.isConvergent}
+If $(F_n)$ is stable with constant $C\ge0$, then for all $n$ and $x,\tilde x\in X_n$
+\[ \norm{x-\tilde x}\le C\bigl(\norm{F_n(x)}+\norm{F_n(\tilde x)}\bigr). \]
+A stable and consistent family is convergent.
+\end{theorem}
+\begin{proof}
+Stability and the triangle inequality; then let $n\to\infty$.
+\uses{IsStable, IsConsistent, IsConvergent}
+\mathlib{norm_sub_le, squeeze_zero}
+\end{proof}
+\begin{lemma}\lean{IsStronglyConsistent.isConsistent}
+Strong consistency implies consistency.
+\end{lemma}
+
+For linear problems let $S,T_n:W\to V$ be the exact and the discrete solution operators, linear
+and bounded.
+\begin{lemma}\lean{norm_discrete_sub_exact_le}
+If $\norm T\le C$, then
+$\norm{Tb-Sb}\le(C+\norm S)\norm{b-d}+\norm{Td-Sd}$ for all $b,d\in W$.
+\end{lemma}
+\begin{proof}
+$Tb-Sb=T(b-d)+(Td-Sd)+S(d-b)$; take norms.
+\mathlib{ContinuousLinearMap.le_opNorm, norm_add_le}
+\end{proof}
+\begin{theorem}[Lax equivalence]\lean{lax_equivalence}
+Let $W$ be complete and $T_nd\to Sd$ for $d$ in a dense set. Then $T_nb\to Sb$ for every $b\in W$
+if and only if $\sup_n\norm{T_n}<\infty$.
+\end{theorem}
+\begin{proof}
+If the norms are bounded, use the lemma with $d$ close to $b$. Conversely a convergent sequence is
+bounded, so $(T_n)$ is pointwise bounded and Banach--Steinhaus applies.
+\uses{norm_discrete_sub_exact_le}
+\mathlib{banach_steinhaus, Filter.Tendsto.bddAbove_range, Dense.exists_dist_lt}
+\end{proof}
+\begin{remark}
+Completeness of $W$ enters only through Banach--Steinhaus, that is in showing that convergence
+requires stability. This direction gives no explicit constant.
+\end{remark}
+
+\section{Conditioning of linear problems}\label{sec:cond}
+$A:V\to W$ is an isomorphism of normed spaces, $Ax=b$.
+
+\begin{definition}\lean{cond}
+$\cond A=\norm A\,\norm{A\inv}$.
+\end{definition}
+\begin{lemma}\lean{one_le_cond}
+If $V\ne\{0\}$, then $\cond A\ge1$.
+\end{lemma}
+\begin{proof}
+$1=\norm{A\inv A}\le\norm{A\inv}\norm A$; this is already in mathlib.
+\uses{cond}
+\mathlib{ContinuousLinearEquiv.one_le_norm_mul_norm_symm}
+\end{proof}
+\begin{theorem}\label{thm:perturbed}\lean{exists_equiv_add_norm_symm_le}
+Let $V$ be complete and $\norm{A\inv}\norm E<1$. Then $A+E$ is an isomorphism and
+\[ \norm{(A+E)\inv}\le\frac{\norm{A\inv}}{1-\norm{A\inv}\norm E}. \]
+\end{theorem}
+\begin{proof}
+$A+E=A(1+A\inv E)$ and $1+A\inv E$ is a unit because $\norm{A\inv E}<1$. If $(A+E)x=y$, then
+$x=A\inv(y-Ex)$, so $\norm x\le\norm{A\inv}(\norm y+\norm E\norm x)$; solve for $\norm x$.
+\mathlib{Units.oneSub, ContinuousLinearMap.opNorm_comp_le, ContinuousLinearMap.le_opNorm, ContinuousLinearMap.opNorm_le_bound, norm_sub_le}
+\end{proof}
+\begin{remark}\lean{not_isUnit_of_norm_sub_eq}
+The inequality must be strict: for $A=1$, $E=-1$ one has $\norm{A\inv}\norm E=1$ and $A+E=0$.
+\end{remark}
+\begin{theorem}\lean{norm_error_le, relative_error_le}
+Let $\norm{A\inv}\norm E<1$ and $(A+E)(x+\delta x)=b+\delta b$. Then
+\[ \norm{\delta x}\le\frac{\norm{A\inv}}{1-\norm{A\inv}\norm E}
+\bigl(\norm{\delta b}+\norm E\norm x\bigr), \]
+and, if $b\ne0$,
+\[ \frac{\norm{\delta x}}{\norm x}\le\frac{\cond A}{1-\cond A\,\norm E/\norm A}
+\Bigl(\frac{\norm{\delta b}}{\norm b}+\frac{\norm E}{\norm A}\Bigr). \]
+\end{theorem}
+\begin{proof}
+From $A\,\delta x=\delta b-Ex-E\,\delta x$ one gets
+$\norm{\delta x}\le\norm{A\inv}(\norm{\delta b}+\norm E\norm x+\norm E\norm{\delta x})$; absorb the
+last term. No Neumann series is needed, hence no completeness. For the second bound divide by
+$\norm x$ and use $\norm b\le\norm A\norm x$.
+\uses{cond}
+\mathlib{ContinuousLinearMap.le_opNorm, norm_sub_le}
+\end{proof}
+\begin{theorem}\lean{relative_error_le_of_le}
+If moreover $\norm E\le\gamma\norm A$, $\norm{\delta b}\le\gamma\norm b$ and $\gamma\cond A<1$, then
+$\displaystyle\frac{\norm{\delta x}}{\norm x}\le\frac{2\gamma}{1-\gamma\cond A}\cond A$.
+\end{theorem}
+\begin{proof}
+Since $\cond A\,\norm E/\norm A\le\gamma\cond A<1$, the previous theorem applies; its constant
+increases with $\norm E$ and the bracket is at most $2\gamma$.
+\uses{relative_error_le, cond}
+\mathlib{ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}\lean{residual_le_relative_error, relative_error_le_residual}
+For every $y\in V$ and $b\ne0$,
+\[ \frac1{\cond A}\,\frac{\norm{b-Ay}}{\norm b}\le\frac{\norm{y-x}}{\norm x}
+\le\cond A\,\frac{\norm{b-Ay}}{\norm b}. \]
+\end{theorem}
+\begin{proof}
+$b-Ay=A(x-y)$ and $x-y=A\inv(b-Ay)$, with $\norm b\le\norm A\norm x$ and
+$\norm x\le\norm{A\inv}\norm b$.
+\uses{cond}
+\mathlib{ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}\lean{norm_error_le_of_approx_inverse}
+Let $W$ be complete, $A:V\to W$ bounded and injective, $C:W\to V$ bounded with $\norm{AC-1}<1$. If
+$Ax=b$, then for every $y\in V$
+\[ \norm{y-x}\le\frac{\norm C}{1-\norm{AC-1}}\norm{b-Ay}. \]
+\end{theorem}
+\begin{proof}
+Let $R=AC-1$. By Theorem~\ref{thm:perturbed} $AC=1+R$ is invertible, so $ACw=b-Ay$ for some $w$,
+and injectivity gives $x-y=Cw$. From $w=(b-Ay)-Rw$ one gets
+$\norm w\le\norm{b-Ay}/(1-\norm R)$.
+\uses{exists_equiv_add_norm_symm_le}
+\mathlib{ContinuousLinearMap.norm_id_le, ContinuousLinearMap.le_opNorm, norm_sub_le}
+\end{proof}
+
+\section{Diagonally dominant matrices and M-matrices}
+Vectors carry the maximum norm.
+\begin{definition}\lean{IsStrictDiagDominant, IsMMatrix}
+$A\in\mathbb R^{n\times n}$ is \emph{strictly diagonally dominant} if
+$\sum_{j\ne i}\abs{a_{ij}}<\abs{a_{ii}}$ for all $i$. It is an \emph{M-matrix} if it is
+nonsingular, $a_{ij}\le0$ for $i\ne j$, and $A\inv\ge0$ entrywise.
+\end{definition}
+\begin{theorem}[Discrete maximum principle]\lean{IsMMatrix.nonpos_of_mulVec_nonpos}
+If $A$ is an M-matrix and $Ax\le0$, then $x\le0$.
+\end{theorem}
+\begin{proof}
+$x_i=\sum_j(A\inv)_{ij}(Ax)_j$ is a sum of nonpositive terms.
+\uses{IsMMatrix}
+\mathlib{Matrix.nonsing_inv_mul, Finset.sum_nonpos}
+\end{proof}
+\begin{theorem}\lean{norm_le_of_diagDominant}
+If $\delta>0$ and $\delta+\sum_{j\ne i}\abs{a_{ij}}\le\abs{a_{ii}}$ for all $i$, then
+$\norm x_\infty\le\frac1\delta\norm{Ax}_\infty$.
+\end{theorem}
+\begin{proof}
+Let $\abs{x_i}=\norm x_\infty$. Row $i$ gives
+$\abs{(Ax)_i}\ge\abs{a_{ii}}\abs{x_i}-\sum_{j\ne i}\abs{a_{ij}}\abs{x_j}\ge\delta\norm x_\infty$.
+\mathlib{Finite.exists_max, Finset.abs_sum_le_sum_abs, norm_le_pi_norm}
+\end{proof}
+\begin{theorem}\lean{isMMatrix_of_diagDominant}
+A strictly diagonally dominant matrix with $a_{ii}>0$ and $a_{ij}\le0$ for $i\ne j$ is an M-matrix.
+\end{theorem}
+\begin{proof}
+$A$ is nonsingular by strict dominance. Let $Ax\ge0$ and suppose $x_i=\min_jx_j<0$. Since
+$a_{ij}\le0$ for $j\ne i$, $(Ax)_i\le x_i\sum_ja_{ij}<0$, a contradiction. So $Ax\ge0$ implies
+$x\ge0$; apply this to the columns of $A\inv$.
+\uses{IsMMatrix, IsStrictDiagDominant}
+\mathlib{det_ne_zero_of_sum_row_lt_diag, Finite.exists_min, Matrix.mul_nonsing_inv}
+\end{proof}
+
+\section{Galerkin methods}
+$V,W$ are real normed spaces, $a$ is a bounded bilinear form with norm $\norm a$.
+\begin{theorem}\lean{galerkin_orthogonality, cea}
+Let $a(v,v)\ge\alpha\norm v^2$ on $V$ with $\alpha>0$, $V_h\subset V$ a subspace, $u\in V$ and
+$u_h\in V_h$ the solutions of $a(\cdot,v)=f(v)$ for $v\in V$ and $v\in V_h$. Then
+$a(u-u_h,v)=0$ on $V_h$ and
+$\norm{u-u_h}\le\frac{\norm a}\alpha\norm{u-v_h}$ for all $v_h\in V_h$.
+\end{theorem}
+\begin{proof}
+With $e=u-u_h$, orthogonality gives
+$\alpha\norm e^2\le a(e,e)=a(e,u-v_h)\le\norm a\norm e\norm{u-v_h}$.
+\uses{galerkin_orthogonality}
+\mathlib{map_sub, map_add, sub_add_sub_cancel, Submodule.sub_mem, Real.le_norm_self, ContinuousLinearMap.le_opNorm₂}
+\end{proof}
+\begin{definition}\lean{UniformInfSup}
+$b$ on $V\times Q$ satisfies the uniform inf-sup condition on $(V_h,Q_h)_h$ if there is $\beta>0$,
+independent of $h$, with $\beta\norm q\le\norm{b(\cdot,q)}_{V_h'}$ for all $h$ and $q\in Q_h$.
+\end{definition}
+\begin{theorem}\lean{quasi_optimal}
+Let $\beta>0$, $\beta\norm v\le\norm{a(v,\cdot)}_{W_h'}$ for $v\in V_h$, $u_h\in V_h$ and
+$a(u-u_h,w)=0$ for $w\in W_h$. Then
+$\norm{u-u_h}\le\bigl(1+\frac{\norm a}\beta\bigr)\norm{u-v_h}$ for all $v_h\in V_h$.
+\end{theorem}
+\begin{proof}
+$\beta\norm{u_h-v_h}\le\norm{a(u_h-v_h,\cdot)}_{W_h'}=\norm{a(u-v_h,\cdot)}_{W_h'}
+\le\norm a\norm{u-v_h}$; conclude by the triangle inequality.
+\mathlib{map_add, sub_add_sub_cancel, Submodule.sub_mem, ContinuousLinearMap.opNorm_comp_le, Submodule.norm_subtypeL_le, ContinuousLinearMap.le_opNorm, norm_sub_le_norm_sub_add_norm_sub}
+\end{proof}
+\begin{definition}\lean{IsFortin}
+$\Pi:V\to V$ is a \emph{Fortin operator} with constant $C$ for $b$ and $(V_h,Q_h)$ if
+$\Pi v\in V_h$, $b(\Pi v,q)=b(v,q)$ for $q\in Q_h$, and $\norm{\Pi v}\le C\norm v$, for all $v\in V$.
+\end{definition}
+\begin{lemma}[Young]\lean{young_eps}
+For $\varepsilon>0$, $\displaystyle ab\le\frac\varepsilon2a^2+\frac1{2\varepsilon}b^2$.
+\end{lemma}
+\begin{proof}
+The right side minus the left side is $(\varepsilon a-b)^2/(2\varepsilon)\ge0$.
+\end{proof}
+
+\begin{thebibliography}{9}
+\bibitem{QSSG} A.~Quarteroni, R.~Sacco, F.~Saleri, P.~Gervasio, \emph{Matematica Numerica}, 4th
+ed., Springer, 2014.
+\end{thebibliography}

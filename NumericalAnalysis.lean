@@ -1,0 +1,11 @@
+module
+
+public import NumericalAnalysis.Analysis.Inequalities
+public import NumericalAnalysis.LinearAlgebra.Conditioning
+public import NumericalAnalysis.LinearAlgebra.DiagonalDominance
+public import NumericalAnalysis.LinearAlgebra.NeumannSeries
+public import NumericalAnalysis.Stability.Convergence
+public import NumericalAnalysis.Stability.WellPosed
+public import NumericalAnalysis.Variational.Cea
+public import NumericalAnalysis.Variational.Fortin
+public import NumericalAnalysis.Variational.InfSup

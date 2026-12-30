@@ -1,0 +1,31 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,booktabs}
+\usepackage{underscore}
+\usepackage[margin=2.6cm]{geometry}
+\usepackage[hidelinks]{hyperref}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+% Same macro names as leanblueprint; here they print the Lean declaration.
+\newcommand{\lean}[1]{\hfill{\footnotesize\texttt{\detokenize{#1}}}\par\noindent\ignorespaces}
+% Results used by a proof: \uses for this library, \mathlib for mathlib.
+\DeclareUnicodeCharacter{2082}{\textsubscript{2}}
+\newcommand{\names}[1]{\texttt{#1}}
+\newcommand{\uses}[1]{\par\noindent{\footnotesize\raggedright Uses: \names{#1}.\par}}
+\newcommand{\mathlib}[1]{\par\noindent{\footnotesize\raggedright From mathlib: \names{#1}.\par}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\abs}[1]{\lvert #1\rvert}
+\DeclareMathOperator{\cond}{cond}
+\newcommand{\inv}{^{-1}}
+\title{Foundations of numerical analysis in Lean}
+\author{Alessio Fumagalli}
+\date{}
+\emergencystretch=2em
+\begin{document}
+\maketitle
+\input{content}
+\end{document}

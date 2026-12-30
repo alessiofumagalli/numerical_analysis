@@ -1,0 +1,51 @@
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  pinned:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: leanprover/lean-action@v1
+        with:
+          build-args: "--wfail"
+      - run: lake env lean NumericalAnalysis/Audit.lean
+      - run: python3 blueprint/check.py
+  # Early warning: does the library still build with today's mathlib?
+  latest-mathlib:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover-community/mathlib4/master/lean-toolchain -o lean-toolchain
+          rm lake-manifest.json
+      - uses: leanprover/lean-action@v1
+        with:
+          lake-package-directory: "."
+          build: false
+          test: false
+          lint: false
+          use-github-cache: false
+      - run: lake exe cache get
+      - run: lake build
+      - run: lake env lean NumericalAnalysis/Audit.lean
+  latex:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: xu-cheng/latex-action@v3
+        with:
+          working_directory: blueprint/src
+          root_file: print.tex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: blueprint
+          path: blueprint/src/print.pdf
