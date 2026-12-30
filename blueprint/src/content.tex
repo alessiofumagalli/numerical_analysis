@@ -68,6 +68,7 @@ GMRES, squared residual & $\left(1-\frac{m^2}{\Gamma^2}\right)^n$ & $m\norm v^2\
 Richardson extrapolation & $C\frac{\delta^q+\delta^p}{1-\delta^p}h^q$ & remainder $Ch^q$, leading term $ch^p$, ratio $\delta$ \\
 Rounding to $t$ digits in base $\beta$ & $\frac12\beta^{1-t}$ & relative error \\
 Product of $n$ factors $(1+\delta)^{\pm1}$ & $\gamma_n=\frac{nu}{1-nu}$ & $\abs\delta\le u$, $nu<1$ \\
+Explicit Runge--Kutta, increment & $\sum_i\abs{b_i}L_i$ & $L_i=\Lambda\bigl(1+h\sum_{j<i}\abs{a_{ij}}L_j\bigr)$ \\
 \bottomrule
 \end{longtable}}
 
@@ -1084,6 +1085,40 @@ Under these assumptions on $[t_0,t_0+Nh]$, if $u_0=y(t_0)$ then for $n\le N$
 \begin{proof}
 The theorem on one-step methods, with the two lemmas.
 \uses{oneStep_norm_sub_le, norm_heunIncrement_sub_le, norm_heun_local_error_le}
+\end{proof}
+
+\subsection*{Explicit Runge--Kutta methods}
+\begin{definition}\lean{rkStage, rkIncrement, rkLip}
+Given $a_{ij}$ for $j<i$, $b_i$ and $c_i$, the stages are $K_i=f\bigl(t+c_ih,v+h\sum_{j<i}a_{ij}K_j\bigr)$ and the increment is $\Phi_h(t,v)=\sum_{i<s}b_iK_i$.
+Let $L_i=\Lambda\bigl(1+h\sum_{j<i}\abs{a_{ij}}L_j\bigr)$.
+\end{definition}
+\begin{theorem}\lean{norm_rkStage_sub_le, norm_rkIncrement_sub_le}
+If $f(t,\cdot)$ is Lipschitz of constant $\Lambda$ for all $t$ and $h\ge0$, then $K_i$ is Lipschitz in $v$ of constant $L_i$, and $\Phi_h(t,\cdot)$ of constant
+$\sum_{i<s}\abs{b_i}L_i$.
+\end{theorem}
+\begin{proof}
+Strong induction on $i$, then the triangle inequality.
+\uses{norm_rkStage_sub_le, rkStage, rkIncrement, rkLip}
+\mathlib{norm_sum_le, norm_smul}
+\end{proof}
+\begin{definition}[Stability polynomial]\lean{rkStagePoly, rkPoly}
+$P_i(z)=1+z\sum_{j<i}a_{ij}P_j(z)$ and $R(z)=1+z\sum_{i<s}b_iP_i(z)$.
+\end{definition}
+\begin{theorem}\lean{rkStage_linear, rkIncrement_linear, natDegree_rkStagePoly_le, natDegree_rkPoly_le}
+For $f(t,y)=\mu y$, $\mu\in\mathbb C$, the stages are $K_i=\mu P_i(h\mu)v$ and one step is $v+h\Phi_h(t,v)=R(h\mu)v$. Moreover $\deg P_i\le i$ and $\deg R\le s$.
+\end{theorem}
+\begin{proof}
+Strong induction on $i$ in both cases.
+\uses{rkStage_linear, natDegree_rkStagePoly_le, rkStage, rkIncrement, rkStagePoly, rkPoly}
+\mathlib{Polynomial.natDegree_mul_le, Polynomial.natDegree_sum_le_of_forall_le}
+\end{proof}
+\begin{theorem}[No explicit method is A-stable]\lean{exists_one_le_norm_eval_neg, exists_one_le_norm_rkPoly}
+If $p$ is a complex polynomial with $p(0)=1$, there is $x>0$ with $\abs{p(-x)}\ge1$. In particular this holds for $R$: with $\mu=-x$ and $h=1$ the numerical solution does not decay.
+\end{theorem}
+\begin{proof}
+If $p$ is constant it is $1$. Otherwise $\abs{p(-x)}\to\infty$ for $x\to\infty$.
+\uses{exists_one_le_norm_eval_neg, rkPoly}
+\mathlib{Polynomial.tendsto_norm_atTop, Polynomial.eq_C_of_natDegree_eq_zero}
 \end{proof}
 
 \section{Linear projections}

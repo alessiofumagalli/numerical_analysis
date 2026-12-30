@@ -28,6 +28,7 @@ public import NumericalAnalysis.Nonlinear.FixedPoint
 public import NumericalAnalysis.Nonlinear.Newton
 public import NumericalAnalysis.ODE.Heun
 public import NumericalAnalysis.ODE.OneStep
+public import NumericalAnalysis.ODE.RungeKutta
 public import NumericalAnalysis.ODE.ThetaMethod
 public import NumericalAnalysis.Quadrature.Gauss
 public import NumericalAnalysis.Quadrature.MidpointTrapezoid
