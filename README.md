@@ -12,9 +12,10 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative methods, eigenvalue perturbation |
 | `NumericalAnalysis/Nonlinear` | Newton's method |
 | `NumericalAnalysis/ODE` | one-step methods, forward Euler |
-| `NumericalAnalysis/Approximation` | projections and Lebesgue constant |
+| `NumericalAnalysis/Approximation` | projections, Lebesgue constant, Lagrange interpolation error |
+| `NumericalAnalysis/Quadrature` | midpoint, trapezoidal and composite rules |
 | `NumericalAnalysis/Stability` | well-posedness, consistency, stability, convergence |
-| `NumericalAnalysis/Variational` | Galerkin methods, inf-sup conditions |
+| `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Fortin's criterion, Brezzi, mixed Galerkin error |
 | `blueprint` | LaTeX statements and proofs, each linked to its Lean declaration |
 
 ## Build

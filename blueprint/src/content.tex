@@ -5,7 +5,7 @@ and are given in normed spaces, with matrices as a special case. Each proof ends
 uses, from this library and from mathlib; elementary algebra of real numbers is not listed.
 
 \section{Constants}
-\begin{center}\small
+\begin{center}\footnotesize
 \begin{tabular}{lll}
 \toprule
 Result & Constant & Depends on \\
@@ -29,6 +29,13 @@ Newton, one step & $CL/(2(1-CLe))$ & $\norm{F'(x)\inv}$, Lipschitz $L$, error $e
 One-step methods & $e^{nh\Lambda}$ & $\Lambda$, final time \\
 Forward Euler & $\frac M2\,nh\,e^{nh\Lambda}$ & $\Lambda$, Lipschitz constant $M$ of $y'$ \\
 Linear projection & $1+\norm P$ & Lebesgue constant \\
+Lax--Milgram & $1/\alpha$ & coercivity \\
+Fortin's criterion & $\beta/C$ & inf-sup, norm of the Fortin operator \\
+Brezzi, $u$ from $(f,g)$ & $\frac1\alpha$, $\frac1\beta(1+\frac{\norm a}\alpha)$ & $\alpha$ on the kernel, $\beta$ \\
+Brezzi, $p$ from $(f,g)$ & $\frac1\beta(1+\frac{\norm a}\alpha)$, $\frac{\norm a}{\beta^2}(1+\frac{\norm a}\alpha)$ & same \\
+Mixed Galerkin, $u$ & $(1+\frac{\norm a}\alpha)(1+\frac{\norm b}\beta)$, $\frac{\norm b}\alpha$ & discrete $\alpha$, $\beta$ \\
+Lagrange interpolation, $n$ nodes & $M/n!$ & $M\ge\abs{f^{(n)}}$ \\
+Midpoint, trapezoid & $M/24$, $M/12$ & Lipschitz constant $M$ of $f'$ \\
 C\'ea & $\norm a/\alpha$ & continuity, coercivity \\
 Discrete inf-sup & $1+\norm a/\beta$ & continuity, inf-sup \\
 \bottomrule
@@ -456,6 +463,71 @@ $f-Pf=(f-q)-P(f-q)$.
 \mathlib{ContinuousLinearMap.le_opNorm, norm_sub_le}
 \end{proof}
 
+\section{Lagrange interpolation}
+\begin{lemma}[Generalized Rolle]\lean{exists_iteratedDeriv_eq_zero}
+Let $g\in C^n(\mathbb R)$ vanish at $z_0<\dots<z_n$. Then $g^{(n)}(\xi)=0$ for some
+$\xi\in[z_0,z_n]$.
+\end{lemma}
+\begin{proof}
+By Rolle $g'$ vanishes at $n$ points that separate the $z_i$; induction on $n$.
+\mathlib{exists_deriv_eq_zero, iteratedDeriv_succ', contDiff_succ_iff_deriv}
+\end{proof}
+\begin{lemma}\lean{iteratedDeriv_eval}
+The $n$-th derivative of a polynomial function is the function of the $n$-th formal derivative.
+\end{lemma}
+\begin{proof}
+Induction on $n$.
+\mathlib{Polynomial.deriv, iteratedDeriv_succ'}
+\end{proof}
+\begin{theorem}\lean{exists_sub_interpolate_eq, abs_sub_interpolate_le}
+Let $s\subset[a,b]$ be a set of $n$ nodes, $f\in C^n(\mathbb R)$, $p$ the polynomial of degree less
+than $n$ that interpolates $f$ on $s$, and $x\in[a,b]$. For some $\xi\in[a,b]$
+\[ f(x)-p(x)=\frac{f^{(n)}(\xi)}{n!}\prod_{y\in s}(x-y). \]
+If $\abs{f^{(n)}}\le M$ on $[a,b]$, then
+$\abs{f(x)-p(x)}\le\frac M{n!}\prod_{y\in s}\abs{x-y}$.
+\end{theorem}
+\begin{proof}
+If $x\in s$ both sides vanish. Otherwise let $\omega(t)=\prod_{y\in s}(t-y)$ and
+$K=(f(x)-p(x))/\omega(x)$. The function $f-p-K\omega$ vanishes at the $n+1$ points $s\cup\{x\}$, so
+its $n$-th derivative $f^{(n)}-Kn!$ vanishes at some $\xi$.
+\uses{exists_iteratedDeriv_eq_zero, iteratedDeriv_eval}
+\mathlib{Lagrange.eval_interpolate_at_node, Lagrange.eval_nodal, Lagrange.degree_interpolate_lt, Lagrange.nodal_monic, Polynomial.contDiff_aeval, Polynomial.coeff_iterate_derivative, iteratedDeriv_fun_sub}
+\end{proof}
+
+\section{Quadrature}
+$f:[a,b]\to E$ is differentiable with values in a Banach space, and $f'$ is Lipschitz with constant
+$M$; if $f\in C^2$, $M$ is a bound of $\norm{f''}$. Let $c=(a+b)/2$.
+\begin{lemma}\lean{integral_sub_midpoint_sq}
+$\int_a^b(t-c)^2\,dt=(b-a)^3/12$.
+\end{lemma}
+\begin{theorem}[Midpoint rule]\lean{norm_integral_sub_midpoint_le}
+$\displaystyle\Bigl\lVert\int_a^bf-(b-a)f(c)\Bigr\rVert\le\frac M{24}(b-a)^3$.
+\end{theorem}
+\begin{proof}
+$\int_a^b(t-c)f'(c)\,dt=0$, and $\norm{f(t)-f(c)-(t-c)f'(c)}\le\frac M2(t-c)^2$ by the Taylor lemma,
+applied to $s\mapsto f(-s)$ when $t<c$. Integrate.
+\uses{norm_sub_sub_smul_deriv_le, integral_sub_midpoint_sq}
+\mathlib{intervalIntegral.norm_integral_le_of_norm_le, HasDerivAt.scomp}
+\end{proof}
+\begin{theorem}[Trapezoidal rule]\lean{norm_integral_sub_trapezoid_le}
+If $f'$ is continuous,
+$\displaystyle\Bigl\lVert\int_a^bf-\frac{b-a}2(f(a)+f(b))\Bigr\rVert\le\frac M{12}(b-a)^3$.
+\end{theorem}
+\begin{proof}
+Integration by parts against $t-c$ shows that the error is
+$-\int_a^b(t-c)(f'(t)-f'(c))\,dt$, whose integrand is at most $M(t-c)^2$ in norm.
+\uses{integral_sub_midpoint_sq}
+\mathlib{intervalIntegral.integral_smul_deriv_eq_deriv_smul, intervalIntegral.norm_integral_le_of_norm_le}
+\end{proof}
+\begin{theorem}[Composite rules]\lean{norm_integral_sub_composite_le}
+If a rule has error at most $Kh^{p+1}$ on each of $N$ consecutive intervals of length $h$, the
+composite rule has error at most $K\,(Nh)\,h^p$.
+\end{theorem}
+\begin{proof}
+Additivity of the integral and the triangle inequality.
+\mathlib{intervalIntegral.sum_integral_adjacent_intervals, norm_sum_le}
+\end{proof}
+
 \section{Galerkin methods}
 $V,W$ are real normed spaces, $a$ is a bounded bilinear form with norm $\norm a$.
 \begin{theorem}\lean{galerkin_orthogonality, cea}
@@ -484,10 +556,108 @@ $\beta\norm{u_h-v_h}\le\norm{a(u_h-v_h,\cdot)}_{W_h'}=\norm{a(u-v_h,\cdot)}_{W_h
 \le\norm a\norm{u-v_h}$; conclude by the triangle inequality.
 \mathlib{map_add, sub_add_sub_cancel, Submodule.sub_mem, ContinuousLinearMap.opNorm_comp_le, Submodule.norm_subtypeL_le, ContinuousLinearMap.le_opNorm, norm_sub_le_norm_sub_add_norm_sub}
 \end{proof}
+\begin{theorem}[Lax--Milgram]\lean{lax_milgram, galerkin_exists_unique}
+Let $V$ be a real Hilbert space, $a(v,v)\ge\alpha\norm v^2$ with $\alpha>0$, $f\in V'$. There is
+exactly one $u\in V$ with $a(u,v)=f(v)$ for all $v$, and $\norm u\le\norm f/\alpha$. The same holds
+on a complete subspace $V_h$ of an inner product space, with coercivity required on $V_h$ only.
+\end{theorem}
+\begin{proof}
+Existence is Lax--Milgram in mathlib, with $f$ represented by Riesz. The bound follows from
+$\alpha\norm u^2\le a(u,u)=f(u)$, uniqueness from coercivity on the difference. On $V_h$ restrict $a$
+and $f$.
+\mathlib{IsCoercive.continuousLinearEquivOfBilin_apply, InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.le_opNorm, Submodule.norm_subtypeL_le}
+\end{proof}
 \begin{definition}\lean{IsFortin}
 $\Pi:V\to V$ is a \emph{Fortin operator} with constant $C$ for $b$ and $(V_h,Q_h)$ if
 $\Pi v\in V_h$, $b(\Pi v,q)=b(v,q)$ for $q\in Q_h$, and $\norm{\Pi v}\le C\norm v$, for all $v\in V$.
 \end{definition}
+\begin{theorem}[Fortin's criterion]\lean{IsFortin.inf_sup, uniformInfSup_of_isFortin}
+If $C>0$, $\Pi$ is a Fortin operator with constant $C$ and $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$
+for $q\in Q_h$, then $\frac\beta C\norm q\le\norm{b(\cdot,q)}_{V_h'}$ for $q\in Q_h$. If $C$ and
+$\beta>0$ do not depend on $h$, the uniform inf-sup condition holds.
+\end{theorem}
+\begin{proof}
+$b(v,q)=b(\Pi v,q)\le\norm{b(\cdot,q)}_{V_h'}C\norm v$ for every $v\in V$.
+\uses{IsFortin, UniformInfSup}
+\mathlib{ContinuousLinearMap.opNorm_le_bound, ContinuousLinearMap.le_opNorm}
+\end{proof}
+
+\section{Mixed problems}
+$V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
+$f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
+\begin{definition}\lean{IsSaddlePoint}
+$(u,p)$ solves the mixed problem if $a(u,v)+b(v,p)=f(v)$ for all $v\in V$ and $b(u,q)=g(q)$ for all
+$q\in Q$.
+\end{definition}
+\begin{lemma}\lean{inf_sup_solve}
+Let $\beta>0$ and $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ for all $q$.
+\begin{enumerate}
+\item For every $g\in Q'$ there is $w\in V$ with $b(w,\cdot)=g$ and $\norm w\le\norm g/\beta$.
+\item If $l\in V'$ vanishes on $K$, there is $p\in Q$ with $b(\cdot,p)=l$ and
+$\norm p\le\norm l/\beta$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Let $Tq\in V$ represent $b(\cdot,q)$, so $\norm{Tq}\ge\beta\norm q$ and $(Tp,Tq)$ is coercive on $Q$
+with constant $\beta^2$. For (1) solve $(Tp,Tq)=g(q)$ and take $w=Tp$; then
+$\norm w^2=g(p)\le\norm g\norm w/\beta$. For (2) solve $(Tp,Tq)=l(Tq)$ and let $z$ represent $l$. The
+residual $r=z-Tp$ is orthogonal to every $Tq$, so $r\in K$, and
+$\norm r^2=l(r)-b(r,p)=0$.
+\uses{lax_milgram}
+\mathlib{InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}[Brezzi]\lean{brezzi}
+Let $a(v,v)\ge\alpha\norm v^2$ on $K$ and $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ on $Q$, with
+$\alpha,\beta>0$. The mixed problem has exactly one solution, and
+\begin{align*}
+\norm u&\le\frac1\alpha\norm f+\frac1\beta\Bigl(1+\frac{\norm a}\alpha\Bigr)\norm g,\\
+\norm p&\le\frac1\beta\Bigl(1+\frac{\norm a}\alpha\Bigr)\norm f
++\frac{\norm a}{\beta^2}\Bigl(1+\frac{\norm a}\alpha\Bigr)\norm g.
+\end{align*}
+\end{theorem}
+\begin{proof}
+Take $w$ from (1) and $u_0\in K$ with $a(u_0,v)=f(v)-a(w,v)$ on $K$; set $u=u_0+w$. The functional
+$f-a(u,\cdot)$ vanishes on $K$, and (2) gives $p$ with $\norm p\le(\norm f+\norm a\norm u)/\beta$. For
+uniqueness, the difference of two solutions has its first component in $K$, where coercivity makes
+it vanish; the inf-sup condition does the same for the second.
+\uses{inf_sup_solve, galerkin_exists_unique, IsSaddlePoint}
+\mathlib{ContinuousLinearMap.isClosed_ker, ContinuousLinearMap.le_opNorm, norm_sub_le, norm_add_le}
+\end{proof}
+\begin{remark}
+The same constants are in \cite{QMN} and in the lecture notes \cite{Boffi}, up to an evident
+misprint in the last term of the bound for $p$ in \cite{QMN}, where the product $\alpha\beta$ in a
+denominator appears as a sum. They are explicit, not sharp.
+\end{remark}
+\begin{lemma}\lean{norm_bilinearComp_le, norm_comp_subtypeL_le}
+Restricting a bilinear form along a map of norm at most one, or a functional to a subspace, does not
+increase the norm.
+\end{lemma}
+\begin{theorem}[Mixed Galerkin error]\lean{mixed_galerkin_error}
+Let $V_h\subset V$ and $Q_h\subset Q$ be complete subspaces, $\alpha,\beta>0$, with
+$a(v,v)\ge\alpha\norm v^2$ for $v\in V_h$ such that $b(v,\cdot)=0$ on $Q_h$, and
+$\beta\norm q\le\norm{b(\cdot,q)}_{V_h'}$ for $q\in Q_h$. Let $u_h\in V_h$, $p_h\in Q_h$ satisfy
+$a(u-u_h,v)+b(v,p-p_h)=0$ and $b(u-u_h,q)=0$ on $V_h$ and $Q_h$. For all $v_h\in V_h$, $q_h\in Q_h$
+\begin{align*}
+\norm{u-u_h}&\le\Bigl(1+\frac{\norm a}\alpha\Bigr)\Bigl(1+\frac{\norm b}\beta\Bigr)\norm{u-v_h}
++\frac{\norm b}\alpha\norm{p-q_h},\\
+\norm{p-p_h}&\le\Bigl(1+\frac{\norm b}\beta\Bigr)\norm{p-q_h}+\frac{\norm a}\beta\norm{u-u_h}.
+\end{align*}
+\end{theorem}
+\begin{proof}
+$(u_h-v_h,p_h-q_h)$ solves the mixed problem on $V_h\times Q_h$ with data
+$a(u-v_h,\cdot)+b(\cdot,p-q_h)$ and $b(u-v_h,\cdot)$: apply Brezzi's theorem there and the triangle
+inequality. For $p$, use the discrete inf-sup condition on
+$b(v,p_h-q_h)=a(u-u_h,v)+b(v,p-q_h)$.
+\uses{brezzi, IsSaddlePoint, norm_bilinearComp_le, norm_comp_subtypeL_le}
+\mathlib{norm_sub_le_norm_sub_add_norm_sub, ContinuousLinearMap.opNorm_flip}
+\end{proof}
+\begin{remark}
+The kernel of the discrete constraint need not lie in $K$: this is why $\norm b\norm{p-q_h}/\alpha$
+is present. The bound for $u$ agrees with the one obtained in \cite{Quarteroni} from the estimate on
+the discrete affine kernel and the lifting constant $1+\norm b/\beta$.
+\end{remark}
+
+\section{An elementary inequality}
 \begin{lemma}[Young]\lean{young_eps}
 For $\varepsilon>0$, $\displaystyle ab\le\frac\varepsilon2a^2+\frac1{2\varepsilon}b^2$.
 \end{lemma}
@@ -498,4 +668,10 @@ The right side minus the left side is $(\varepsilon a-b)^2/(2\varepsilon)\ge0$.
 \begin{thebibliography}{9}
 \bibitem{QSSG} A.~Quarteroni, R.~Sacco, F.~Saleri, P.~Gervasio, \emph{Matematica Numerica}, 4th
 ed., Springer, 2014.
+\bibitem{QMN} A.~Quarteroni, A.~Manzoni, F.~Negri, \emph{Reduced Basis Methods for Partial
+Differential Equations}, Springer, 2016. Theorem 2.2.
+\bibitem{Quarteroni} A.~Quarteroni, \emph{Numerical Models for Differential Problems}, Springer.
+Theorem 15.6.
+\bibitem{Boffi} D.~Boffi, lecture notes on mixed finite elements,
+\url{https://www-dimat.unipv.it/boffi/cimpa2026/lecture2.pdf}.
 \end{thebibliography}
