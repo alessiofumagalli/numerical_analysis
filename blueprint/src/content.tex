@@ -47,6 +47,8 @@ Simpson, one interval & $M(b-a)^5/2880$ & Lipschitz constant $M$ of $f'''$ \\
 Simpson, composite & $M(b-a)h^4/2880$ & same; $h$ length of each interval \\
 Splitting $P$, energy, per step & $1-\delta m/\Gamma^2$ & $P+P^T-A\ge\delta$, $A\ge m$, $\norm P\le\Gamma$ \\
 SOR, necessary bound & $\rho\ge\abs{1-\omega}$ & relaxation parameter only \\
+Power method, eigenvector & $(r/\abs\mu)^k$ & bound $r$ of $T$ on $v^\perp$ \\
+Power method, eigenvalue & $(r+\abs\mu)(\norm w/\norm v)^2(r/\mu)^{2k}$ & same, initial vector $v+w$ \\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -781,6 +783,42 @@ $\abs{\lambda_i-\mu}\,\norm x\le\norm{Ax-\mu x}$.
 In an orthonormal basis of eigenvectors
 $\norm{Ax-\mu x}^2=\sum_j(\lambda_j-\mu)^2x_j^2\ge\min_j(\lambda_j-\mu)^2\norm x^2$.
 \mathlib{LinearMap.IsSymmetric.eigenvectorBasis_apply_self_apply, EuclideanSpace.norm_sq_eq, Finite.exists_min, Finset.sum_le_sum}
+\end{proof}
+
+\section{Power method}
+$T$ is a symmetric operator on a real inner product space, $Tv=\mu v$, $\norm{Tu}\le r\norm u$ for $u\perp v$, and
+$w\perp v$. In finite dimension $r$ can be the largest modulus of the other eigenvalues.
+\begin{lemma}\lean{inner_pow_apply_and_norm_le, pow_apply_eigenvector}
+$T^kv=\mu^kv$, $T^kw\perp v$ and $\norm{T^kw}\le r^k\norm w$.
+\end{lemma}
+\begin{proof}
+Induction: $(v,Tu)=(Tv,u)=\mu(v,u)$.
+\mathlib{LinearMap.IsSymmetric}
+\end{proof}
+\begin{theorem}[Eigenvector]\lean{norm_powerMethod_sub_le}
+If $\mu\ne0$, $\norm{\mu^{-k}T^k(v+w)-v}\le(r/\abs\mu)^k\norm w$.
+\end{theorem}
+\begin{proof}
+The left side is $\norm{\mu^{-k}T^kw}$.
+\uses{pow_apply_eigenvector, inner_pow_apply_and_norm_le}
+\mathlib{norm_smul}
+\end{proof}
+\begin{theorem}[Rayleigh quotient]\lean{abs_rayleigh_sub_le}
+If $x=v+w\ne0$,
+$\displaystyle\Bigl\lvert\frac{(Tx,x)}{\norm x^2}-\mu\Bigr\rvert\le(r+\abs\mu)\frac{\norm w^2}{\norm x^2}$.
+\end{theorem}
+\begin{proof}
+The terms in $v$ cancel: $(Tx,x)-\mu\norm x^2=(Tw,w)-\mu\norm w^2$.
+\mathlib{norm_add_sq_real, abs_real_inner_le_norm}
+\end{proof}
+\begin{theorem}[Eigenvalue]\lean{abs_rayleigh_powerMethod_sub_le}
+If $\mu\ne0$ and $v\ne0$, the Rayleigh quotient at $T^k(v+w)$ differs from $\mu$ by at most
+$(r+\abs\mu)\bigl(\norm w/\norm v\bigr)^2(r/\mu)^{2k}$.
+\end{theorem}
+\begin{proof}
+Apply the previous theorem to $\mu^kv+T^kw$, whose norm is at least $\abs\mu^k\norm v$.
+\uses{abs_rayleigh_sub_le, inner_pow_apply_and_norm_le, pow_apply_eigenvector}
+\mathlib{norm_add_sq_real}
 \end{proof}
 
 \section{Newton's method}

@@ -16,6 +16,7 @@ public import NumericalAnalysis.LinearAlgebra.JacobiGaussSeidel
 public import NumericalAnalysis.LinearAlgebra.Matrix.LU
 public import NumericalAnalysis.LinearAlgebra.Matrix.SOR
 public import NumericalAnalysis.LinearAlgebra.NeumannSeries
+public import NumericalAnalysis.LinearAlgebra.PowerMethod
 public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.Nonlinear.Newton
 public import NumericalAnalysis.ODE.OneStep
