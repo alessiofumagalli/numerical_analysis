@@ -64,6 +64,7 @@ Upwind, error at time $T$ & $\frac M2cT(1-\nu)h$ & $M$ of $g'$; Courant number $
 Petrov--Galerkin, Hilbert spaces & $\norm a/\beta$ & $\beta$ discrete inf-sup constant \\
 Heun, local error & $\left(\frac M{12}+\frac{\Lambda M_2}4\right)h^3$ & $M_2\ge\norm{y''}$, $M$ Lipschitz constant of $y''$, $\Lambda$ of $f$ \\
 Heun, increment & $\Lambda(1+\frac{h\Lambda}2)$ & Lipschitz constant \\
+GMRES, squared residual & $\left(1-\frac{m^2}{\Gamma^2}\right)^n$ & $m\norm v^2\le(Av,v)$, $\norm{Av}\le\Gamma\norm v$ \\
 \bottomrule
 \end{longtable}}
 
@@ -776,6 +777,39 @@ With $\kappa=M/m$, $c=(\sqrt\kappa-1)/(\sqrt\kappa+1)$: this is the bound of The
 restriction on the dimension. In the energy norm the factor is at most $2c^n$, against $((\kappa-1)/(\kappa+1))^n$ for steepest descent.
 \end{remark}
 
+\section{Generalized minimal residual method}
+$H$ is a real inner product space, $A:H\to H$ is linear, $r_0=b-Ax_0$ and $K_n=K_n(A;r_0)$.
+\begin{definition}\lean{IsGMRESIterate}
+$x_n$ is a GMRES iterate if $x_n-x_0\in K_n$ and $\norm{b-Ax_n}\le\norm{b-A(x_0+y)}$ for all $y\in K_n$.
+\end{definition}
+\begin{theorem}\lean{IsGMRESIterate.norm_residual_le_aeval}
+If $q$ is a polynomial of degree at most $n$ with $q(0)=1$, then $\norm{b-Ax_n}\le\norm{q(A)r_0}$.
+\end{theorem}
+\begin{proof}
+$q=1+Xs$ with $s$ of degree at most $n-1$ (and $s=0$ if $n=0$). Then $y=-s(A)r_0\in K_n$ and $b-A(x_0+y)=q(A)r_0$.
+\uses{aeval_apply_mem_krylov, IsGMRESIterate, krylov}
+\mathlib{Polynomial.X_mul_divX_add, Polynomial.natDegree_divX_eq_natDegree_tsub_one}
+\end{proof}
+\begin{lemma}\lean{norm_sub_smul_apply_sq_le}
+Let $m\ge0$, $\Gamma>0$, $m\norm v^2\le(Av,v)$ and $\norm{Av}\le\Gamma\norm v$ for all $v$. Then
+$\norm{v-\frac m{\Gamma^2}Av}^2\le\bigl(1-\frac{m^2}{\Gamma^2}\bigr)\norm v^2$.
+\end{lemma}
+\begin{proof}
+Expand: $\norm v^2-2\frac m{\Gamma^2}(Av,v)+\frac{m^2}{\Gamma^4}\norm{Av}^2\le\norm v^2\bigl(1-2\frac{m^2}{\Gamma^2}+\frac{m^2}{\Gamma^2}\bigr)$.
+\mathlib{norm_sub_sq_real}
+\end{proof}
+\begin{theorem}[Convergence]\lean{IsGMRESIterate.norm_residual_sq_le}
+Under the assumptions of the lemma, $\norm{b-Ax_n}^2\le\bigl(1-\frac{m^2}{\Gamma^2}\bigr)^n\norm{r_0}^2$.
+\end{theorem}
+\begin{proof}
+Take $q=(1-\frac m{\Gamma^2}X)^n$ and apply the lemma $n$ times.
+\uses{IsGMRESIterate.norm_residual_le_aeval, norm_sub_smul_apply_sq_le}
+\mathlib{Polynomial.natDegree_pow_le}
+\end{proof}
+\begin{remark}
+With $\cos\beta=m/\Gamma$ this is the bound $\norm{r_n}\le\sin^n\beta\,\norm{r_0}$ of \cite[(C.3.14)]{CHQZ}. $A$ is not assumed symmetric, nor $H$ of finite dimension.
+\end{remark}
+
 \section{Perturbation of eigenvalues}
 \begin{theorem}[Bauer--Fike]\lean{bauer_fike}
 Let $A,E:V\to V$ be bounded, $X:\mathbb K^n\to V$ an isomorphism with $AX=X\operatorname{diag}(d)$
@@ -1444,4 +1478,5 @@ Theorem 15.6.
 \bibitem{LeV} R.~J.~LeVeque, \emph{Finite Volume Methods for Hyperbolic Problems}, Cambridge University Press, 2002. Section 8.6.
 \bibitem{XZ} J.~Xu, L.~Zikatanov, Some observations on Babu\v{s}ka and Brezzi theories, \emph{Numer. Math.} 94 (2003), 195--202.
 \bibitem{Bacuta} C.~Bacuta, \emph{A note on stability and optimal approximation estimates for symmetric saddle point systems}, arXiv:1411.0634. Theorem 3.2.
+\bibitem{CHQZ} C.~Canuto, M.~Y.~Hussaini, A.~Quarteroni, T.~A.~Zang, \emph{Spectral Methods. Fundamentals in Single Domains}, Springer, 2006. Appendix C.3.
 \end{thebibliography}
