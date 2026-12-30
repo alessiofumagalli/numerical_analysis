@@ -65,6 +65,7 @@ Petrov--Galerkin, Hilbert spaces & $\norm a/\beta$ & $\beta$ discrete inf-sup co
 Heun, local error & $\left(\frac M{12}+\frac{\Lambda M_2}4\right)h^3$ & $M_2\ge\norm{y''}$, $M$ Lipschitz constant of $y''$, $\Lambda$ of $f$ \\
 Heun, increment & $\Lambda(1+\frac{h\Lambda}2)$ & Lipschitz constant \\
 GMRES, squared residual & $\left(1-\frac{m^2}{\Gamma^2}\right)^n$ & $m\norm v^2\le(Av,v)$, $\norm{Av}\le\Gamma\norm v$ \\
+Richardson extrapolation & $C\frac{\delta^q+\delta^p}{1-\delta^p}h^q$ & remainder $Ch^q$, leading term $ch^p$, ratio $\delta$ \\
 \bottomrule
 \end{longtable}}
 
@@ -1225,6 +1226,19 @@ The error on $f$ is the error on $f-p$, and integral and rule are each at most $
 \begin{remark}
 The degree of exactness is Theorem 10.1 of \cite{QSS}, there for weighted integrals. The existence proof is the
 algorithm of Golub and Welsch \cite{GW} and needs no information on the sign changes of orthogonal polynomials.
+\end{remark}
+
+\subsection*{Richardson extrapolation}
+\begin{theorem}\lean{norm_richardson_sub_le}
+Let $\delta\ge0$, $\delta^p<1$, and let $\norm{A(s)-\alpha-s^pc}\le Cs^q$ for $s=h$ and $s=\delta h$. Then
+\[\norm{\frac{A(\delta h)-\delta^pA(h)}{1-\delta^p}-\alpha}\le C\,\frac{\delta^q+\delta^p}{1-\delta^p}\,h^q.\]
+\end{theorem}
+\begin{proof}
+The error is $(1-\delta^p)^{-1}\bigl(R(\delta h)-\delta^pR(h)\bigr)$ with $R(s)=A(s)-\alpha-s^pc$: the terms in $c$ cancel.
+\mathlib{norm_sub_le, norm_smul}
+\end{proof}
+\begin{remark}
+It is one column of the algorithm of \cite[Section 9.6]{QSS}, with the constant. With $\delta=\frac12$, $p=2$, $q=4$ the constant is $\frac5{12}C$.
 \end{remark}
 
 \section{Finite differences}
