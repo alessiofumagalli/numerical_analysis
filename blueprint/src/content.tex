@@ -66,10 +66,10 @@ Heun, local error & $\left(\frac M{12}+\frac{\Lambda M_2}4\right)h^3$ & $\norm{y
 Heun, increment & $\Lambda(1+\frac{h\Lambda}2)$ & Lipschitz constant \\
 GMRES, squared residual & $\left(1-\frac{m^2}{\Gamma^2}\right)^n$ & $m\norm v^2\le(Av,v)$, $\norm{Av}\le\Gamma\norm v$ \\
 Richardson extrapolation & $C\frac{\delta^q+\delta^p}{1-\delta^p}h^q$ & remainder $Ch^q$, leading term $ch^p$, ratio $\delta$ \\
-Rounding to $t$ digits in base $\beta$ & $\frac12\beta^{1-t}$ & relative error \\
-Product of $n$ factors $(1+\delta)^{\pm1}$ & $\gamma_n=\frac{nu}{1-nu}$ & $\abs\delta\le u$, $nu<1$ \\
+Rounding, $t$ digits in base $\beta$ & $\frac12\beta^{1-t}$ & relative error \\
+$n$ factors $(1+\delta)^{\pm1}$ & $\gamma_n=\frac{nu}{1-nu}$ & $\abs\delta\le u$, $nu<1$ \\
 Explicit Runge--Kutta & $\sum_i\abs{b_i}L_i$ & Lipschitz constant, $L_i$ of the stages \\
-Adams--Bashforth, two steps, local error & $\frac5{12}Mh^3$ & $M$ Lipschitz constant of $y''$ \\
+Adams--Bashforth 2, local error & $\frac5{12}Mh^3$ & $M$ Lipschitz constant of $y''$ \\
 Lax--Wendroff, dissipation & $\frac{\nu^2(1-\nu^2)}4$ & times $\sum_j\norm{u_{j+1}-2u_j+u_{j-1}}^2$ \\
 Lax--Friedrichs, dissipation & $\frac{1-\nu^2}4$ & times $\sum_j\norm{u_{j+1}-u_{j-1}}^2$ \\
 Upwind, dissipation & $\nu(1-\nu)$ & times $\sum_j\norm{u_j-u_{j-1}}^2$ \\
@@ -527,6 +527,21 @@ Both sides of the normal equations carry the invertible factor $R^*$.
 \end{proof}
 \begin{remark}
 The QR statement is Theorem 2.1.14(b) of \cite{HJ}.
+\end{remark}
+
+\begin{theorem}[LU factorization with row exchanges]\lean{exists_perm_det_castLE_ne_zero, exists_perm_isLU}
+Let $A$ be an invertible matrix of order $n$ over a field. There is a permutation of the rows after which every leading principal minor is different from zero. In particular $PA=LU$ for a
+permutation matrix $P$.
+\end{theorem}
+\begin{proof}
+Induction on $n$. The expansion of $\det A$ along the last column has a nonzero term, hence there is a row $r$ such that the first $n-1$ columns without row $r$ form an invertible
+matrix. Permute its rows by induction and move row $r$ to the last place: the leading minors of order less than $n$ are those of the smaller matrix, and the last one is $\pm\det A$. The
+existence theorem gives the factorization.
+\uses{exists_perm_det_castLE_ne_zero, isLU_exists, IsLU}
+\mathlib{Matrix.det_succ_column, Matrix.det_permute, Matrix.det_submatrix_equiv_self}
+\end{proof}
+\begin{remark}
+\cite[Theorem 3.5.8]{HJ} includes singular matrices. The permutation here is not the one of partial pivoting, and no bound on $L$ is claimed.
 \end{remark}
 
 \section{Stationary iterative methods}
