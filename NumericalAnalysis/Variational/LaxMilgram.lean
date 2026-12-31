@@ -5,7 +5,7 @@ Authors: Alessio Fumagalli
 -/
 module
 
-public import Mathlib
+public import NumericalAnalysis.Analysis.Inequalities
 
 /-!
 # Lax-Milgram with its stability constant, on a Hilbert space and on a complete subspace
@@ -26,15 +26,11 @@ theorem lax_milgram {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
     rw [← hc.continuousLinearEquivOfBilin_apply, ContinuousLinearEquiv.apply_symm_apply,
       InnerProductSpace.toDual_symm_apply]
   refine ⟨u, hu, ?_, fun w hw => ?_⟩
-  · rw [le_div_iff₀ hα]
-    rcases (norm_nonneg u).eq_or_lt with h | h
-    · rw [← h, zero_mul]
-      positivity
-    · refine le_of_mul_le_mul_right ?_ h
-      calc ‖u‖ * α * ‖u‖ = α * ‖u‖ ^ 2 := by ring
-        _ ≤ a u u := hcoer u
-        _ = f u := hu u
-        _ ≤ ‖f‖ * ‖u‖ := (Real.le_norm_self _).trans (f.le_opNorm u)
+  · rw [le_div_iff₀ hα, mul_comm]
+    refine mul_le_of_mul_sq_le (norm_nonneg u) (norm_nonneg f) ?_
+    calc α * ‖u‖ ^ 2 ≤ a u u := hcoer u
+      _ = f u := hu u
+      _ ≤ ‖f‖ * ‖u‖ := (Real.le_norm_self _).trans (f.le_opNorm u)
   · have h0 : a (w - u) (w - u) = 0 := by rw [map_sub a, sub_apply, hw, hu, sub_self]
     have h1 := hcoer (w - u)
     rw [h0] at h1

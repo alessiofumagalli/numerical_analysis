@@ -13,16 +13,17 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/Analysis/Matrix` | Cholesky, QR, least squares |
 | `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, power method, eigenvalue perturbation |
 | `NumericalAnalysis/LinearAlgebra/Matrix` | LU, row exchanges, SOR |
+| `NumericalAnalysis/MeasureTheory` | integrals on simplices, divergence theorem, Stokes' theorem for differential forms |
 | `NumericalAnalysis/FloatingPoint` | roundoff unit, accumulation of rounding errors |
 | `NumericalAnalysis/Nonlinear` | bisection, fixed point iterations, Newton, secant |
 | `NumericalAnalysis/ODE` | one-step methods, Euler, theta method, Heun, explicit Runge-Kutta, Adams-Bashforth, zero-stability |
 | `NumericalAnalysis/Approximation` | projections, Lebesgue constant, Lagrange, Hermite and piecewise linear interpolation |
 | `NumericalAnalysis/Quadrature` | midpoint, trapezoidal, Simpson, composite, interpolatory and Gauss rules |
 | `NumericalAnalysis/FiniteDifference` | Poisson problem, heat equation (theta method) and transport equation (upwind, Lax-Friedrichs, Lax-Wendroff), in any dimension |
-| `NumericalAnalysis/FiniteElement` | linear elements: 1D problem, interpolation on simplices of any dimension; RT0 on simplices and boxes, BDM1 on simplices (any dimension) and quadrilaterals |
+| `NumericalAnalysis/FiniteElement` | linear elements: 1D problem, interpolation on simplices of any dimension; RT0 on simplices and boxes, BDM1 on simplices (any dimension) and quadrilaterals; Whitney forms (lowest order finite element exterior calculus) |
 | `NumericalAnalysis/FiniteVolume` | on general meshes: monotone schemes for conservation laws, two-point flux for diffusion |
 | `NumericalAnalysis/Stability` | well-posedness, consistency, stability, convergence |
-| `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Aubin-Nitsche, Babuška, Xu-Zikatanov, Fortin's criterion, Brezzi, mixed Galerkin error, fully discrete parabolic problems |
+| `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Aubin-Nitsche, Babuška, Xu-Zikatanov, Fortin's criterion and its converse, saddle point problems (Brezzi's conditions, minimization, perturbation and penalty, mixed Galerkin error, Uzawa), fully discrete parabolic problems |
 | `blueprint` | LaTeX statements and proofs, each linked to its Lean declaration |
 
 ## Build

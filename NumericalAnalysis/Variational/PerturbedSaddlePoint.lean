@@ -38,14 +38,8 @@ structure IsPerturbedSaddlePoint {V Q : Type*} [NormedAddCommGroup V] [NormedSpa
 theorem sq_norm_apply_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     (a : V →L[ℝ] V →L[ℝ] ℝ) (hsymm : ∀ v w, a v w = a w v) (hpos : ∀ v, 0 ≤ a v v) (u : V) :
     ‖a u‖ ^ 2 ≤ ‖a‖ * a u u := by
-  have hcs : ∀ v, (a u v) ^ 2 ≤ a u u * a v v := fun v => by
-    have h : ∀ t : ℝ, 0 ≤ a v v * (t * t) + 2 * a u v * t + a u u := fun t => by
-      have h1 := hpos (u + t • v)
-      simp only [map_add, map_smul, add_apply, smul_apply, smul_eq_mul, hsymm v u] at h1
-      linarith
-    have h2 := discrim_le_zero h
-    rw [discrim] at h2
-    linarith
+  have hcs : ∀ v, (a u v) ^ 2 ≤ a u u * a v v :=
+    LinearMap.BilinForm.apply_sq_le_of_symm a.toLinearMap₁₂ hpos ⟨hsymm⟩ u
   have h1 : ‖a u‖ ≤ √(‖a‖ * a u u) := by
     refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun v => ?_
     refine abs_le_of_sq_le_sq ?_ (by positivity)
@@ -96,21 +90,18 @@ theorem IsPerturbedSaddlePoint.norm_le (hsymm : ∀ v w, a v w = a w v) (hpos : 
     rw [map_sub, sub_apply, hw, add_apply, ← h.constraint q]
     ring
   have hu0 : ‖u - w‖ ≤ (‖f‖ + ‖a‖ * ‖w‖) / α := by
-    rw [le_div_iff₀ hα]
-    rcases (norm_nonneg (u - w)).eq_or_lt with h0 | h0
-    · rw [← h0, zero_mul]; positivity
-    · refine le_of_mul_le_mul_right ?_ h0
-      have h1 := h.momentum (u - w)
-      rw [hker, add_zero] at h1
-      calc ‖u - w‖ * α * ‖u - w‖ = α * ‖u - w‖ ^ 2 := by ring
-        _ ≤ a (u - w) (u - w) := ha _ hker
-        _ = f (u - w) - a w (u - w) := by rw [map_sub a, sub_apply, h1]
-        _ ≤ ‖f‖ * ‖u - w‖ + ‖a‖ * ‖w‖ * ‖u - w‖ := by
-            have h2 := (Real.le_norm_self _).trans (f.le_opNorm (u - w))
-            have h3 := (Real.norm_eq_abs _ ▸ neg_le_abs (a w (u - w))).trans
-              (a.le_opNorm₂ w (u - w))
-            linarith
-        _ = _ := by ring
+    rw [le_div_iff₀ hα, mul_comm]
+    refine mul_le_of_mul_sq_le (norm_nonneg _) (by positivity) ?_
+    have h1 := h.momentum (u - w)
+    rw [hker, add_zero] at h1
+    calc α * ‖u - w‖ ^ 2 ≤ a (u - w) (u - w) := ha _ hker
+      _ = f (u - w) - a w (u - w) := by rw [map_sub a, sub_apply, h1]
+      _ ≤ ‖f‖ * ‖u - w‖ + ‖a‖ * ‖w‖ * ‖u - w‖ := by
+          have h2 := (Real.le_norm_self _).trans (f.le_opNorm (u - w))
+          have h3 := (Real.norm_eq_abs _ ▸ neg_le_abs (a w (u - w))).trans
+            (a.le_opNorm₂ w (u - w))
+          linarith
+      _ = _ := by ring
   have hu : ‖u‖ ≤ ‖f‖ / α + (1 + ‖a‖ / α) * (‖g‖ + t) / β := calc
     ‖u‖ = ‖(u - w) + w‖ := by rw [sub_add_cancel]
     _ ≤ (‖f‖ + ‖a‖ * ‖w‖) / α + ‖w‖ := (norm_add_le _ _).trans (by gcongr)

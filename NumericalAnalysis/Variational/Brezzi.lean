@@ -27,6 +27,12 @@ structure IsSaddlePoint {V Q : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   momentum : ∀ v, a u v + b v p = f v
   constraint : ∀ q, b u q = g q
 
+theorem mem_ker_iff_forall {V Q : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [NormedAddCommGroup Q] [NormedSpace ℝ Q] {b : V →L[ℝ] Q →L[ℝ] ℝ} {v : V} :
+    v ∈ b.ker ↔ ∀ q, b v q = 0 := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.ext_iff]
+  rfl
+
 variable {V Q : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [CompleteSpace V]
   [NormedAddCommGroup Q] [InnerProductSpace ℝ Q] [CompleteSpace Q]
 
@@ -56,18 +62,14 @@ theorem inf_sup_solve (b : V →L[ℝ] Q →L[ℝ] ℝ) {β : ℝ} (hβ : 0 < β
   · intro g
     obtain ⟨p, hp, -, -⟩ := lax_milgram c g (by positivity) hcoer
     refine ⟨T p, fun q => by rw [← hT, real_inner_comm, ← hc, hp], ?_⟩
-    rw [le_div_iff₀ hβ]
-    rcases (norm_nonneg (T p)).eq_or_lt with h | h
-    · rw [← h, zero_mul]
-      positivity
-    · refine le_of_mul_le_mul_right ?_ h
-      calc ‖T p‖ * β * ‖T p‖ = β * ‖T p‖ ^ 2 := by ring
-        _ = β * g p := by rw [← real_inner_self_eq_norm_sq, ← hc, hp]
-        _ ≤ β * (‖g‖ * ‖p‖) := by
-            gcongr
-            exact (Real.le_norm_self _).trans (g.le_opNorm p)
-        _ = ‖g‖ * (β * ‖p‖) := by ring
-        _ ≤ ‖g‖ * ‖T p‖ := by gcongr; exact hTn p
+    rw [le_div_iff₀ hβ, mul_comm]
+    refine mul_le_of_mul_sq_le (norm_nonneg _) (norm_nonneg g) ?_
+    calc β * ‖T p‖ ^ 2 = β * g p := by rw [← real_inner_self_eq_norm_sq, ← hc, hp]
+      _ ≤ β * (‖g‖ * ‖p‖) := by
+          gcongr
+          exact (Real.le_norm_self _).trans (g.le_opNorm p)
+      _ = ‖g‖ * (β * ‖p‖) := by ring
+      _ ≤ ‖g‖ * ‖T p‖ := by gcongr; exact hTn p
   · intro l hl
     obtain ⟨p, hp, -, -⟩ := lax_milgram c (l ∘L T) (by positivity) hcoer
     let z := (InnerProductSpace.toDual ℝ V).symm l
@@ -98,9 +100,7 @@ theorem brezzi (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ] Q →L[ℝ] �
   obtain ⟨hlift, hdual⟩ := inf_sup_solve b hβ hb
   obtain ⟨w, hw, hwn⟩ := hlift g
   -- the component in the kernel
-  have hK : ∀ v, v ∈ b.ker ↔ ∀ q, b v q = 0 := fun v => by
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.ext_iff]
-    rfl
+  have hK : ∀ v, v ∈ b.ker ↔ ∀ q, b v q = 0 := fun _ => mem_ker_iff_forall
   have : CompleteSpace b.ker := b.isClosed_ker.completeSpace_coe
   obtain ⟨u₀, hu₀, hu₀a, hu₀n, -⟩ := galerkin_exists_unique a (f - a w) b.ker hα
     (fun v hv => ha v ((hK v).mp hv))

@@ -98,6 +98,11 @@ Heat equation, any dimension & $t_n\bigl(T+\frac1{12}\sum_iM_ih_i^2\bigr)$ & $T=
 Parabolic Galerkin, $\frac12\le\theta\le1$ & $2\theta\,t_n(T+\sigma)$ & as above, and $\sigma$ of the elliptic projection \\
 Moments on a simplex & $\frac{1+\delta_{ij}}{(n+1)(n+2)}$ & dimension $n$; mean of $\lambda_i\lambda_j$ \\
 Mean of a derivative along an edge & $n$ & dimension, times the difference of two face means \\
+Brezzi, converse & $\alpha\ge1/C$, $\beta\ge1/D$ & stability constants $C$ of $u$, $D$ of $p$ for $g=0$ \\
+Penalty, $p$ & $\frac{\norm a}{\beta^2}\norm c\norm p$ & inf-sup, size of the perturbation $c$ \\
+Fortin operator, converse & $\norm b/\beta$ & discrete inf-sup \\
+Mixed Galerkin, $u$, $K_h\subset K$ & $(1+\frac{\norm a}\alpha)(1+\frac{\norm b}\beta)$ & discrete $\alpha$, $\beta$; no term with $p$ \\
+Uzawa, squared, per step & $1-\rho(2\alpha-\rho\norm b^2)\beta^2/\norm a^2$ & $\alpha$ on $V$; $0<\rho<2\alpha/\norm b^2$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1900,7 +1905,7 @@ $\norm{u-u_h}\le\frac{\norm a}\alpha\norm{u-v_h}$ for all $v_h\in V_h$.
 \begin{proof}
 With $e=u-u_h$, orthogonality gives
 $\alpha\norm e^2\le a(e,e)=a(e,u-v_h)\le\norm a\norm e\norm{u-v_h}$.
-\uses{galerkin_orthogonality}
+\uses{mul_le_of_mul_sq_le, galerkin_orthogonality}
 \mathlib{map_sub, map_add, sub_add_sub_cancel, Submodule.sub_mem, Real.le_norm_self, ContinuousLinearMap.le_opNorm₂}
 \end{proof}
 \begin{theorem}\lean{cea_symmetric}
@@ -1937,6 +1942,7 @@ on a complete subspace $V_h$ of an inner product space, with coercivity required
 Existence is Lax--Milgram in mathlib, with $f$ represented by Riesz. The bound follows from
 $\alpha\norm u^2\le a(u,u)=f(u)$, uniqueness from coercivity on the difference. On $V_h$ restrict $a$
 and $f$.
+\uses{mul_le_of_mul_sq_le}
 \mathlib{IsCoercive.continuousLinearEquivOfBilin_apply, InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.le_opNorm, Submodule.norm_subtypeL_le}
 \end{proof}
 \begin{definition}\lean{IsFortin}
@@ -1961,7 +1967,8 @@ $a(v,z)=(j(u-u_h),jv)$ for all $v$, and let $z_h\in V_h$ with $\norm{z-z_h}\le\v
 \end{theorem}
 \begin{proof}
 With $e=u-u_h$, $\norm{je}^2=a(e,z)=a(e,z-z_h)\le\norm a\norm e\,\varepsilon\norm{je}$.
-\mathlib{ContinuousLinearMap.le_opNorm₂, real_inner_self_eq_norm_mul_norm}
+\uses{mul_le_of_mul_sq_le}
+\mathlib{ContinuousLinearMap.le_opNorm₂}
 \end{proof}
 
 \subsection*{Fully discrete parabolic problems}
@@ -2164,7 +2171,7 @@ Multiply the affine form by $\abs T=\frac{H_i\abs{F_i}}{n+1}$.
 \end{proof}
 
 \section{Raviart--Thomas and Brezzi--Douglas--Marini elements}
-The elements of lowest order for fields with normal continuity; compare with \cite{BBF}, where the degrees of freedom are normalized differently.
+The elements of lowest order for fields with normal continuity; compare with \cite[Chapter 2]{BBF}, where the degrees of freedom are normalized differently.
 \subsection*{Simplices of any dimension}
 The simplex $T$ has $d+1$ vertices $b_i$, an affine basis of $X$, with barycentric coordinates $\lambda_i$, and $F_i=\{\lambda_i=0\}$ is the face opposite to $b_i$. The gradient $\nabla\lambda_i$ is
 normal to $F_i$, points inwards and has length $1/H_i$, with $H_i$ the height. So
@@ -2472,6 +2479,9 @@ $f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
 $(u,p)$ solves the mixed problem if $a(u,v)+b(v,p)=f(v)$ for all $v\in V$ and $b(u,q)=g(q)$ for all
 $q\in Q$.
 \end{definition}
+\begin{lemma}\lean{mem_ker_iff_forall}
+$K$ is the kernel of $v\mapsto b(v,\cdot)$, so it is closed.
+\end{lemma}
 \begin{lemma}\lean{inf_sup_solve}
 Let $\beta>0$ and $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ for all $q$.
 \begin{enumerate}
@@ -2486,7 +2496,7 @@ with constant $\beta^2$. For (1) solve $(Tp,Tq)=g(q)$ and take $w=Tp$; then
 $\norm w^2=g(p)\le\norm g\norm w/\beta$. For (2) solve $(Tp,Tq)=l(Tq)$ and let $z$ represent $l$. The
 residual $r=z-Tp$ is orthogonal to every $Tq$, so $r\in K$, and
 $\norm r^2=l(r)-b(r,p)=0$.
-\uses{lax_milgram}
+\uses{mul_le_of_mul_sq_le, lax_milgram}
 \mathlib{InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.le_opNorm}
 \end{proof}
 \begin{theorem}[Brezzi]\lean{brezzi}
@@ -2503,7 +2513,7 @@ Take $w$ from (1) and $u_0\in K$ with $a(u_0,v)=f(v)-a(w,v)$ on $K$; set $u=u_0+
 $f-a(u,\cdot)$ vanishes on $K$, and (2) gives $p$ with $\norm p\le(\norm f+\norm a\norm u)/\beta$. For
 uniqueness, the difference of two solutions has its first component in $K$, where coercivity makes
 it vanish; the inf-sup condition does the same for the second.
-\uses{inf_sup_solve, galerkin_exists_unique, IsSaddlePoint}
+\uses{mem_ker_iff_forall, inf_sup_solve, galerkin_exists_unique, IsSaddlePoint}
 \mathlib{ContinuousLinearMap.isClosed_ker, ContinuousLinearMap.le_opNorm, norm_sub_le, norm_add_le}
 \end{proof}
 \begin{remark}
@@ -2577,7 +2587,7 @@ Let $\alpha,\beta>0$, with $\alpha\norm v\le\norm{a(v,\cdot)}_{K'}$ for $v\in K$
 \end{theorem}
 \begin{proof}
 As for a coercive $a$, with Babu\v{s}ka's theorem on $K$ in place of the Lax--Milgram lemma: it gives $u_0\in K$ with $\norm{u_0}\le(\norm f+\norm a\norm w)/\alpha$. For uniqueness, if $u'$ is another solution, $u'-w\in K$ solves the problem of $u_0$.
-\uses{inf_sup_solve, babuska, norm_comp_subtypeL_le, IsSaddlePoint}
+\uses{mem_ker_iff_forall, inf_sup_solve, babuska, norm_comp_subtypeL_le, IsSaddlePoint}
 \mathlib{ContinuousLinearMap.isClosed_ker, ContinuousLinearMap.le_opNorm, norm_sub_le, norm_add_le}
 \end{proof}
 \begin{theorem}[The conditions are necessary]\lean{le_of_isSaddlePoint_stable}
@@ -2587,7 +2597,7 @@ and $w=0$ if $w\in K$ and $a(\cdot,w)=0$ on $K$. So the inf-sup constants are at
 \end{theorem}
 \begin{proof}
 $(0,q)$ is the solution for $f=b(\cdot,q)$. Let $v\in K$ and let $f$ be an extension of $a(v,\cdot)|_K$ to $V$ with the same norm. As $f-a(v,\cdot)$ vanishes on $K$, it is $b(\cdot,p)$ for some $p$, by the inf-sup condition just proved; so $(v,p)$ is the solution for $f$. Finally let $(u,p)$ be the solution for $f=(w,\cdot)$, with $u\in K$: testing with $w$ gives $\norm w^2=a(u,w)+b(w,p)=0$.
-\uses{inf_sup_solve, IsSaddlePoint}
+\uses{mem_ker_iff_forall, inf_sup_solve, IsSaddlePoint}
 \mathlib{exists_extension_norm_eq, inner_self_eq_zero}
 \end{proof}
 \begin{theorem}\lean{saddleMap, saddleMap_eq_iff, brezzi_iff}
@@ -2639,8 +2649,8 @@ $(u,p)$ solves the perturbed problem if $a(u,v)+b(v,p)=f(v)$ and $b(u,q)-c(p,q)=
 $\norm{a(u,\cdot)}^2\le\norm a\,a(u,u)$.
 \end{lemma}
 \begin{proof}
-The discriminant of $t\mapsto a(u+tv,u+tv)\ge0$ gives $a(u,v)^2\le a(u,u)a(v,v)$.
-\mathlib{discrim_le_zero, ContinuousLinearMap.opNorm_le_bound, ContinuousLinearMap.le_opNorm₂}
+By the Cauchy--Schwarz inequality $a(u,v)^2\le a(u,u)a(v,v)$.
+\mathlib{LinearMap.BilinForm.apply_sq_le_of_symm, ContinuousLinearMap.opNorm_le_bound, ContinuousLinearMap.le_opNorm₂}
 \end{proof}
 \begin{theorem}[Stability]\lean{IsPerturbedSaddlePoint.norm_le}
 Let $E=E(\norm f,\norm g)$. A solution of the perturbed problem satisfies $a(u,u)+c(p,p)\le E$ and
@@ -2649,7 +2659,7 @@ Let $E=E(\norm f,\norm g)$. A solution of the perturbed problem satisfies $a(u,u
 \end{theorem}
 \begin{proof}
 Let $s=\norm{a(u,\cdot)}$ and $t=\norm{c(p,\cdot)}$, so $s^2\le\norm aa(u,u)$ and $t^2\le\norm cc(p,p)$. From the first equation $\beta\norm p\le\norm f+s$. Let $w$ be a lifting of $g+c(p,\cdot)$, with $\norm w\le(\norm g+t)/\beta$. Then $u-w\in K$, and coercivity gives $\alpha\norm{u-w}\le\norm f+\norm a\norm w$, hence the bound of $u$ with $t$. Now $a(u,u)+c(p,p)=f(u)-g(p)$. Insert the two bounds and absorb $s$ and $t$ with Young's inequality: this is the bound with $E$, which gives $s\le\sqrt{\norm aE}$ and $t\le\sqrt{\norm cE}$.
-\uses{sq_norm_apply_le, inf_sup_solve, IsPerturbedSaddlePoint, perturbedEnergyBound}
+\uses{mul_le_of_mul_sq_le, sq_norm_apply_le, inf_sup_solve, IsPerturbedSaddlePoint, perturbedEnergyBound}
 \mathlib{ContinuousLinearMap.le_opNorm, norm_sub_le, norm_add_le, Real.le_sqrt_of_sq_le}
 \end{proof}
 \begin{theorem}[Existence and uniqueness]\lean{perturbedEnergyBound_le, exists_isPerturbedSaddlePoint}
@@ -2677,12 +2687,99 @@ The difference solves the perturbed problem with data $0$ and $-c(p,\cdot)$, for
 Bounds with the same structure, uniform for small $c$, are in \cite[Section 4.3]{BBF}, where the constants are different. For $c=0$ the bound of $u$ above is the one of Brezzi's theorem. The bounds grow with $\norm c$.
 \end{remark}
 
-\section{An elementary inequality}
+\subsection*{Approximation: sharper estimates}
+$V_h\subset V$ and $Q_h\subset Q$ are subspaces, $K_h=\{v\in V_h:b(v,q)=0\ \forall q\in Q_h\}$, $u_h\in V_h$, $p_h\in Q_h$, and
+\[ a(u-u_h,v)+b(v,p-p_h)=0\ \ (v\in V_h),\qquad b(u-u_h,q)=0\ \ (q\in Q_h). \]
+$\alpha$ is the coercivity constant of $a$ on $K_h$ and $\beta$ the discrete inf-sup constant, both positive.
+\begin{theorem}\lean{norm_sub_le_of_mem_affine_kernel, norm_sub_le_of_mem_affine_kernel', IsFortin.norm_sub_le}
+Let $z_h\in V_h$ with $b(u-z_h,q)=0$ for all $q\in Q_h$, for instance $z_h=\Pi u$ with a Fortin operator $\Pi$. For all $q_h\in Q_h$
+\[ \norm{u-u_h}\le\Bigl(1+\frac{\norm a}\alpha\Bigr)\norm{u-z_h}+\frac{\norm b}\alpha\norm{p-q_h}, \]
+and if $K_h\subset K$ the last term is absent.
+\end{theorem}
+\begin{proof}
+$w=u_h-z_h\in K_h$, so $a(w,w)=a(u-z_h,w)-a(u-u_h,w)=a(u-z_h,w)+b(w,p-q_h)$, and $b(w,p-q_h)=0$ if $w\in K$. Coercivity gives the bound of $\norm w$; then the triangle inequality.
+\uses{mul_le_of_mul_sq_le, IsFortin, norm_sub_le_of_mem_affine_kernel'}
+\mathlib{ContinuousLinearMap.le_opNorm₂, norm_sub_le_norm_sub_add_norm_sub}
+\end{proof}
+\begin{theorem}[Superconvergence of the multiplier]\lean{norm_multiplier_sub_projection_le}
+Let $r_h\in Q_h$ with $b(v,p-r_h)=0$ for all $v\in V_h$. Then $\norm{p_h-r_h}\le\frac{\norm a}\beta\norm{u-u_h}$.
+\end{theorem}
+\begin{proof}
+$b(v,p_h-r_h)=a(u-u_h,v)$ on $V_h$: use the discrete inf-sup condition.
+\mathlib{ContinuousLinearMap.opNorm_le_bound, ContinuousLinearMap.le_opNorm₂}
+\end{proof}
+For $b(v,q)=\int q\operatorname{div}v$ and $\operatorname{div}V_h\subset Q_h$, as for the Raviart--Thomas elements, $K_h\subset K$ and $r_h$ is the $L^2$ projection of $p$.
+\begin{theorem}[Duality]\lean{abs_dual_error_le}
+Let $a(v,w)+b(v,r)+b(w,q)=l(v,q)$ for all $v\in V$, $q\in Q$. For all $w_h\in V_h$, $r_h\in Q_h$
+\[ \abs{l(u-u_h,p-p_h)}\le\norm a\norm{u-u_h}\norm{w-w_h}+\norm b\norm{u-u_h}\norm{r-r_h}+\norm b\norm{w-w_h}\norm{p-p_h}. \]
+\end{theorem}
+\begin{proof}
+Take $v=u-u_h$, $q=p-p_h$ in the dual problem and subtract the two orthogonality relations with $w_h$ and $r_h$.
+\mathlib{ContinuousLinearMap.le_opNorm₂, abs_add_three}
+\end{proof}
+\begin{theorem}[Linear lifting]\lean{exists_continuousLinearMap_lift}
+Let $V,Q$ be Hilbert spaces and $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ on $Q$. There is a bounded linear $L:Q'\to V$ with $b(Lg,\cdot)=g$ and $\norm{Lg}\le\norm g/\beta$.
+\end{theorem}
+\begin{proof}
+$Lg$ is the first component of the solution of the mixed problem with $a=(\cdot,\cdot)$ and $f=0$, which is linear in $g$ by uniqueness. It is orthogonal to $K$, so it has the smallest norm among the liftings of $g$, and one of them has norm at most $\norm g/\beta$.
+\uses{mul_le_of_mul_sq_le, brezzi, inf_sup_solve, IsSaddlePoint}
+\mathlib{real_inner_le_norm, real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Converse of Fortin's criterion]\lean{exists_isFortin}
+Let $V_h,Q_h$ be complete. If $\beta\norm q\le\norm{b(\cdot,q)}_{V_h'}$ for $q\in Q_h$, there is a Fortin operator with constant $\norm b/\beta$.
+\end{theorem}
+\begin{proof}
+$\Pi v$ is the lifting in $V_h$ of the restriction of $b(v,\cdot)$ to $Q_h$.
+\uses{exists_continuousLinearMap_lift, norm_comp_subtypeL_le, IsFortin}
+\mathlib{ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}\lean{norm_sub_le_of_kernel_le}
+Let $V_h,Q_h$ be complete and $K_h\subset K$. For all $v_h\in V_h$
+\[ \norm{u-u_h}\le\Bigl(1+\frac{\norm a}\alpha\Bigr)\Bigl(1+\frac{\norm b}\beta\Bigr)\norm{u-v_h}. \]
+\end{theorem}
+\begin{proof}
+Take $z_h=v_h+\Pi(u-v_h)$ in the first theorem, with the operator of the converse of Fortin's criterion.
+\uses{norm_sub_le_of_mem_affine_kernel', exists_isFortin}
+\mathlib{norm_sub_le}
+\end{proof}
+\begin{remark}
+Fortin's criterion is in \cite{Fortin77}. The converse, with the same constant and also in Banach spaces, is in \cite{EG16}. The role of the inclusion $K_h\subset K$ is discussed in \cite[Chapter 5]{BBF}.
+\end{remark}
+
+\subsection*{Uzawa's iteration}
+Let $a(v,v)\ge\alpha\norm v^2$ on the whole $V$, not necessarily symmetric, and $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ on $Q$, a space with scalar product. Given $p_0$ and $\rho\ge0$, for $k=0,1,\dots$
+\[ a(u_k,v)=f(v)-b(v,p_k)\ \ (v\in V),\qquad (p_{k+1}-p_k,q)=\rho\,(b(u_k,q)-g(q))\ \ (q\in Q). \]
+\begin{definition}\lean{uzawaFactor}
+$\displaystyle\kappa=1-\frac{\rho\,(2\alpha-\rho\norm b^2)\beta^2}{\norm a^2}$.
+\end{definition}
+\begin{theorem}[Convergence]\lean{uzawa_norm_sub_le, uzawa_norm_sub_le_pow, uzawaFactor_lt_one}
+If $\rho\norm b^2\le2\alpha$, then $\norm{p-p_{k+1}}^2\le\kappa\norm{p-p_k}^2$. Hence
+\[ \norm{p-p_k}\le\kappa^{k/2}\norm{p-p_0},\qquad \norm{u-u_k}\le\frac{\norm b}\alpha\kappa^{k/2}\norm{p-p_0}. \]
+If $\beta>0$ and $0<\rho<2\alpha/\norm b^2$, then $\kappa<1$.
+\end{theorem}
+\begin{proof}
+Let $w=u-u_k$, $e=p-p_k$ and $d=p_{k+1}-p_k$. Then $a(w,\cdot)=-b(\cdot,e)$ and $(d,q)=-\rho b(w,q)$, so $(e,d)=\rho a(w,w)$ and $\norm d\le\rho\norm b\norm w$. Hence
+\[ \norm{e-d}^2=\norm e^2-2\rho a(w,w)+\norm d^2\le\norm e^2-\rho(2\alpha-\rho\norm b^2)\norm w^2. \]
+The inf-sup condition gives $\beta\norm e\le\norm a\norm w$. For $u$ use $\alpha\norm w^2\le a(w,w)=-b(w,e)$.
+\uses{mul_le_of_mul_sq_le, uzawa_norm_sub_le, uzawaFactor, IsSaddlePoint}
+\mathlib{norm_sub_sq_real, ContinuousLinearMap.le_opNorm₂, ContinuousLinearMap.opNorm_le_bound, Real.le_sqrt_of_sq_le}
+\end{proof}
+\begin{remark}
+For the nonsymmetric case see \cite{BPV}, where the analysis allows preconditioners. We did not find the factor $\kappa$ in this form elsewhere; it is not optimal for a symmetric $a$.
+\end{remark}
+
+\section{Elementary inequalities}
 \begin{lemma}[Young]\lean{young_eps}
 For $\varepsilon>0$, $\displaystyle ab\le\frac\varepsilon2a^2+\frac1{2\varepsilon}b^2$.
 \end{lemma}
 \begin{proof}
 The right side minus the left side is $(\varepsilon a-b)^2/(2\varepsilon)\ge0$.
+\end{proof}
+\begin{lemma}\lean{mul_le_of_mul_sq_le}
+If $x,M\ge0$ and $\alpha x^2\le Mx$, then $\alpha x\le M$.
+\end{lemma}
+\begin{proof}
+If $x=0$ it is $0\le M$; otherwise divide by $x$.
 \end{proof}
 
 \begin{thebibliography}{9}
@@ -2703,7 +2800,7 @@ Theorem 15.6.
 \bibitem{CHQZ} C.~Canuto, M.~Y.~Hussaini, A.~Quarteroni, T.~A.~Zang, \emph{Spectral Methods. Fundamentals in Single Domains}, Springer, 2006. Appendix C.3.
 \bibitem{BS} S.~C.~Brenner, L.~R.~Scott, \emph{The Mathematical Theory of Finite Element Methods}, Springer. Chapter 0.
 \bibitem{EGH} R.~Eymard, T.~Gallou\"et, R.~Herbin, \emph{Finite Volume Methods}, Handbook of Numerical Analysis VII, 713--1020, update of 2003.
-\bibitem{BBF} D.~Boffi, F.~Brezzi, M.~Fortin, \emph{Mixed Finite Element Methods and Applications}, Springer, 2013. Chapter 2.
+\bibitem{BBF} D.~Boffi, F.~Brezzi, M.~Fortin, \emph{Mixed Finite Element Methods and Applications}, Springer, 2013.
 \bibitem{ABF} D.~N.~Arnold, D.~Boffi, R.~S.~Falk, Quadrilateral $H(\mathrm{div})$ finite elements, \emph{SIAM J. Numer. Anal.} 42 (2005), 2429--2451.
 \bibitem{Arnold} D.~N.~Arnold, \emph{Finite Element Exterior Calculus}, CBMS-NSF Regional Conference Series in Applied Mathematics 93, SIAM, 2018.
 \bibitem{Whitney} H.~Whitney, \emph{Geometric Integration Theory}, Princeton University Press, 1957.
@@ -2711,4 +2808,6 @@ Theorem 15.6.
 \bibitem{Brezzi74} F.~Brezzi, On the existence, uniqueness and approximation of saddle-point problems arising from Lagrangian multipliers, \emph{RAIRO Anal. Num\'er.} 8 (1974), no. R2, 129--151.
 \bibitem{Babuska73} I.~Babu\v{s}ka, The finite element method with Lagrangian multipliers, \emph{Numer. Math.} 20 (1973), 179--192.
 \bibitem{Fortin77} M.~Fortin, An analysis of the convergence of mixed finite element methods, \emph{RAIRO Anal. Num\'er.} 11 (1977), no. 4, 341--354.
+\bibitem{EG16} A.~Ern, J.-L.~Guermond, A converse to Fortin's lemma in Banach spaces, \emph{C. R. Math.} 354 (2016), no. 11, 1092--1095.
+\bibitem{BPV} J.~H.~Bramble, J.~E.~Pasciak, A.~T.~Vassilev, Uzawa type algorithms for nonsymmetric saddle point problems, \emph{Math. Comp.} 69 (2000), 667--689.
 \end{thebibliography}

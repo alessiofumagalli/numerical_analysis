@@ -43,9 +43,7 @@ theorem brezzi_inf_sup (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ] Q →L
       ∀ u' p', IsSaddlePoint a b f g u' p' → u' = u ∧ p' = p := by
   obtain ⟨hlift, hdual⟩ := inf_sup_solve b hβ hb
   obtain ⟨w, hw, hwn⟩ := hlift g
-  have hK : ∀ v, v ∈ b.ker ↔ ∀ q, b v q = 0 := fun v => by
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.ext_iff]
-    rfl
+  have hK : ∀ v, v ∈ b.ker ↔ ∀ q, b v q = 0 := fun _ => mem_ker_iff_forall
   have : CompleteSpace b.ker := b.isClosed_ker.completeSpace_coe
   -- the component in the kernel
   obtain ⟨u₀, hu₀a, hu₀n, hu₀u⟩ := babuska (a.bilinearComp b.ker.subtypeL b.ker.subtypeL) hα
@@ -105,9 +103,7 @@ theorem le_of_isSaddlePoint_stable (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L
     (∀ q, ‖q‖ ≤ D * ‖b.flip q‖) ∧
     (∀ v ∈ b.ker, ‖v‖ ≤ C * ‖(a v).comp b.ker.subtypeL‖) ∧
     ∀ w ∈ b.ker, (∀ v ∈ b.ker, a v w = 0) → w = 0 := by
-  have hK : ∀ v, v ∈ b.ker ↔ ∀ q, b v q = 0 := fun v => by
-    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.ext_iff]
-    rfl
+  have hK : ∀ v, v ∈ b.ker ↔ ∀ q, b v q = 0 := fun _ => mem_ker_iff_forall
   -- `(0, q)` is the solution for `f = b (·, q)`
   have hb : ∀ q, ‖q‖ ≤ D * ‖b.flip q‖ := fun q =>
     (hst (b.flip q) 0 q ⟨fun v => by simp, fun r => by simp⟩).2

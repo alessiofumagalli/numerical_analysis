@@ -5,7 +5,7 @@ Authors: Alessio Fumagalli
 -/
 module
 
-public import Mathlib
+public import NumericalAnalysis.Analysis.Inequalities
 
 /-!
 # Galerkin orthogonality and Céa's lemma
@@ -43,12 +43,8 @@ theorem cea (a : V →L[ℝ] V →L[ℝ] ℝ) (f : V →L[ℝ] ℝ)
     (Real.le_norm_self _).trans (a.le_opNorm₂ _ _)
   have hc := hcoer (u - uh)
   rw [div_mul_eq_mul_div, le_div_iff₀ hα]
-  -- divide by ‖e‖, treating e = 0 separately
-  rcases (norm_nonneg (u - uh)).eq_or_lt with h | h
-  · rw [← h, zero_mul]
-    positivity
-  · refine le_of_mul_le_mul_right ?_ h
-    nlinarith [hc, hbound, hsplit]
+  rw [mul_comm]
+  exact mul_le_of_mul_sq_le (norm_nonneg _) (by positivity) (by linarith)
 
 /-- Céa's lemma for a symmetric form: the Galerkin solution is the best approximation in energy, and
 the constant improves to `√(‖a‖ / α)`. -/

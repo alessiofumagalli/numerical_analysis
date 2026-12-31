@@ -29,12 +29,10 @@ theorem aubin_nitsche (a : V →L[ℝ] V →L[ℝ] ℝ) (j : V →L[ℝ] H) (Vh 
     (hzh : zh ∈ Vh) (hε : ‖z - zh‖ ≤ ε * ‖j (u - uh)‖) :
     ‖j (u - uh)‖ ≤ ‖a‖ * ε * ‖u - uh‖ := by
   set e := u - uh
-  rcases (norm_nonneg (j e)).eq_or_lt with h0 | h0
-  · rw [← h0]
-    positivity
-  refine le_of_mul_le_mul_right ?_ h0
-  have h1 : ‖j e‖ * ‖j e‖ = a e (z - zh) := by
-    rw [(a e).map_sub, horth zh hzh, sub_zero, hz e, real_inner_self_eq_norm_mul_norm]
+  rw [← one_mul ‖j e‖]
+  refine mul_le_of_mul_sq_le (norm_nonneg _) (by positivity) ?_
+  have h1 : 1 * ‖j e‖ ^ 2 = a e (z - zh) := by
+    rw [(a e).map_sub, horth zh hzh, sub_zero, hz e, real_inner_self_eq_norm_sq, one_mul]
   calc _ = a e (z - zh) := h1
     _ ≤ ‖a‖ * ‖e‖ * ‖z - zh‖ := (Real.le_norm_self _).trans (a.le_opNorm₂ _ _)
     _ ≤ ‖a‖ * ‖e‖ * (ε * ‖j e‖) := by gcongr
