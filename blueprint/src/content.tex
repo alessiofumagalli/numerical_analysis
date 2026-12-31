@@ -93,6 +93,8 @@ RT0 on a simplex, any $d$ & $Lh^2\sum_i\frac1{H_i}$ & Lipschitz $L$, diameter $h
 BDM1 on a simplex, any $d$ & $\frac{d^2M}2h^3\sum_i\frac1{H_i}$ & Lipschitz $M$ of the derivative \\
 RT0 on a box, each component & $Lh$ & $L$ in the maximum norm, longest side $h$ \\
 BDM1 on the unit square & $\frac32M$ & Lipschitz $M$ of the derivative, maximum norm \\
+Theta method, time truncation & $\frac L2k^2$; $\frac M{12}k^3$ if $\theta=\frac12$ & Lipschitz $L$ of $u'$, $M$ of $u''$ \\
+Heat equation, any dimension & $t_n\bigl(T+\frac1{12}\sum_iM_ih_i^2\bigr)$ & $T=\frac L2k$, or $\frac M{12}k^2$ if $\theta=\frac12$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1731,6 +1733,44 @@ The translation by $\sum_i\nu_ih_i$ is the composition of those in each directio
 \end{proof}
 \begin{remark}
 $M_i$ contains the factor $\norm{h_i}^3$. With $\norm\cdot_G$ divided by $\sqrt{\abs G}$ and $n$ of the order of $\norm{h_i}^{-1}$, the order is two.
+\end{remark}
+
+\subsection*{The heat equation in any dimension}
+\begin{lemma}[Truncation error in time]\lean{norm_sub_theta_rule_le, norm_sub_trapezoidal_rule_le}
+Let $E_\theta=u(s+k)-u(s)-k\bigl(\theta u'(s+k)+(1-\theta)u'(s)\bigr)$, in a normed space. If $u'$ is Lipschitz of constant $L$ and $0\le\theta\le1$, then $\norm{E_\theta}\le\frac L2k^2$. In a complete space, if $u''$ is Lipschitz of constant $M$, then $\norm{E_{1/2}}\le\frac M{12}k^3$.
+\end{lemma}
+\begin{proof}
+$E_\theta$ is the combination, with weights $1-\theta$ and $-\theta$, of the first order Taylor remainders at the two ends. For $\theta=\frac12$ it is the error of the trapezoidal rule for $u'$.
+\uses{norm_sub_sub_smul_deriv_le_of_mem, norm_integral_sub_trapezoid_le}
+\mathlib{intervalIntegral.integral_eq_sub_of_hasDerivAt}
+\end{proof}
+\begin{lemma}[Consistency in space]\lean{abs_gridLaplacian_sub_le}
+If $\partial_i^3u$ is Lipschitz of constant $M_i$ in the direction $i$ on the segments from $x_j$ to its neighbours, then $\abs{\Delta_hu-\Delta u}\le\frac1{12}\sum_iM_ih_i^2$ at $x_j$.
+\end{lemma}
+\begin{proof}
+Add the errors of the second differences.
+\uses{norm_second_difference_sub_le, gridLaplacian}
+\end{proof}
+\begin{theorem}[Stability in the maximum norm]\lean{abs_theta_heat_step_le}
+Let $0\le\theta\le1$ and $2k(1-\theta)\sum_ih_i^{-2}\le1$. If $w-v=k\bigl(\theta\Delta_hw+(1-\theta)\Delta_hv\bigr)+\delta$ in $\Omega$, $w=0$ outside, $\abs v\le A$ and $\abs\delta\le kD$, then $\abs w\le A+kD$.
+\end{theorem}
+\begin{proof}
+At a maximum $m$ of $w$ in $\Omega$, larger than $A+kD$, $\Delta_hw\le0$. The condition gives $v+k(1-\theta)\Delta_hv\le A$, since the coefficient of $v(m)$ is not negative and the sum of the coefficients is one. So $w(m)\le A+kD$, a contradiction. Repeat with $-w$.
+\uses{gridLaplacian}
+\mathlib{Finset.exists_max_image, Finset.sum_nonpos}
+\end{proof}
+\begin{theorem}[Convergence]\lean{abs_heat_sub_le}
+Let $\partial_tu=\Delta u+f$ at the nodes of $\Omega$ and at the times $nk$, $n\le N$, with $\partial_i^3u$ as in the lemma and $\abs{E_\theta}\le kT$ at every step. Let $U^0=u$, $U^n=u$ outside $\Omega$ and
+$U^{n+1}-U^n=k\theta(\Delta_hU^{n+1}+f^{n+1})+k(1-\theta)(\Delta_hU^n+f^n)$ in $\Omega$. Under the condition of the previous theorem,
+\[ \abs{u(\cdot,Nk)-U^N}\le Nk\Bigl(T+\frac1{12}\sum_iM_ih_i^2\Bigr). \]
+\end{theorem}
+\begin{proof}
+The error satisfies the scheme with $\abs\delta\le k\bigl(T+\frac1{12}\sum_iM_ih_i^2\bigr)$. Sum over the steps.
+\uses{abs_theta_heat_step_le, abs_gridLaplacian_sub_le, gridLaplacian}
+\end{proof}
+\begin{remark}
+By the first lemma $T=\frac L2k$ for every $\theta$ and $T=\frac M{12}k^2$ for $\theta=\frac12$. For $\theta=1$ there is no condition on $k$. For $\theta=0$ and equal steps it is $k\le h^2/(2d)$. For $\theta=\frac12$ the condition $k\sum_ih_i^{-2}\le1$ is that of the maximum norm; in the
+$L^2$ norm there is none, see the Galerkin case. The existence of $U^{n+1}$ is a hypothesis here.
 \end{remark}
 
 \section{Finite volumes}

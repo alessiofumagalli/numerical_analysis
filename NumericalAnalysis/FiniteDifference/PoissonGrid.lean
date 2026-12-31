@@ -130,6 +130,45 @@ theorem abs_le_of_abs_gridLaplacian_le {h : ι → ℝ} {i₀ : ι} (hh : 0 < h 
   · rw [hv0 j hj, abs_zero]
     positivity
 
+/-- **Consistency of the discrete Laplacian**: `u₂ i` is the second derivative of `u` in the
+direction `i`, whose derivative `u₃ i` is Lipschitz with constant `M i` in the same direction. -/
+theorem abs_gridLaplacian_sub_le {h M : ι → ℝ} (hh : ∀ i, 0 < h i) {u : (ι → ℝ) → ℝ}
+    {u₁ u₂ u₃ : ι → (ι → ℝ) → ℝ} {x : (ι → ℤ) → ι → ℝ} (hx : ∀ j i, x j i = j i * h i) {j : ι → ℤ}
+    (hu : ∀ i, ∀ t ∈ Set.Icc (-h i) (h i),
+      HasDerivAt (fun t => u (x j + Pi.single i t)) (u₁ i (x j + Pi.single i t)) t ∧
+      HasDerivAt (fun t => u₁ i (x j + Pi.single i t)) (u₂ i (x j + Pi.single i t)) t ∧
+      HasDerivAt (fun t => u₂ i (x j + Pi.single i t)) (u₃ i (x j + Pi.single i t)) t)
+    (hM : ∀ i, ∀ s ∈ Set.Icc (-h i) (h i), ∀ t ∈ Set.Icc (-h i) (h i),
+      |u₃ i (x j + Pi.single i t) - u₃ i (x j + Pi.single i s)| ≤ M i * |t - s|) :
+    |gridLaplacian h (fun j => u (x j)) j - ∑ i, u₂ i (x j)| ≤ ∑ i, M i / 12 * h i ^ 2 := by
+  have hxp : ∀ i, x (j + Pi.single i 1) = x j + Pi.single i (h i) := fun i => by
+    ext k
+    rcases eq_or_ne k i with rfl | hk
+    · simp [hx, add_mul]
+    · simp [hx, hk]
+  have hxm : ∀ i, x (j - Pi.single i 1) = x j + Pi.single i (-h i) := fun i => by
+    ext k
+    rcases eq_or_ne k i with rfl | hk
+    · simp [hx, sub_eq_add_neg, add_mul]
+    · simp [hx, hk]
+  have h2 : gridLaplacian h (fun j => u (x j)) j - ∑ i, u₂ i (x j) =
+      ∑ i, (u (x (j + Pi.single i 1)) - 2 * u (x j) + u (x (j - Pi.single i 1)) -
+        h i ^ 2 * u₂ i (x j)) / h i ^ 2 := by
+    simp only [gridLaplacian, ← sum_sub_distrib]
+    exact sum_congr rfl fun i _ => by have := (hh i).ne'; field_simp
+  rw [h2]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
+  have h5 := norm_second_difference_sub_le (x := 0) (hh i).le
+    (u := fun t => u (x j + Pi.single i t)) (u₁ := fun t => u₁ i (x j + Pi.single i t))
+    (u₂ := fun t => u₂ i (x j + Pi.single i t)) (u₃ := fun t => u₃ i (x j + Pi.single i t))
+    (fun t ht => (hu i t (by simpa using ht)).1)
+    (fun t ht => (hu i t (by simpa using ht)).2.1)
+    (fun t ht => (hu i t (by simpa using ht)).2.2)
+    (fun s hs t ht => hM i s (by simpa using hs) t (by simpa using ht))
+  simp only [zero_add, zero_sub, Pi.single_zero, add_zero, smul_eq_mul, Real.norm_eq_abs] at h5
+  rw [hxp, hxm, abs_div, abs_of_pos (pow_pos (hh i) 2), div_le_iff₀ (pow_pos (hh i) 2)]
+  exact h5.trans (le_of_eq (by ring))
+
 /-- **Convergence of centred finite differences in any dimension.** `u₂ i` is the second derivative
 of `u` in the direction `i`, whose derivative `u₃ i` is Lipschitz with constant `M i` in the same
 direction. Outside `Ω` the grid function `U` has the boundary values. -/
@@ -152,38 +191,14 @@ theorem abs_poisson_grid_sub_le {h M : ι → ℝ} {i₀ : ι} (hh : ∀ i, 0 < 
   · refine h1.trans (le_of_eq ?_)
     rw [mul_sum, mul_sum]
     exact sum_congr rfl fun i _ => by ring
-  have hxp : ∀ i, x (j + Pi.single i 1) = x j + Pi.single i (h i) := fun i => by
-    ext k
-    rcases eq_or_ne k i with rfl | hk
-    · simp [hx, add_mul]
-    · simp [hx, hk]
-  have hxm : ∀ i, x (j - Pi.single i 1) = x j + Pi.single i (-h i) := fun i => by
-    ext k
-    rcases eq_or_ne k i with rfl | hk
-    · simp [hx, sub_eq_add_neg, add_mul]
-    · simp [hx, hk]
   have h2 : gridLaplacian h (fun j => u (x j) - U j) j =
-      ∑ i, (u (x (j + Pi.single i 1)) - 2 * u (x j) + u (x (j - Pi.single i 1)) -
-        h i ^ 2 * u₂ i (x j)) / h i ^ 2 := by
+      gridLaplacian h (fun j => u (x j)) j - ∑ i, u₂ i (x j) := by
     have h3 : gridLaplacian h (fun j => u (x j) - U j) j =
         gridLaplacian h (fun j => u (x j)) j - gridLaplacian h U j := by
       simp only [gridLaplacian, ← sum_sub_distrib]
       exact sum_congr rfl fun i _ => by ring
-    have h4 : -gridLaplacian h U j = -∑ i, u₂ i (x j) := (hU j hj).trans (hf j hj).symm
-    rw [h3, neg_inj.mp h4]
-    simp only [gridLaplacian, ← sum_sub_distrib]
-    exact sum_congr rfl fun i _ => by have := (hh i).ne'; field_simp
+    rw [h3, neg_inj.mp ((hU j hj).trans (hf j hj).symm)]
   rw [h2]
-  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun i _ => ?_)
-  have h5 := norm_second_difference_sub_le (x := 0) (hh i).le
-    (u := fun t => u (x j + Pi.single i t)) (u₁ := fun t => u₁ i (x j + Pi.single i t))
-    (u₂ := fun t => u₂ i (x j + Pi.single i t)) (u₃ := fun t => u₃ i (x j + Pi.single i t))
-    (fun t ht => (hu j hj i t (by simpa using ht)).1)
-    (fun t ht => (hu j hj i t (by simpa using ht)).2.1)
-    (fun t ht => (hu j hj i t (by simpa using ht)).2.2)
-    (fun s hs t ht => hM j hj i s (by simpa using hs) t (by simpa using ht))
-  simp only [zero_add, zero_sub, Pi.single_zero, add_zero, smul_eq_mul, Real.norm_eq_abs] at h5
-  rw [hxp, hxm, abs_div, abs_of_pos (pow_pos (hh i) 2), div_le_iff₀ (pow_pos (hh i) 2)]
-  exact h5.trans (le_of_eq (by ring))
+  exact abs_gridLaplacian_sub_le hh hx (hu j hj) (hM j hj)
 
 end NumericalAnalysis

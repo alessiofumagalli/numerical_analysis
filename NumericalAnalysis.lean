@@ -13,6 +13,7 @@ public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation
 public import NumericalAnalysis.FiniteDifference.EnergyIdentity
+public import NumericalAnalysis.FiniteDifference.Heat
 public import NumericalAnalysis.FiniteDifference.LaxWendroff
 public import NumericalAnalysis.FiniteDifference.Poisson
 public import NumericalAnalysis.FiniteDifference.PoissonGrid
@@ -46,6 +47,7 @@ public import NumericalAnalysis.ODE.Heun
 public import NumericalAnalysis.ODE.OneStep
 public import NumericalAnalysis.ODE.RungeKutta
 public import NumericalAnalysis.ODE.ThetaMethod
+public import NumericalAnalysis.ODE.ThetaTruncation
 public import NumericalAnalysis.ODE.ZeroStability
 public import NumericalAnalysis.Quadrature.Gauss
 public import NumericalAnalysis.Quadrature.Interpolatory
