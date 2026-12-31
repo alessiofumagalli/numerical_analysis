@@ -1690,13 +1690,20 @@ If $v=0$ outside $\Omega$ and $\abs{\Delta_hv}\le F$ in $\Omega$, then $\abs v\l
 For $\delta>0$ the lemma applies to $\pm v-(F+\delta)\varphi$, since $\varphi\ge0$ in the closed slab. Let $\delta\to0$ and use $\varphi\le\frac{L^2}8$.
 \uses{nonpos_of_gridLaplacian_pos, gridLaplacian_slabParabola, gridLaplacian, slabParabola}
 \end{proof}
+\begin{lemma}[Consistency in space]\lean{abs_gridLaplacian_sub_le}
+If $\partial_i^3u$ is Lipschitz of constant $M_i$ in the direction $i$ on the segments from $x_j$ to its neighbours, then $\abs{\Delta_hu-\Delta u}\le\frac1{12}\sum_iM_ih_i^2$ at $x_j$.
+\end{lemma}
+\begin{proof}
+Add the errors of the second differences.
+\uses{norm_second_difference_sub_le, gridLaplacian}
+\end{proof}
 \begin{theorem}[Convergence]\lean{abs_poisson_grid_sub_le}
 Let $-\Delta u=f$ at the nodes of $\Omega$, let $\partial_i^3u$ be Lipschitz of constant $M_i$ in the direction $i$ on the segments between neighbours, and let $-\Delta_hU=f$ in $\Omega$ with $U=u$ outside.
 Then $\abs{u-U}\le\frac{L^2}{96}\sum_iM_ih_i^2$ at every node.
 \end{theorem}
 \begin{proof}
-The truncation error in the direction $i$ is at most $\frac{M_i}{12}h_i^2$; apply stability to $u-U$.
-\uses{abs_le_of_abs_gridLaplacian_le, norm_second_difference_sub_le, gridLaplacian}
+By the lemma $\abs{\Delta_h(u-U)}\le\frac1{12}\sum_iM_ih_i^2$; apply stability to $u-U$.
+\uses{abs_le_of_abs_gridLaplacian_le, abs_gridLaplacian_sub_le, gridLaplacian}
 \end{proof}
 
 \subsection*{Convergence of the Lax--Wendroff scheme}
@@ -1745,13 +1752,6 @@ $E_\theta$ is the combination, with weights $1-\theta$ and $-\theta$, of the fir
 \uses{norm_sub_sub_smul_deriv_le_of_mem, norm_integral_sub_trapezoid_le}
 \mathlib{intervalIntegral.integral_eq_sub_of_hasDerivAt}
 \end{proof}
-\begin{lemma}[Consistency in space]\lean{abs_gridLaplacian_sub_le}
-If $\partial_i^3u$ is Lipschitz of constant $M_i$ in the direction $i$ on the segments from $x_j$ to its neighbours, then $\abs{\Delta_hu-\Delta u}\le\frac1{12}\sum_iM_ih_i^2$ at $x_j$.
-\end{lemma}
-\begin{proof}
-Add the errors of the second differences.
-\uses{norm_second_difference_sub_le, gridLaplacian}
-\end{proof}
 \begin{theorem}[Stability in the maximum norm]\lean{abs_theta_heat_step_le}
 Let $0\le\theta\le1$ and $2k(1-\theta)\sum_ih_i^{-2}\le1$. If $w-v=k\bigl(\theta\Delta_hw+(1-\theta)\Delta_hv\bigr)+\delta$ in $\Omega$, $w=0$ outside, $\abs v\le A$ and $\abs\delta\le kD$, then $\abs w\le A+kD$.
 \end{theorem}
@@ -1761,7 +1761,7 @@ At a maximum $m$ of $w$ in $\Omega$, larger than $A+kD$, $\Delta_hw\le0$. The co
 \mathlib{Finset.exists_max_image, Finset.sum_nonpos}
 \end{proof}
 \begin{theorem}[Convergence]\lean{abs_heat_sub_le}
-Let $\partial_tu=\Delta u+f$ at the nodes of $\Omega$ and at the times $nk$, $n\le N$, with $\partial_i^3u$ as in the lemma and $\abs{E_\theta}\le kT$ at every step. Let $U^0=u$, $U^n=u$ outside $\Omega$ and
+Let $\partial_tu=\Delta u+f$ at the nodes of $\Omega$ and at the times $nk$, $n\le N$, with $\partial_i^3u$ Lipschitz of constant $M_i$ as for the Poisson problem and $\abs{E_\theta}\le kT$ at every step. Let $U^0=u$, $U^n=u$ outside $\Omega$ and
 $U^{n+1}-U^n=k\theta(\Delta_hU^{n+1}+f^{n+1})+k(1-\theta)(\Delta_hU^n+f^n)$ in $\Omega$. Under the condition of the previous theorem,
 \[ \abs{u(\cdot,Nk)-U^N}\le Nk\Bigl(T+\frac1{12}\sum_iM_ih_i^2\Bigr). \]
 \end{theorem}
