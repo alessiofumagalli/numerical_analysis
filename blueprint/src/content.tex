@@ -119,6 +119,9 @@ Mimetic scheme, pressure & $\frac2\beta$ times the previous one & discrete inf-s
 Discrete Poincar\'e & $c\norm{\pi}$ & Poincar\'e constant $c$, cochain projection $\pi$ \\
 Hodge Laplacian, stability & $6c^2$ & Poincar\'e constant $c\ge1$ of the two arrows \\
 Hodge Laplacian, error & $(cM)^2(21,\ 12\mu)$ & projections of norm at most $M$, $\norm{(I-\pi)q}\le\mu\norm q$ for $q$ harmonic \\
+Whitney forms, interpolation & $Lh(hD)^k$ & $D=\sum_i\norm{d\lambda_i}$, Lipschitz constant $L$ of the $k$-form \\
+Edge elements, interpolation & $Lh^2D$ (first kind), $2Lh^2D$ (second) & $D=\sum_i\norm{d\lambda_i}$, Lipschitz constant $L$ \\
+Edge elements, curl & $L'h(hD)^2$ & Lipschitz constant $L'$ of the curl \\
 \bottomrule
 \end{longtable}}}
 
@@ -2633,6 +2636,159 @@ $W_\sigma$ has this form with $\alpha=W_\sigma(0)$, because $\lambda_i-\lambda_i
 These forms are in \cite{Whitney}, before their use as finite elements; the identification of the mixed elements of lowest order with them is in \cite{Bossavit}. In \cite{Arnold} the space is $\mathcal P_1^-\Lambda^k$, defined by the last theorem, and the degrees of freedom are the same.
 \end{remark}
 
+\subsection*{Interpolation error}
+Let $h$ be the diameter of the simplex and $D=\sum_i\norm{d\lambda_i}$, where $1/\norm{d\lambda_i}$ is the height of the vertex $i$. If the simplex is regular with shape constant $\rho$, that is $\norm{d\lambda_i}\le\rho/h$, then $hD\le(d+1)\rho$.
+\begin{lemma}\lean{abs_det_le_prod_mul_prod, norm_whitneyForm_le, norm_whitneyField_le, abs_formIntegral_le, norm_simplexAverage_le}
+\begin{enumerate}
+\item If $\abs{A_{ji}}\le g_iw_j$ for $A\in\mathbb R^{k\times k}$, then $\abs{\det A}\le k!\prod_ig_i\prod_jw_j$.
+\item $\norm{W_\sigma(x)}\le(k!)^2\sum_i\abs{\lambda_{\sigma_i}(x)}\prod_{j\ne i}\norm{d\lambda_{\sigma_j}}$.
+\item The Whitney form with integrals $\abs{c_\tau}\le K$ on the faces has norm at most $k!\,K\bigl(\sum_i\abs{\lambda_i(x)}\bigr)D^k$ in $x$.
+\item If $\norm{\omega}\le C$ on the simplex, its integral on a face of dimension $k$ is at most $\frac1{k!}Ch^k$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) The determinant is a sum of $k!$ products. (2) Expand the determinant along the row of the $\lambda_{\sigma_i}(x)$. (3) The sum on the lists $\tau$ of $k+1$ vertices is a product of sums: $\sum_\tau\abs{\lambda_{\tau_i}(x)}\prod_{j\ne i}\norm{d\lambda_{\tau_j}}=\bigl(\sum_i\abs{\lambda_i(x)}\bigr)D^k$ for each of the $k+1$ values of $i$; divide by $(k+1)!$. (4) The average is at most the maximum, and the edges have length at most $h$.
+\uses{isCompact_cornerSimplex, whitneyForm, whitneyForm_apply, whitneyField, formIntegral, simplexAverage, volume_real_cornerSimplex, simplexPoint_mem}
+\mathlib{Matrix.det_apply, Matrix.det_succ_row_zero, ContinuousAlternatingMap.opNorm_le_bound, ContinuousAlternatingMap.le_opNorm, Fintype.prod_sum}
+\end{proof}
+\begin{theorem}\lean{norm_whitneyInterp_le, norm_whitneyInterp_sub_le, norm_extDeriv_whitneyInterp_sub_le}
+Let $I$ be the interpolant in $\mathcal W^k$ on a simplex $T$ of diameter $h$, in any dimension, and $x\in T$.
+\begin{enumerate}
+\item If $\norm\omega\le C$ on $T$, then $\norm{I\omega(x)}\le C(hD)^k$.
+\item If $\omega$ has Lipschitz constant $L$ on $T$, then $\norm{I\omega(x)-\omega(x)}\le Lh(hD)^k$.
+\item If $\omega$ is of class $C^1$ on $T$ and $d\omega$ has Lipschitz constant $L'$, then $\norm{dI\omega(x)-d\omega(x)}\le L'h(hD)^{k+1}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) From the lemma, as $\sum_i\lambda_i(x)=1$ and $\lambda_i(x)\ge0$. (2) $I$ is exact for the constant form $\omega(x)$: apply (1) to $\omega-\omega(x)$, with $C=Lh$. (3) $dI\omega=Id\omega$.
+\uses{norm_whitneyField_le, abs_formIntegral_le, whitneyInterp, whitneyInterp_eq_self, mem_whitneySpace_iff, extDeriv_whitneyInterp, norm_sub_le_of_mem_convexHull, simplexAverage_add, simplexAverage_const, formIntegral, whitneyField, simplexAverage}
+\mathlib{AffineBasis.convexHull_eq_nonneg_coord}
+\end{proof}
+For $k=0$ this is the estimate of the linear interpolant with the first derivatives, for $k=1$ that of the edge elements, for $k=d-1$ that of the Raviart--Thomas elements, for $k=d$ that of the constants.
+
+\section{Edge elements}\label{sec:nedelec}
+$X$ is a real normed space of finite dimension $d$, with a simplex of vertices $b_i$ and barycentric coordinates $\lambda_i$. A field is a map $E:X\to X^*$: $E(x)v$ is the component of the field along $v$. In $\mathbb R^3$, $E(x)v=\mathbf E(x)\cdot v$. The \emph{curl} is the exterior derivative, $\operatorname{curl}E(x)(u,v)=E'(x)(u)v-E'(x)(v)u$, which in $\mathbb R^3$ is $\operatorname{curl}\mathbf E\cdot(u\times v)$.
+
+\subsection*{The two spaces}
+\begin{definition}\lean{nedelec, edgeField, edgeField_apply, edgeAffine, edgeAffine_apply}
+The space of the \emph{first kind} $\mathcal N$ contains the fields $\alpha+Bx$ with $\alpha\in X^*$ and $B:X\to X^*$ linear, $(Bx)x=0$ for all $x$. The space of the \emph{second kind} contains all the affine fields. For real numbers $\tau_{ij}$ let
+\[ E_\tau(x)=\sum_{i,j}\tau_{ij}\,\lambda_i(x)\,d\lambda_j. \]
+\end{definition}
+\begin{theorem}\lean{nedelec_tangent}
+If $E\in\mathcal N$, then $E(x+tw)w=E(x)w$: the tangential component is constant on every line.
+\end{theorem}
+\begin{proof}
+$(B(x+tw))w=(Bx)w+t(Bw)w$.
+\uses{nedelec}
+\end{proof}
+\begin{theorem}\lean{mem_nedelec_iff_cross, cross_circulation}
+In $\mathbb R^3$ the space $\mathcal N$ contains exactly the fields $a+c\times x$, and $(c\times u)\cdot v-(c\times v)\cdot u=2c\cdot(u\times v)$, so the curl is $2c$.
+\end{theorem}
+\begin{proof}
+$B$ is skew-symmetric: take $c=(Be_2e_3,Be_3e_1,Be_1e_2)$ and compute the components.
+\uses{nedelec}
+\mathlib{crossProduct, dot_cross_self, LinearMap.pi_apply_eq_sum_univ}
+\end{proof}
+\begin{theorem}[Unisolvence]\lean{edgeField_vertex, eq_edgeField, existsUnique_edgeField, edgeField_mem_nedelec, eq_edgeField_of_mem_nedelec, existsUnique_nedelec}
+\begin{enumerate}
+\item Let $\tau_{ii}=0$. There is exactly one affine field with $E(b_i)(b_j-b_i)=\tau_{ij}$ for all $i,j$, and it is $E_\tau$. It has two degrees of freedom on every edge.
+\item Let $\sigma_{ji}=-\sigma_{ij}$. There is exactly one field of $\mathcal N$ with $E(b_i)(b_j-b_i)=\sigma_{ij}$ for all $i,j$, and it is $E_\sigma$. It has one degree of freedom on every edge.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+$d\lambda_l(b_j-b_i)=\delta_{lj}-\delta_{li}$ gives the values of $E_\tau$. An affine field is $\sum_i\lambda_iE(b_i)$, and $E(b_i)v=\sum_jd\lambda_j(v)\,E(b_i)(b_j-b_i)$. If $\sigma$ is skew-symmetric, the linear part of $E_\sigma$ is $B(x)v=\sum_{ij}\sigma_{ij}d\lambda_i(x)d\lambda_j(v)$, and $B(x)x=0$.
+\uses{edgeField.congr_simp, edgeField, edgeField_apply, edgeAffine_apply, edgeAffine, nedelec, edgeField_eq, edgeFieldDeriv_self, coord_linear_sub, affine_apply_eq_sum, sum_coord_linear_smul_sub}
+\mathlib{AffineBasis.coord_apply}
+\end{proof}
+\begin{theorem}[Conformity]\lean{edgeField_trace_eq}
+Let two simplices have in common the vertices $b_i$, $i\ne k$, and let $\tau_{ij}$, $\tau'_{ij}$ be equal for $i,j\ne k$. Then $E_\tau(y)v=E_{\tau'}(y)v$ for $y$ and $v$ in the hyperplane of the common face, that is $\lambda_k(y)=0$ and $d\lambda_k(v)=0$.
+\end{theorem}
+\begin{proof}
+On the hyperplane $\lambda'_i=\lambda_i$ for all $i$, because $y=\sum_{i\ne k}\lambda_i(y)b_i$. The terms with the index $k$ vanish.
+\uses{edgeField_apply, edgeField, coord_linear_sub, affine_sum_smul}
+\mathlib{AffineBasis.linear_combination_coord_eq_self, AffineBasis.sum_coord_apply_eq_one, AffineBasis.coord_apply}
+\end{proof}
+Both elements give fields with continuous tangential component on a conforming mesh.
+
+\subsection*{Curl and gradients}
+\begin{lemma}\lean{edgeFieldDeriv, edgeFieldDeriv_apply, edgeField_eq, hasFDerivAt_edgeField, edgeFieldDeriv_self, edgeFieldDeriv_sub_eq}
+$E_\tau$ is affine, with derivative $E_\tau'(u)v=\sum_{ij}\tau_{ij}d\lambda_i(u)d\lambda_j(v)$. Hence $E'_\tau(x)x=0$ if $\tau$ is skew-symmetric, and
+\[ \operatorname{curl}E_\tau(u,v)=\sum_{i,j}(\tau_{ij}-\tau_{ji})\,d\lambda_i(u)\,d\lambda_j(v). \]
+\end{lemma}
+\begin{proof}
+$\lambda_i(x)=\lambda_i(0)+d\lambda_i(x)$. Exchange the two indices in $E'_\tau(v)u$.
+\uses{edgeField, edgeField_apply}
+\end{proof}
+\begin{theorem}\lean{edgeFieldDeriv_circulation}
+On the triangle of vertices $b_i,b_j,b_k$, the value of $\operatorname{curl}E_\tau(b_j-b_i,b_k-b_i)$ is $(\tau_{ij}-\tau_{ji})+(\tau_{jk}-\tau_{kj})+(\tau_{ki}-\tau_{ik})$, twice the circulation on the boundary.
+\end{theorem}
+\begin{proof}
+Compute with $d\lambda_l(b_j-b_i)=\delta_{lj}-\delta_{li}$. The integral of the tangential component on the edge from $b_i$ to $b_j$ is $\frac12(\tau_{ij}-\tau_{ji})$, the mean of the values in the two ends.
+\uses{edgeFieldDeriv, edgeFieldDeriv_apply, coord_linear_sub}
+\mathlib{AffineBasis.coord_apply}
+\end{proof}
+\begin{theorem}\lean{edgeField_gradient}
+The gradient of the linear interpolant of $g$ is $E_\sigma$ with $\sigma_{ij}=g(b_j)-g(b_i)$.
+\end{theorem}
+\begin{proof}
+$\sum_i\lambda_i=1$ and $\sum_jd\lambda_j=0$, so $E_\sigma=\sum_jg(b_j)d\lambda_j$.
+\uses{p1Interp, edgeField, edgeField_apply, sum_coord_linear}
+\mathlib{AffineBasis.sum_coord_apply_eq_one}
+\end{proof}
+
+\subsection*{Interpolation}
+\begin{definition}\lean{edgeTrace, nedelecInterp, nedelec2Interp}
+Let $e_{ij}(t)=E(b_i+t(b_j-b_i))(b_j-b_i)$, $t\in[0,1]$, the tangential component on an edge. The interpolants are the fields $E_\tau$ with
+\[ \tau_{ij}=\int_0^1e_{ij}(t)\,dt\ \text{ (first kind)},\qquad\tau_{ij}=\int_0^1e_{ij}(t)(4-6t)\,dt\ \text{ (second kind)}. \]
+The second is the value in $b_i$ of the projection of $e_{ij}$ on the affine functions in $L^2(0,1)$.
+\end{definition}
+\begin{lemma}\lean{edge_mem, edgeTrace_symm, continuousOn_edgeTrace, integral_edgeTrace_symm, nedelecInterp_mem, nedelecInterp_eq_self, nedelec2Interp_eq_self}
+The interpolant of the first kind is in $\mathcal N$, and is exact on $\mathcal N$; that of the second kind is exact on the affine fields.
+\end{lemma}
+\begin{proof}
+$e_{ji}(t)=-e_{ij}(1-t)$, so the first degrees of freedom are skew-symmetric. On $\mathcal N$ the function $e_{ij}$ is constant. For an affine field it is affine, and equal to its projection.
+\uses{edgeField.congr_simp, edgeTrace, nedelecInterp, nedelec2Interp, nedelec, nedelec_tangent, edgeField_mem_nedelec, eq_edgeField_of_mem_nedelec, eq_edgeField, edgeDof_edgeLine, edgeLine, affine_sum_smul, edgeField, edgeDof}
+\mathlib{Convex.add_smul_sub_mem, intervalIntegral.integral_comp_sub_left}
+\end{proof}
+\begin{theorem}[Errors]\lean{norm_edgeField_le, norm_edgeField_sub_le, abs_edgeTrace_sub_le, continuousOn_of_lipschitz, norm_nedelecInterp_sub_le, norm_nedelec2Interp_sub_le}
+Let $E$ have Lipschitz constant $L$ on the simplex, of diameter $h$, and let $D=\sum_j\norm{d\lambda_j}$. In every point of the simplex the interpolation error is at most $Lh^2D$ for the first kind and $2Lh^2D$ for the second.
+\end{theorem}
+\begin{proof}
+If $\abs{\tau_{ij}}\le K$, then $\norm{E_\tau(x)}\le KD$, because the $\lambda_i(x)$ are the coefficients of a convex combination. The constant field $E(x)$ is reproduced, thus the error in $x$ is $E_\tau(x)$ with $\tau_{ij}$ the degrees of freedom of $E-E(x)$. As $\abs{e_{ij}(t)-E(x)(b_j-b_i)}\le Lh\cdot h$, these are at most $Lh^2$ for the first kind, and $2Lh^2$ for the second.
+\uses{edgeField, edgeField_apply, eq_edgeField, edgeTrace, nedelecInterp, nedelec2Interp, edge_mem, continuousOn_edgeTrace, norm_sub_le_of_mem_convexHull, abs_edgeDof_le, edgeDof_edgeLine, edgeDof, edgeDual, edgeLine, continuous_edgeDual}
+\mathlib{AffineBasis.convexHull_eq_nonneg_coord, intervalIntegral.norm_integral_le_of_norm_le_const, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}[Commuting diagram, gradient]\lean{nedelecInterp_gradient}
+If $g$ is of class $C^1$ on the simplex, the interpolant of the first kind of $g'$ is the gradient of the linear interpolant of $g$.
+\end{theorem}
+\begin{proof}
+The integral of $g'$ on the edge is $g(b_j)-g(b_i)$.
+\uses{edgeField.congr_simp, nedelecInterp, edgeField_gradient, edgeTrace, edge_mem, continuousOn_edgeTrace, p1Interp, edgeField}
+\mathlib{intervalIntegral.integral_eq_sub_of_hasDerivAt, HasFDerivAt.comp_hasDerivAt}
+\end{proof}
+\begin{theorem}\lean{whitneyInterp_ofSubsingleton, simplexAverage_segment}
+Let $E$ be continuous on the simplex. Its interpolant of the first kind is that in the Whitney forms of degree one of Section~\ref{sec:whitney}.
+\end{theorem}
+\begin{proof}
+The average on a segment is $\int_0^1f(p_0+t(p_1-p_0))\,dt$, so the integrals on the edges are the same $\sigma_{ij}$. The Whitney form of the edge from $b_i$ to $b_j$ is $\lambda_id\lambda_j-\lambda_jd\lambda_i$, and $\frac12\sum_{ij}\sigma_{ij}(\lambda_id\lambda_j-\lambda_jd\lambda_i)=E_\sigma$ by the skew symmetry.
+\uses{whitneyInterp, whitneyForm, whitneyForm_apply, nedelecInterp, edgeField_apply, edgeTrace, formIntegral, integral_edgeTrace_symm, simplexAverage, integral_cornerSimplex_succ, continuous_simplexPoint, simplexPoint_mem, volume_real_cornerSimplex, bary, cornerSimplex, simplexPoint}
+\mathlib{Matrix.det_fin_two}
+\end{proof}
+\begin{theorem}[Error of the curl]\lean{curl_nedelec2Interp, alternatizeUncurryFin_ofSubsingleton, abs_curl_nedelecInterp_sub_le}
+\begin{enumerate}
+\item The two interpolants of a continuous field have the same curl.
+\item Let $E$ be of class $C^1$ on the simplex, and let $\operatorname{curl}E$ have Lipschitz constant $L'$: $\abs{(\operatorname{curl}E(x)-\operatorname{curl}E(y))(u,v)}\le L'\norm{x-y}\norm u\norm v$. Then the error of the curl of the interpolants, in every point and on $u,v$, is at most $L'h(hD)^2\norm u\norm v$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) The curl depends only on $\tau_{ij}-\tau_{ji}$. For the second kind this is $\int_0^1e_{ij}(t)\bigl((4-6t)+(6t-2)\bigr)dt=2\int_0^1e_{ij}$, as for the first. (2) It is the estimate for the exterior derivative of the Whitney forms, with $k=1$.
+\uses{edgeFieldDeriv_sub_eq, edgeDof_add, edgeTrace_symm, integral_edgeTrace_symm, continuousOn_edgeTrace, edgeFieldDeriv, edgeTrace, edgeDof, edgeDual, norm_extDeriv_whitneyInterp_sub_le, whitneyInterp_ofSubsingleton, hasFDerivAt_edgeField, edgeField}
+\mathlib{ContinuousAlternatingMap.alternatizeUncurryFin_apply, ContinuousAlternatingMap.opNorm_le_bound, ContinuousAlternatingMap.le_opNorm, intervalIntegral.integral_comp_sub_left}
+\end{proof}
+\begin{remark}
+The elements are in \cite{Nedelec80} and \cite{Nedelec86}; those of lowest order of the first kind are the Whitney forms of degree one \cite{Whitney,Bossavit}. See also \cite[Section 2.3.2]{BBF}, \cite[Chapter 7]{Arnold}, and the pages on the N\'ed\'elec elements in \cite{DefElement}. The duality between the two kinds is the same as between RT0 and BDM1. The estimates in the maximum norm need no Sobolev spaces; the explicit constants have no second source.
+\end{remark}
+
 \section{Mixed problems}
 $V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
 $f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
@@ -3672,4 +3828,7 @@ Theorem 15.6.
 \bibitem{BLS05b} F.~Brezzi, K.~Lipnikov, V.~Simoncini, A family of mimetic finite difference methods on polygonal and polyhedral meshes, \emph{Math. Models Methods Appl. Sci.} 15 (2005), 1533--1551.
 \bibitem{AFW10} D.~N.~Arnold, R.~S.~Falk, R.~Winther, Finite element exterior calculus: from Hodge theory to numerical stability, \emph{Bull. Amer. Math. Soc.} 47 (2010), 281--354; arXiv:0906.4325.
 \bibitem{BL92} J.~Br\"uning, M.~Lesch, Hilbert complexes, \emph{J. Funct. Anal.} 108 (1992), 88--132.
+\bibitem{Nedelec80} J.-C.~N\'ed\'elec, Mixed finite elements in $\mathbb R^3$, \emph{Numer. Math.} 35 (1980), 315--341.
+\bibitem{Nedelec86} J.-C.~N\'ed\'elec, A new family of mixed finite elements in $\mathbb R^3$, \emph{Numer. Math.} 50 (1986), 57--81.
+\bibitem{DefElement} The DefElement contributors, \emph{DefElement: an encyclopedia of finite element definitions}, \texttt{https://defelement.org}.
 \end{thebibliography}

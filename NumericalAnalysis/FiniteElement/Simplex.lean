@@ -26,8 +26,12 @@ open Finset
 
 namespace NumericalAnalysis
 
-variable {X E ι : Type*} [Fintype ι] [NormedAddCommGroup X] [InnerProductSpace ℝ X]
-  [NormedAddCommGroup E] [NormedSpace ℝ E]
+variable {X E ι : Type*} [Fintype ι] [NormedAddCommGroup X] [NormedAddCommGroup E]
+  [NormedSpace ℝ E]
+
+section NormedSpace
+
+variable [NormedSpace ℝ X]
 
 /-- The affine function with the values of `g` at the vertices. -/
 noncomputable def p1Interp (b : AffineBasis ι ℝ X) (g : X → E) (x : X) : E :=
@@ -38,6 +42,10 @@ theorem p1Interp_vertex (b : AffineBasis ι ℝ X) (g : X → E) (i : ι) :
     p1Interp b g (b i) = g (b i) := by
   classical
   simp [p1Interp, b.coord_apply]
+
+end NormedSpace
+
+variable [InnerProductSpace ℝ X]
 
 variable {b : AffineBasis ι ℝ X} {g : X → E} {g' : X → X →L[ℝ] E} {M h : ℝ}
 

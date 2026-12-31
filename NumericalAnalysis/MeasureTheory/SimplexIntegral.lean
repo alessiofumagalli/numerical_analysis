@@ -276,6 +276,35 @@ theorem simplexAverage_sum {κ : Type*} (s : Finset κ) {p : Fin (n + 1) → X} 
     smul_sum]
   rfl
 
+/-- The average is at most the maximum. -/
+theorem norm_simplexAverage_le {p : Fin (n + 1) → X} {f : X → E} {C : ℝ}
+    (h : ∀ x ∈ convexHull ℝ (Set.range p), ‖f x‖ ≤ C) : ‖simplexAverage p f‖ ≤ C := by
+  have h1 := norm_setIntegral_le_of_norm_le_const (μ := volume)
+    (f := fun y => f (simplexPoint p y)) (isCompact_cornerSimplex n).measure_lt_top
+    fun y hy => h _ (simplexPoint_mem p hy)
+  rw [volume_real_cornerSimplex] at h1
+  rw [simplexAverage, norm_smul, Real.norm_of_nonneg (by positivity)]
+  calc _ ≤ (n ! : ℝ) * (C * (n ! : ℝ)⁻¹) := by gcongr
+    _ = C := by field_simp
+
+/-- The average on a segment. -/
+theorem simplexAverage_segment [CompleteSpace E] (p : Fin 2 → X) {f : X → E}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p))) :
+    simplexAverage p f = ∫ t in (0 : ℝ)..1, f (p 0 + t • (p 1 - p 0)) := by
+  have h1 : ∀ (t : ℝ) (y : Fin 0 → ℝ),
+      simplexPoint p (Fin.cons t y) = p 0 + t • (p 1 - p 0) := fun t y => by
+    have h2 : bary (Fin.cons t y : Fin 1 → ℝ) 0 = 1 - t := by simp [bary]
+    have h3 : bary (Fin.cons t y : Fin 1 → ℝ) 1 = t := rfl
+    change ∑ i : Fin 2, bary (Fin.cons t y : Fin 1 → ℝ) i • p i = _
+    rw [Fin.sum_univ_two, h2, h3]
+    module
+  have h2 := integral_cornerSimplex_succ (n := 0) (g := fun y => f (simplexPoint p y))
+    (hf.comp (continuous_simplexPoint p).continuousOn fun _ hy => simplexPoint_mem p hy)
+  refine (congrArg (fun z => (1 ! : ℝ) • z) h2).trans ?_
+  simp only [h1, univ_eq_empty, sum_empty, sub_zero]
+  rw [setIntegral_const, volume_real_cornerSimplex]
+  simp
+
 /-- The average does not depend on the order of the vertices. -/
 theorem simplexAverage_comp_perm (p : Fin (n + 1) → X) (π : Equiv.Perm (Fin (n + 1)))
     (f : X → E) : simplexAverage (p ∘ π) f = simplexAverage p f := by
