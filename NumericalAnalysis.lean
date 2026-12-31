@@ -68,3 +68,5 @@ public import NumericalAnalysis.Variational.Fortin
 public import NumericalAnalysis.Variational.HeatGalerkin
 public import NumericalAnalysis.Variational.InfSup
 public import NumericalAnalysis.Variational.LaxMilgram
+public import NumericalAnalysis.Variational.PerturbedSaddlePoint
+public import NumericalAnalysis.Variational.SaddlePoint

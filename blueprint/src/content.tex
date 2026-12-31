@@ -2570,6 +2570,113 @@ Expanding the squares, $\norm x=\norm{p+q}$, and $\norm{x_h}=\norm q$: the bound
 The estimate is in \cite{XZ}; \cite[Theorem 3.2]{Bacuta} states it for symmetric forms. The classical proof gives $1+\norm a/\beta$.
 \end{remark}
 
+\subsection*{Necessary and sufficient conditions}
+Here $V$ and $Q$ are Hilbert spaces and $\norm{a(v,\cdot)}_{K'}$ is the norm of the restriction to $K$.
+\begin{theorem}[Brezzi, inf-sup on the kernel]\lean{brezzi_inf_sup}
+Let $\alpha,\beta>0$, with $\alpha\norm v\le\norm{a(v,\cdot)}_{K'}$ for $v\in K$, $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ for $q\in Q$, and let $w\in K$, $a(\cdot,w)=0$ on $K$ imply $w=0$. Then the mixed problem has exactly one solution, with the two bounds of Brezzi's theorem.
+\end{theorem}
+\begin{proof}
+As for a coercive $a$, with Babu\v{s}ka's theorem on $K$ in place of the Lax--Milgram lemma: it gives $u_0\in K$ with $\norm{u_0}\le(\norm f+\norm a\norm w)/\alpha$. For uniqueness, if $u'$ is another solution, $u'-w\in K$ solves the problem of $u_0$.
+\uses{inf_sup_solve, babuska, norm_comp_subtypeL_le, IsSaddlePoint}
+\mathlib{ContinuousLinearMap.isClosed_ker, ContinuousLinearMap.le_opNorm, norm_sub_le, norm_add_le}
+\end{proof}
+\begin{theorem}[The conditions are necessary]\lean{le_of_isSaddlePoint_stable}
+Let $D>0$. Assume that for $g=0$ the mixed problem has a solution for every $f$, and that every such solution satisfies $\norm u\le C\norm f$, $\norm p\le D\norm f$. Then
+\[ \norm q\le D\norm{b(\cdot,q)}_{V'}\ \ (q\in Q),\qquad \norm v\le C\norm{a(v,\cdot)}_{K'}\ \ (v\in K), \]
+and $w=0$ if $w\in K$ and $a(\cdot,w)=0$ on $K$. So the inf-sup constants are at least $1/D$ and $1/C$.
+\end{theorem}
+\begin{proof}
+$(0,q)$ is the solution for $f=b(\cdot,q)$. Let $v\in K$ and let $f$ be an extension of $a(v,\cdot)|_K$ to $V$ with the same norm. As $f-a(v,\cdot)$ vanishes on $K$, it is $b(\cdot,p)$ for some $p$, by the inf-sup condition just proved; so $(v,p)$ is the solution for $f$. Finally let $(u,p)$ be the solution for $f=(w,\cdot)$, with $u\in K$: testing with $w$ gives $\norm w^2=a(u,w)+b(w,p)=0$.
+\uses{inf_sup_solve, IsSaddlePoint}
+\mathlib{exists_extension_norm_eq, inner_self_eq_zero}
+\end{proof}
+\begin{theorem}\lean{saddleMap, saddleMap_eq_iff, brezzi_iff}
+The mixed problem has exactly one solution for all $f\in V'$, $g\in Q'$ if and only if the conditions of the first theorem hold for some $\alpha,\beta>0$.
+\end{theorem}
+\begin{proof}
+If it is uniquely solvable, the operator $(u,p)\mapsto(a(u,\cdot)+b(\cdot,p),b(u,\cdot))$ is bounded and bijective between Banach spaces, so its inverse is bounded: apply the previous theorem.
+\uses{brezzi_inf_sup, le_of_isSaddlePoint_stable, saddleMap, saddleMap_eq_iff, IsSaddlePoint}
+\mathlib{ContinuousLinearEquiv.ofBijective, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{remark}
+The theory with multipliers starts with \cite{Babuska73} and \cite{Brezzi74}. The equivalence is also in \cite[Theorem 4.2.2]{BBF}.
+\end{remark}
+
+\subsection*{Lagrangian and constrained minimization}
+Let $a$ be symmetric with $a(v,v)\ge0$ on the whole $V$.
+\begin{definition}\lean{energy, lagrangian}
+$J(v)=\frac12a(v,v)-f(v)$ and $\mathcal L(v,q)=J(v)+b(v,q)-g(q)$.
+\end{definition}
+\begin{lemma}\lean{energy_add, eq_zero_of_forall_le_sq, energy_le_iff}
+$J(u+w)=J(u)+(a(u,w)-f(w))+\frac12a(w,w)$. For a subspace $S$, $J(u)\le J(u+w)$ for all $w\in S$ if and only if $a(u,w)=f(w)$ for all $w\in S$.
+\end{lemma}
+\begin{proof}
+If $tr+t^2s\ge0$ for all real $t$, then $r=0$: take $t=-r/(2(\abs s+1))$. Use it on the line $u+tw$.
+\uses{energy_add, eq_zero_of_forall_le_sq, energy}
+\end{proof}
+\begin{theorem}[Saddle points]\lean{isSaddlePoint_iff_lagrangian}
+$(u,p)$ solves the mixed problem if and only if $\mathcal L(u,q)\le\mathcal L(u,p)\le\mathcal L(v,p)$ for all $v\in V$, $q\in Q$.
+\end{theorem}
+\begin{proof}
+$\mathcal L(\cdot,p)$ is the energy with load $f-b(\cdot,p)$, up to a constant: the lemma with $S=V$ gives the first equation. $\mathcal L(u,\cdot)$ is affine, so it has a maximum only if it is constant, which is the second equation.
+\uses{energy_le_iff, eq_zero_of_forall_le_sq, lagrangian, energy, IsSaddlePoint}
+\end{proof}
+\begin{theorem}[Existence of the multiplier]\lean{exists_isSaddlePoint_iff_minimizer}
+Let $V,Q$ be Hilbert spaces and $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ with $\beta>0$. Then $u$ minimizes $J$ on $\{v:b(v,\cdot)=g\}$ if and only if there is $p$ such that $(u,p)$ solves the mixed problem.
+\end{theorem}
+\begin{proof}
+The set is $u+K$, so $u$ is a minimizer if and only if $f-a(u,\cdot)$ vanishes on $K$. By the inf-sup lemma this means that it is $b(\cdot,p)$ for some $p$.
+\uses{energy_le_iff, inf_sup_solve, energy, IsSaddlePoint}
+\end{proof}
+
+\subsection*{Perturbed problems and the penalty method}
+$c$ is a bounded bilinear form on $Q\times Q$; $a$ and $c$ are symmetric, with $a(v,v)\ge0$ on $V$ and $c(q,q)\ge0$ on $Q$. Moreover $a(v,v)\ge\alpha\norm v^2$ on $K$ and $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$, with $\alpha,\beta>0$.
+\begin{definition}\lean{IsPerturbedSaddlePoint, perturbedEnergyBound}
+$(u,p)$ solves the perturbed problem if $a(u,v)+b(v,p)=f(v)$ and $b(u,q)-c(p,q)=g(q)$ for all $v\in V$, $q\in Q$. Let
+\[ E(F,G)=\frac{2F^2}\alpha+\frac{2FG}\beta\Bigl(2+\frac{\norm a}\alpha\Bigr)+\Bigl(1+\frac{\norm a}\alpha\Bigr)^2\frac{\norm cF^2}{\beta^2}+\frac{\norm aG^2}{\beta^2}. \]
+\end{definition}
+\begin{lemma}\lean{sq_norm_apply_le}
+$\norm{a(u,\cdot)}^2\le\norm a\,a(u,u)$.
+\end{lemma}
+\begin{proof}
+The discriminant of $t\mapsto a(u+tv,u+tv)\ge0$ gives $a(u,v)^2\le a(u,u)a(v,v)$.
+\mathlib{discrim_le_zero, ContinuousLinearMap.opNorm_le_bound, ContinuousLinearMap.le_opNorm₂}
+\end{proof}
+\begin{theorem}[Stability]\lean{IsPerturbedSaddlePoint.norm_le}
+Let $E=E(\norm f,\norm g)$. A solution of the perturbed problem satisfies $a(u,u)+c(p,p)\le E$ and
+\[ \norm u\le\frac{\norm f}\alpha+\frac1\beta\Bigl(1+\frac{\norm a}\alpha\Bigr)\bigl(\norm g+\sqrt{\norm cE}\bigr),\qquad
+\norm p\le\frac{\norm f+\sqrt{\norm aE}}\beta. \]
+\end{theorem}
+\begin{proof}
+Let $s=\norm{a(u,\cdot)}$ and $t=\norm{c(p,\cdot)}$, so $s^2\le\norm aa(u,u)$ and $t^2\le\norm cc(p,p)$. From the first equation $\beta\norm p\le\norm f+s$. Let $w$ be a lifting of $g+c(p,\cdot)$, with $\norm w\le(\norm g+t)/\beta$. Then $u-w\in K$, and coercivity gives $\alpha\norm{u-w}\le\norm f+\norm a\norm w$, hence the bound of $u$ with $t$. Now $a(u,u)+c(p,p)=f(u)-g(p)$. Insert the two bounds and absorb $s$ and $t$ with Young's inequality: this is the bound with $E$, which gives $s\le\sqrt{\norm aE}$ and $t\le\sqrt{\norm cE}$.
+\uses{sq_norm_apply_le, inf_sup_solve, IsPerturbedSaddlePoint, perturbedEnergyBound}
+\mathlib{ContinuousLinearMap.le_opNorm, norm_sub_le, norm_add_le, Real.le_sqrt_of_sq_le}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\lean{perturbedEnergyBound_le, exists_isPerturbedSaddlePoint}
+The perturbed problem has exactly one solution for all $f\in V'$, $g\in Q'$.
+\end{theorem}
+\begin{proof}
+On $V\times Q$ consider the form $a(u,v)+b(v,p)+b(u,q)-c(p,q)$. Since $E(F,G)\le M^2E(1,1)$ for $F,G\le M$, stability is the inf-sup condition with the constant $1/C$, where
+\[ C=\frac1\alpha+\frac1\beta\Bigl(1+\frac{\norm a}\alpha\Bigr)\bigl(1+\sqrt{\norm cE(1,1)}\bigr)+\frac{1+\sqrt{\norm aE(1,1)}}\beta. \]
+The form is symmetric, so the same condition gives the nondegeneracy in the second variable. Apply Babu\v{s}ka's theorem.
+\uses{IsPerturbedSaddlePoint.norm_le, perturbedEnergyBound_le, babuska, IsPerturbedSaddlePoint, perturbedEnergyBound}
+\mathlib{WithLp.norm_toLp_fst, WithLp.norm_toLp_snd, ContinuousLinearMap.opNorm_le_bound, Real.sqrt_le_sqrt}
+\end{proof}
+\begin{theorem}[Penalty]\lean{norm_sub_perturbed_le}
+Let $(u,p)$ be the solution for $c=0$ and $(u_c,p_c)$ the one for $c$, with the same data. Then
+\[ \norm{u-u_c}\le\frac1\beta\Bigl(1+\frac{\norm a}\alpha\Bigr)\Bigl(1+\frac{\sqrt{\norm a\norm c}}\beta\Bigr)\norm c\norm p,\qquad
+\norm{p-p_c}\le\frac{\norm a}{\beta^2}\norm c\norm p. \]
+In particular, for $c(p,q)=\varepsilon(p,q)_Q$ the error is of order $\varepsilon$.
+\end{theorem}
+\begin{proof}
+The difference solves the perturbed problem with data $0$ and $-c(p,\cdot)$, for which $E=\norm a\norm{c(p,\cdot)}^2/\beta^2$.
+\uses{IsPerturbedSaddlePoint.norm_le, IsSaddlePoint, IsPerturbedSaddlePoint, perturbedEnergyBound}
+\mathlib{ContinuousLinearMap.le_opNorm, Real.sqrt_sq, Real.sqrt_mul}
+\end{proof}
+\begin{remark}
+Bounds with the same structure, uniform for small $c$, are in \cite[Section 4.3]{BBF}, where the constants are different. For $c=0$ the bound of $u$ above is the one of Brezzi's theorem. The bounds grow with $\norm c$.
+\end{remark}
+
 \section{An elementary inequality}
 \begin{lemma}[Young]\lean{young_eps}
 For $\varepsilon>0$, $\displaystyle ab\le\frac\varepsilon2a^2+\frac1{2\varepsilon}b^2$.
@@ -2601,4 +2708,7 @@ Theorem 15.6.
 \bibitem{Arnold} D.~N.~Arnold, \emph{Finite Element Exterior Calculus}, CBMS-NSF Regional Conference Series in Applied Mathematics 93, SIAM, 2018.
 \bibitem{Whitney} H.~Whitney, \emph{Geometric Integration Theory}, Princeton University Press, 1957.
 \bibitem{Bossavit} A.~Bossavit, Whitney forms: a class of finite elements for three-dimensional computations in electromagnetism, \emph{IEE Proc. A} 135 (1988), 493--500.
+\bibitem{Brezzi74} F.~Brezzi, On the existence, uniqueness and approximation of saddle-point problems arising from Lagrangian multipliers, \emph{RAIRO Anal. Num\'er.} 8 (1974), no. R2, 129--151.
+\bibitem{Babuska73} I.~Babu\v{s}ka, The finite element method with Lagrangian multipliers, \emph{Numer. Math.} 20 (1973), 179--192.
+\bibitem{Fortin77} M.~Fortin, An analysis of the convergence of mixed finite element methods, \emph{RAIRO Anal. Num\'er.} 11 (1977), no. 4, 341--354.
 \end{thebibliography}
