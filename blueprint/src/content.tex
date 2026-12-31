@@ -85,6 +85,7 @@ Upwind, any dimension & $n\frac M2\bigl(\sum_i\nu_i\norm{h_i}^2-\norm{\sum_i\nu_
 Discrete Poisson, any dimension & $\frac{L^2}8$ & width $L$ of a slab that contains $\Omega$ \\
 Finite differences for $-\Delta u=f$ & $\frac{L^2}{96}\sum_iM_ih_i^2$ & $M_i$ of $\partial_i^3u$ in direction $i$ \\
 Lax--Wendroff, one step & $\frac M6(\abs\nu+\abs\nu^3)$ & third derivative at most $M$, unit $h$ \\
+Monotone finite volumes, CFL & $k\sum_L\Lambda_{KL}\le m_K$ & $\Lambda_{KL}$ of the flux in the value of $K$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1725,6 +1726,73 @@ The translation by $\sum_i\nu_ih_i$ is the composition of those in each directio
 $M_i$ contains the factor $\norm{h_i}^3$. With $\norm\cdot_G$ divided by $\sqrt{\abs G}$ and $n$ of the order of $\norm{h_i}^{-1}$, the order is two.
 \end{remark}
 
+\section{Finite volumes}
+\subsection*{Conservation laws on general meshes}
+$\partial_tu+\operatorname{div}F(x,u)=0$ in any dimension, on an unstructured mesh with a finite set $V$ of cells of measure $m_K>0$ and no flux through the boundary; $k\ge0$ is the time step.
+\begin{definition}\lean{IsMonotoneFlux, fvStep}
+$g_{KL}(a,b)$ is the flux from $K$ to $L$, zero if they are not neighbours. It is a monotone flux if $g_{KL}(a,b)=-g_{LK}(b,a)$, if it is nondecreasing in $a$ and nonincreasing in $b$, if
+$\sum_Lg_{KL}(s,s)=0$ for every constant $s$, and if $g_{KL}(a',b)-g_{KL}(a,b)\le\Lambda_{KL}(a'-a)$ for $a\le a'$. One step is
+\[(Su)_K=u_K-\frac k{m_K}\sum_Lg_{KL}(u_K,u_L).\]
+\end{definition}
+\begin{theorem}\lean{isMonotoneFlux_of_flow}
+Let $v_{KL}\ge0$ be the flow rate from $K$ to $L$, with $\sum_L(v_{KL}-v_{LK})=0$. Let $f(a,b)$ be nondecreasing in $a$ and nonincreasing in $b$, with Lipschitz constants $L_1$ and $L_2$. Then
+$v_{KL}f(a,b)-v_{LK}f(b,a)$ is a monotone flux with $\Lambda_{KL}=L_1v_{KL}+L_2v_{LK}$.
+\end{theorem}
+\begin{proof}
+Direct verification.
+\uses{IsMonotoneFlux}
+\end{proof}
+\begin{theorem}[Conservation]\lean{sum_mul_fvStep}
+If $g_{KL}(a,b)=-g_{LK}(b,a)$, then $\sum_Km_K(Su)_K=\sum_Km_Ku_K$.
+\end{theorem}
+\begin{proof}
+The fluxes cancel in pairs.
+\uses{fvStep}
+\mathlib{Finset.sum_comm}
+\end{proof}
+\begin{theorem}[Monotonicity and maximum principle]\lean{IsMonotoneFlux.fvStep_const, IsMonotoneFlux.fvStep_mono, IsMonotoneFlux.fvStep_mem_Icc}
+$S$ preserves the constants. If $k\sum_L\Lambda_{KL}\le m_K$ for all $K$ (CFL condition), then $u\le v$ implies $Su\le Sv$, and $a\le u\le b$ implies $a\le Su\le b$.
+\end{theorem}
+\begin{proof}
+$g_{KL}(v_K,v_L)-g_{KL}(u_K,u_L)\le g_{KL}(v_K,u_L)-g_{KL}(u_K,u_L)\le\Lambda_{KL}(v_K-u_K)$: the coefficient of $v_K-u_K$ is at least $1-\frac k{m_K}\sum_L\Lambda_{KL}\ge0$. Then compare with constants.
+\uses{IsMonotoneFlux.fvStep_const, IsMonotoneFlux.fvStep_mono, IsMonotoneFlux, fvStep}
+\end{proof}
+\begin{theorem}[Contraction in $L^1$]\lean{IsMonotoneFlux.sum_mul_abs_fvStep_sub_le}
+Under the CFL condition $\sum_Km_K\abs{(Su)_K-(Sv)_K}\le\sum_Km_K\abs{u_K-v_K}$.
+\end{theorem}
+\begin{proof}
+By monotonicity $S(u\vee v)$ is above $Su$ and $Sv$, so $\abs{Su-Sv}\le2S(u\vee v)-Su-Sv$. Conservation turns the sum of the right-hand side into that of $2(u\vee v)-u-v=\abs{u-v}$.
+\uses{IsMonotoneFlux.fvStep_mono, sum_mul_fvStep, IsMonotoneFlux, fvStep}
+\mathlib{max_sub_min_eq_abs', max_add_min}
+\end{proof}
+\begin{theorem}[Discrete entropy inequalities]\lean{IsMonotoneFlux.abs_fvStep_sub_le}
+Under the CFL condition, for every constant $s$ and every cell $K$
+\[\abs{(Su)_K-s}\le\abs{u_K-s}-\frac k{m_K}\sum_L\bigl(g_{KL}(u_K\vee s,u_L\vee s)-g_{KL}(u_K\wedge s,u_L\wedge s)\bigr).\]
+\end{theorem}
+\begin{proof}
+The right-hand side is $S(u\vee s)_K-S(u\wedge s)_K$. By monotonicity $S(u\vee s)\ge Su\vee s$ and $S(u\wedge s)\le Su\wedge s$.
+\uses{IsMonotoneFlux.fvStep_const, IsMonotoneFlux.fvStep_mono, IsMonotoneFlux, fvStep}
+\mathlib{max_sub_min_eq_abs'}
+\end{proof}
+\begin{theorem}[Total variation on Cartesian grids]\lean{sum_abs_shift_sub_le}
+Let the cells be a finite commutative group, for instance $(\mathbb Z/N)^d$. If $S$ is a contraction in $\ell^1$ and commutes with the translation by $s$, then
+$\sum_j\abs{(Su)_{j+s}-(Su)_j}\le\sum_j\abs{u_{j+s}-u_j}$.
+\end{theorem}
+\begin{proof}
+Contraction applied to $u$ and its translate.
+\end{proof}
+\begin{theorem}[Harten]\lean{harten}
+On a periodic grid let $v_j=u_j-C_j(u_j-u_{j-s})+D_j(u_{j+s}-u_j)$, where $C_j,D_j\ge0$ may depend on $u$ and $C_{j+s}+D_j\le1$. Then $\sum_j\abs{v_{j+s}-v_j}\le\sum_j\abs{u_{j+s}-u_j}$.
+\end{theorem}
+\begin{proof}
+$v_{j+s}-v_j$ is a combination of $u_{j+s}-u_j$, $u_{j+2s}-u_{j+s}$ and $u_j-u_{j-s}$ with coefficients $1-C_{j+s}-D_j$, $D_{j+s}$ and $C_j$, all nonnegative. Sum on $j$ and translate the index.
+\mathlib{abs_add_three, Equiv.sum_comp}
+\end{proof}
+\begin{remark}
+These schemes contain those of \cite[Section 6.2]{EGH} on a finite mesh, where $f$ is monotone and the CFL condition has the sum of the two Lipschitz constants. As noted there, the variation can increase on
+general meshes: the bound above needs a Cartesian grid. Harten's criterion is \cite[Theorem 6.1]{LeV}, where the coefficient $C_{j+s}$ has the index $j$.
+\end{remark}
+
 \section{Galerkin methods}
 $V,W$ are real normed spaces, $a$ is a bounded bilinear form with norm $\norm a$.
 \begin{theorem}\lean{galerkin_orthogonality, cea}
@@ -1986,4 +2054,5 @@ Theorem 15.6.
 \bibitem{Bacuta} C.~Bacuta, \emph{A note on stability and optimal approximation estimates for symmetric saddle point systems}, arXiv:1411.0634. Theorem 3.2.
 \bibitem{CHQZ} C.~Canuto, M.~Y.~Hussaini, A.~Quarteroni, T.~A.~Zang, \emph{Spectral Methods. Fundamentals in Single Domains}, Springer, 2006. Appendix C.3.
 \bibitem{BS} S.~C.~Brenner, L.~R.~Scott, \emph{The Mathematical Theory of Finite Element Methods}, Springer. Chapter 0.
+\bibitem{EGH} R.~Eymard, T.~Gallou\"et, R.~Herbin, \emph{Finite Volume Methods}, Handbook of Numerical Analysis VII, 713--1020, update of 2003.
 \end{thebibliography}
