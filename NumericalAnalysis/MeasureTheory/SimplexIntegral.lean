@@ -423,6 +423,52 @@ theorem norm_simplexAverage_sq_le {H : Type*} [NormedAddCommGroup H] [InnerProdu
   exact simplexAverage_mono continuousOn_const ((hf.sub continuousOn_const).norm.pow 2)
     fun x _ => by positivity
 
+/-- **The Cauchy-Schwarz inequality** for the averages. -/
+theorem simplexAverage_mul_sq_le {p : Fin (n + 1) → X} {f g : X → ℝ}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p)))
+    (hg : ContinuousOn g (convexHull ℝ (Set.range p))) :
+    simplexAverage p (fun x => f x * g x) ^ 2 ≤
+      simplexAverage p (fun x => f x ^ 2) * simplexAverage p fun x => g x ^ 2 := by
+  have h1 : ∀ t : ℝ, 0 ≤ simplexAverage p (fun x => f x ^ 2) * (t * t) +
+      2 * simplexAverage p (fun x => f x * g x) * t + simplexAverage p fun x => g x ^ 2 :=
+    fun t => by
+      have h2 : ∀ x, (t * f x + g x) ^ 2 =
+          (t * t) • f x ^ 2 + (2 * t) • (f x * g x) + g x ^ 2 := fun x => by
+        simp only [smul_eq_mul]; ring
+      have h3 := (hf.fun_pow 2).fun_const_smul (t * t)
+      have h4 := (hf.fun_mul hg).fun_const_smul (2 * t)
+      have h5 : 0 ≤ simplexAverage p fun x => (t * f x + g x) ^ 2 := by
+        rw [← simplexAverage_const p (0 : ℝ)]
+        exact simplexAverage_mono continuousOn_const
+          (((continuousOn_const.fun_mul hf).fun_add hg).fun_pow 2) fun x _ => sq_nonneg _
+      simp only [h2] at h5
+      rw [simplexAverage_add (h3.fun_add h4) (hg.fun_pow 2), simplexAverage_add h3 h4,
+        simplexAverage_smul, simplexAverage_smul] at h5
+      simp only [smul_eq_mul] at h5
+      linarith
+  have h6 := discrim_le_zero h1
+  rw [discrim] at h6
+  linarith
+
+/-- The covariance of two functions. -/
+theorem simplexAverage_sub_mul_sub {p : Fin (n + 1) → X} {f g : X → ℝ}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p)))
+    (hg : ContinuousOn g (convexHull ℝ (Set.range p))) :
+    simplexAverage p (fun x => (f x - simplexAverage p f) * (g x - simplexAverage p g)) =
+      simplexAverage p (fun x => f x * g x) - simplexAverage p f * simplexAverage p g := by
+  have h1 : ∀ x, (f x - simplexAverage p f) * (g x - simplexAverage p g) =
+      f x * g x - (simplexAverage p g • f x + simplexAverage p f • g x) +
+        simplexAverage p f * simplexAverage p g := fun x => by
+    simp only [smul_eq_mul]; ring
+  have h2 := hf.fun_const_smul (simplexAverage p g)
+  have h3 := hg.fun_const_smul (simplexAverage p f)
+  simp only [h1]
+  rw [simplexAverage_add ((hf.fun_mul hg).fun_sub (h2.fun_add h3)) continuousOn_const,
+    simplexAverage_sub (hf.fun_mul hg) (h2.fun_add h3), simplexAverage_add h2 h3,
+    simplexAverage_smul, simplexAverage_smul, simplexAverage_const]
+  simp only [smul_eq_mul]
+  ring
+
 /-- The average on a segment. -/
 theorem simplexAverage_segment [CompleteSpace E] (p : Fin 2 → X) {f : X → E}
     (hf : ContinuousOn f (convexHull ℝ (Set.range p))) :

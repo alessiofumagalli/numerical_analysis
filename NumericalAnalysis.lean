@@ -26,6 +26,8 @@ public import NumericalAnalysis.FiniteElement.BernardiRaugel
 public import NumericalAnalysis.FiniteElement.BernardiRaugelStokes
 public import NumericalAnalysis.FiniteElement.Bubble
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
+public import NumericalAnalysis.FiniteElement.CrouzeixRaviartMixed
+public import NumericalAnalysis.FiniteElement.CrouzeixRaviartPoisson
 public import NumericalAnalysis.FiniteElement.Hermite
 public import NumericalAnalysis.FiniteElement.Lagrange
 public import NumericalAnalysis.FiniteElement.MeshIntegration

@@ -111,6 +111,22 @@ theorem crAffine_faceAverage (g : X →ᵃ[ℝ] E) : crAffine b (faceAverage b g
   rw [h4]
   module
 
+/-- The average on the simplex is `1 / (d + 1)` times the sum of the averages on the faces. -/
+theorem simplexAverage_crAffine (c : Fin (n + 2) → E) :
+    simplexAverage b (crAffine b c) = (1 / (n + 2 : ℝ)) • ∑ i, c i := by
+  rw [simplexAverage_affine]
+  simp only [crAffine_apply, b.coord_apply]
+  rw [sum_comm]
+  have h : ∀ i, ∑ j, (1 - (n + 1) * if i = j then 1 else 0 : ℝ) • c i = c i := fun i => by
+    rw [← sum_smul, sum_sub_distrib, ← mul_sum]
+    simp only [sum_ite_eq, mem_univ, ite_true, sum_const, card_univ, Fintype.card_fin,
+      nsmul_eq_mul]
+    push_cast
+    rw [show (n + 2 : ℝ) * 1 - (n + 1) * 1 = 1 by ring, one_smul]
+  simp only [h]
+  push_cast
+  rw [show (n + 1 + 1 : ℝ) = n + 2 by ring]
+
 /-- **Unisolvence of the Crouzeix-Raviart element**, in any dimension. -/
 theorem existsUnique_cr (b : AffineBasis (Fin (n + 2)) ℝ X) (c : Fin (n + 2) → E) :
     ∃! g : X →ᵃ[ℝ] E, ∀ i, faceAverage b g i = c i :=

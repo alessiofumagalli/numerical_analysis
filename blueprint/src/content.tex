@@ -143,6 +143,8 @@ Quasi-interpolation, stability & $\frac{4(d+1)\gamma\rho N^2}{d^2}$ & regular me
 Quasi-interpolation, error & $\gamma\bigl(2P_d+\frac{8\rho N^2}{d^2}\bigr)$ & weighted with the inverse squares of the heights \\
 Bernardi--Raugel, inf-sup & $\beta_h\ge\beta/\sqrt{C_{BR}}$ & $C_{BR}$ explicit in $d,N,\rho,\gamma$, see Section~\ref{sec:br} \\
 MINI element, inf-sup & $\beta_h\ge\beta/\sqrt{C_{M}}$ & $C_{M}$ explicit in $d,N,\rho,\gamma$, see Section~\ref{sec:br} \\
+Affine functions on a simplex & $\norm{w-\bar w}\le\frac h{2\sqrt{d+2}}\norm{\nabla w}$ & Thm.~\ref{thm:affpoincare} \\
+Crouzeix--Raviart, consistency & $\rho$ (flux), $\frac1{2\sqrt{d+2}}$ (oscillation of $f$) & Thm.~\ref{thm:crconsistency} \\
 \bottomrule
 \end{longtable}}}
 
@@ -3479,6 +3481,165 @@ Take $v=Iu$ in Theorems~\ref{thm:minidiv} and~\ref{thm:minifortin}.
 The discrete inf-sup constant is at least $\beta/\sqrt{C_{M}}$, as in \cite{ABF84}. As for the Bernardi--Raugel element, the field $u$ is given by the continuous inf-sup condition, which is a hypothesis here, and that $u$ is piecewise $C^1$ avoids Sobolev spaces.
 \end{remark}
 
+\subsection*{The Crouzeix--Raviart element for the Poisson problem}
+The mesh is conforming with boundary $\mathcal B$, $\omega_K$ is the volume of $K$ and $h_K$ bounds its edges. The space $V_h$ is the Crouzeix--Raviart one of Section~\ref{sec:cr}, with zero averages on the faces in $\mathcal B$, and $\nabla_h$ is the gradient on each simplex. For a weight $a_K\ge0$ let
+\[ \norm q_a^2=\sum_K\omega_Ka_K\,\overline{q^2}_K, \]
+that is the integral of $a\,q^2$ on the mesh.
+\begin{definition}\lean{brokenNorm, IsRT0Family}
+The norm above is \texttt{brokenNorm}. The space RT0 on the mesh is made of the fields in RT0 on each simplex with $\partial_{v_K}\lambda^K_i=\partial_{v_L}\lambda^K_i$ on the common faces $F^K_i=F^L_j$: the normal components are continuous.
+\end{definition}
+\begin{lemma}\lean{brokenNorm_sq, IsRT0Family.sub, IsCRFamily.sub, simplexAverage_crAffine}
+$\norm q_a^2$ is the sum above, the two spaces are closed under differences, and the average on $K$ of a function of the Crouzeix--Raviart element is the mean of its $d+1$ averages on the faces.
+\end{lemma}
+\begin{proof}
+The averages are linear. For the last claim, $1-d\lambda_i$ has average $1-\frac d{d+1}=\frac1{d+1}$.
+\uses{brokenNorm, IsRT0Family, IsCRFamily, simplexAverage_sub, simplexAverage_affine, crAffine_apply}
+\end{proof}
+\begin{lemma}[Averages of products]\lean{simplexAverage_mul_sq_le, simplexAverage_sub_mul_sub}
+For continuous $f,g$ on $K$, $(\overline{fg})^2\le\overline{f^2}\;\overline{g^2}$ and $\overline{(f-\bar f)(g-\bar g)}=\overline{fg}-\bar f\bar g$.
+\end{lemma}
+\begin{proof}
+The polynomial $t\mapsto\overline{(tf+g)^2}$ is nonnegative, so its discriminant is not positive. The second identity is an expansion.
+\uses{simplexAverage_add, simplexAverage_sub, simplexAverage_smul, simplexAverage_const, simplexAverage_mono}
+\mathlib{discrim_le_zero}
+\end{proof}
+\begin{theorem}[Poincar\'e's inequality for affine functions]\label{thm:affpoincare}\lean{simplexAverage_affine_sub_sq_le}
+Let $w$ be affine on a simplex of dimension $d$ with edges of length at most $h$. Then
+\[ \overline{(w-\bar w)^2}\le\frac{h^2}{4(d+2)}\abs{\nabla w}^2. \]
+\end{theorem}
+\begin{proof}
+Let $c_i=w(b_i)-\bar w$. Then $\sum_ic_i=0$, as $\bar w$ is the mean of the values at the vertices, and $w-\bar w=\sum_ic_i\lambda_i$. From $\overline{\lambda_i\lambda_j}=\frac{1+\delta_{ij}}{(d+1)(d+2)}$ the left-hand side is $\frac1{(d+1)(d+2)}\sum_ic_i^2$. The $c_i$ are in an interval of length at most $h\abs{\nabla w}$, with middle point $r$, so $\sum_ic_i^2\le\sum_i(c_i-r)^2\le(d+1)\frac{h^2\abs{\nabla w}^2}4$.
+\uses{simplexAverage_affine, affine_apply_eq_sum, coord_simplexPoint, integral_bary_mul, simplexAverage_sum_mul_sq}
+\mathlib{Finite.exists_min, Finite.exists_max, ContinuousLinearMap.le_opNorm, AffineMap.linear_apply_vsub}
+\end{proof}
+For $d=2$ the constant is $\frac h4$, to be compared with the optimal one $h/j_{1,1}\approx0.261\,h$ for all functions on a triangle \cite{CGR12}.
+\begin{lemma}[Degrees of freedom of RT0]\lean{rt0Dof_simplexMeasure, exists_rt0_normal_eq, exists_rt0_eq}
+With the uniform measures on the faces, the degrees of freedom of RT0 are $-\partial_{\bar\tau_{F_i}}\lambda_i$. A field $v=a+cx$ of RT0 has constant normal component on the hyperplanes of the faces, and $\operatorname{div}v=dc$.
+\end{lemma}
+\begin{proof}
+Averages commute with linear maps, and $\partial_v\lambda_i=\partial_a\lambda_i+c(\lambda_i(x)-\lambda_i(0))$.
+\uses{rt0Dof, integral_simplexMeasure, continuous_coord_linear, simplexAverage_clm, coord_linear_sub, finrank_eq_of_affineBasis}
+\end{proof}
+\begin{theorem}[The average of the interpolant in RT0]\label{thm:rtaverage}\lean{norm_simplexAverage_rt0Interp_sub_le}
+Let $\tau$ be of class $C^1$ on $K$, with interpolant $\Pi\tau$ in RT0. Then
+\[ \Bigl|\overline{\Pi\tau}_K-\bar\tau_K\Bigr|\le\frac{h^2}{d+1}\sum_i\abs{\nabla\lambda_i}\;\overline{\abs{\nabla\tau}}_K. \]
+\end{theorem}
+\begin{proof}
+Let $m$ be the barycentre. As $\bar\tau_K=\sum_i\partial_{\bar\tau_K}\lambda_i\,(b_i-m)$ and $\overline{\Pi\tau}_K=-\sum_i\partial_{\bar\tau_{F_i}}\lambda_i\,(m-b_i)$, the difference is $\sum_i\partial_{\bar\tau_K-\bar\tau_{F_i}}\lambda_i\,(m-b_i)$. Now $\abs{m-b_i}\le\frac d{d+1}h$, and $\abs{\bar\tau_{F_i}-\bar\tau_K}\le\frac hd\,\overline{\abs{\nabla\tau}}_K$.
+\uses{norm_simplexAverage_face_sub_le, rt0Dof_simplexMeasure, sum_coord_linear_smul_sub, simplexAverage_affine, simplexAverage_sum, simplexAverage_smul, simplexAverage_sub, simplexAverage_const, rt0Interp}
+\end{proof}
+\begin{lemma}\lean{isRT0Family_rt0Interp}
+Let the fields $\tau_K$ be continuous on $K$, with the same averages of the normal components on the common faces. Then their interpolants are in RT0 on the mesh.
+\end{lemma}
+\begin{proof}
+On $F^K_i=F^L_j$ the derivatives of $\lambda^K_i$ and $\lambda^L_j$ are proportional, and the normal component of the interpolant is the average of the one of the field.
+\uses{IsRT0Family, rt0_normal_eq, rt0Field_mem, rt0Dof_simplexMeasure, coord_eq_zero_of_mem_meshFace, coord_linear_eq_of_face_eq, coord_mul_coord_of_face_eq, simplexAverage_eq_of_range_eq, simplexAverage_clm}
+\end{proof}
+\begin{theorem}[Orthogonality with RT0]\label{thm:crrt}\lean{sum_cr_rt0}
+Let $v$ be in RT0 on the mesh and $w\in V_h$. Then
+\[ \sum_K\omega_K\Bigl(\overline{v\cdot\nabla w}_K+\overline{w\operatorname{div}v}_K\Bigr)=0. \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:meshdiv} for the fields $w_Kv_K$, which are discontinuous: the normal component of $v$ on a face is a constant, equal on the two sides, so the averages of $w_K\,\partial_{v_K}\lambda^K_i$ are this constant times those of $w_K$, which are equal on the two sides and zero in $\mathcal B$.
+\uses{sum_divergence_eq_zero, exists_rt0_normal_eq, coord_eq_zero_of_mem_meshFace, simplexAverage_eq_of_range_eq, simplexAverage_smul, simplexAverage_congr, simplexAverage_add, IsRT0Family, IsCRFamily, faceAverage}
+\mathlib{LinearMap.trace_smulRight, AffineMap.continuous_of_finiteDimensional}
+\end{proof}
+\begin{theorem}[Consistency error]\label{thm:crconsistency}\lean{cr_consistency}
+Let $\tau_K$ be fields of class $C^1$ on the simplices, with the same averages of the normal components on the common faces, let $h_K\abs{\nabla\lambda^K_i}\le\rho$ and $\kappa_K>0$. For $w\in V_h$
+\[ \Bigl|\sum_K\omega_K\Bigl(\overline{\tau\cdot\nabla w}_K+\overline{w\operatorname{div}\tau}_K\Bigr)\Bigr|\le\Bigl(\rho\,\norm{\nabla\tau}_{h^2/\kappa}+\frac1{2\sqrt{d+2}}\,\norm{\operatorname{div}\tau-\overline{\operatorname{div}\tau}}_{h^2/\kappa}\Bigr)\norm{\nabla_hw}_\kappa. \]
+\end{theorem}
+\begin{proof}
+Subtract the identity of Theorem~\ref{thm:crrt} for the interpolants $\Pi\tau_K$. Since $\nabla w$ is constant on $K$ and $\operatorname{div}\Pi\tau=\overline{\operatorname{div}\tau}$, what remains on $K$ is
+\[ (\bar\tau-\overline{\Pi\tau})\cdot\nabla w+\overline{(w-\bar w)(\operatorname{div}\tau-\overline{\operatorname{div}\tau})}. \]
+The first term is at most $\rho\,h_K(\overline{\abs{\nabla\tau}^2})^{1/2}\abs{\nabla w}$ by Theorem~\ref{thm:rtaverage}, the second one is bounded with the Cauchy--Schwarz inequality and Theorem~\ref{thm:affpoincare}. The sum on the mesh is estimated with the Cauchy--Schwarz inequality with weights $\kappa$ and $1/\kappa$.
+\uses{sum_cr_rt0, isRT0Family_rt0Interp, trace_fderiv_rt0Interp_eq_average, norm_simplexAverage_rt0Interp_sub_le, simplexAverage_affine_sub_sq_le, simplexAverage_mul_sq_le, simplexAverage_sub_mul_sub, norm_simplexAverage_sq_le, norm_simplexAverage_le_average, simplexAverage_clm, simplexAverage_smul, brokenNorm, trace_eq_sum_coord, rt0Field_mem, simplexAverage_const}
+\mathlib{Real.sum_mul_le_sqrt_mul_sqrt}
+\end{proof}
+\begin{definition}\lean{IsPoissonSolution, IsCRSolution}
+Let $\kappa_K>0$ be constant on each simplex. A function $u$ solves $-\operatorname{div}(\kappa\nabla u)=f$, with $u=0$ on $\mathcal B$, if on each simplex $\tau_K=\kappa_K\nabla u$ is of class $C^1$ with $-\operatorname{div}\tau_K=f$, and the averages of the normal components of $\tau$ on the common faces are the same. The discrete solution is $u_h\in V_h$ with
+\[ \sum_K\omega_K\kappa_K\nabla u_h\cdot\nabla w=\sum_K\omega_K\,\overline{fw}_K\qquad\text{for all }w\in V_h. \]
+\end{definition}
+\begin{theorem}[Existence and uniqueness]\label{thm:crexist}\lean{IsCRFamily.eq_zero, existsUnique_cr_poisson}
+Let every simplex be connected with a face in $\mathcal B$ through a chain of common faces. Then $w\in V_h$ and $\nabla_hw=0$ imply $w=0$, and for every $f$ continuous on the simplices the discrete problem has exactly one solution.
+\end{theorem}
+\begin{proof}
+If $\nabla_hw=0$ then $w$ is constant on each simplex, two neighbours have the same constant because they have the same average on the common face, and the constant is zero next to $\mathcal B$. So the bilinear form is positive definite on $V_h$, whose coordinates are the averages on the faces, and an injective linear map from $V_h$ to its dual is surjective.
+\uses{IsCRFamily, faceGraph, simplexAverage_const, IsCRSolution, faceAverage_crAffine, crAffine_faceAverage, crAffine_linear, crAffine_apply, simplexAverage_add, simplexAverage_smul}
+\mathlib{AffineMap.linear_eq_zero_iff_exists_const, SimpleGraph.reachable_iff_reflTransGen, LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Subspace.dual_finrank_eq}
+\end{proof}
+\begin{theorem}[Distance from the interpolant]\label{thm:crsuper}\lean{IsPoissonSolution.crInterp_linear, cr_poisson_superclose}
+Let $I_hu$ be the Crouzeix--Raviart interpolant of $u$. Then $\nabla I_hu=\kappa^{-1}\bar\tau_K$ on $K$, and
+\[ \norm{\nabla_h(I_hu-u_h)}_\kappa\le\rho\,\norm{\nabla\tau}_{h^2/\kappa}+\frac1{2\sqrt{d+2}}\,\norm{f-\bar f}_{h^2/\kappa}. \]
+\end{theorem}
+\begin{proof}
+The gradient of the interpolant is the average of the gradient, so $I_hu$ is the projection of $u$ on $V_h$ for the discrete scalar product: with $w=I_hu-u_h\in V_h$,
+\[ \norm{\nabla_hw}_\kappa^2=\sum_K\omega_K\Bigl(\overline{\tau\cdot\nabla w}_K-\overline{fw}_K\Bigr), \]
+which is the consistency error of Theorem~\ref{thm:crconsistency}, as $f=-\operatorname{div}\tau$.
+\uses{simplexAverage_const, crInterp_linear, isCRFamily_crInterp, IsCRFamily.sub, cr_consistency, brokenNorm_sq, simplexAverage_clm, simplexAverage_smul, simplexAverage_congr, IsPoissonSolution, IsCRSolution}
+\mathlib{OrthonormalBasis.sum_repr, OrthonormalBasis.norm_dual}
+\end{proof}
+\begin{theorem}[Error estimate]\label{thm:crerror}\lean{cr_poisson_pythagoras, cr_poisson_interp, cr_poisson_error}
+With $P_d$ the constant of Poincar\'e's inequality of Section~\ref{sec:quasi},
+\begin{align*}
+ \norm{\nabla u-\nabla_hu_h}_\kappa^2&=\norm{\nabla u-\nabla_hI_hu}_\kappa^2+\norm{\nabla_h(I_hu-u_h)}_\kappa^2\\
+ &\le P_d\,\norm{\nabla\tau}_{h^2/\kappa}^2+\Bigl(\rho\,\norm{\nabla\tau}_{h^2/\kappa}+\frac1{2\sqrt{d+2}}\,\norm{f-\bar f}_{h^2/\kappa}\Bigr)^2.
+\end{align*}
+\end{theorem}
+\begin{proof}
+On $K$ the gradient of $I_hu$ is the average of $\nabla u$, and $\nabla u_h$ is constant: this is Pythagoras' theorem. Then $\kappa\,\overline{\abs{\nabla u-\overline{\nabla u}}^2}=\kappa^{-1}\overline{\abs{\tau-\bar\tau}^2}\le\kappa^{-1}P_dh_K^2\,\overline{\abs{\nabla\tau}^2}$, and the second term is that of Theorem~\ref{thm:crsuper}.
+\uses{IsPoissonSolution.crInterp_linear, simplexAverage_norm_sub_sq, simplexAverage_smul, simplexAverage_const, brokenNorm_sq, poincare_simplex, cr_poisson_superclose}
+\mathlib{InnerProductSpace.toDual}
+\end{proof}
+\begin{remark}
+The method is of first order for $u\in H^2$ on each simplex. The estimate is robust: for $\tau=\kappa\nabla u$ the first norm is that of $\kappa^{1/2}h\,D^2u$, and no constant depends on the jumps of $\kappa$. The element comes from \cite{CR73}. The usual proof \cite[Section 10.3]{BS} bounds the jumps of $w$ with a trace inequality and a constant $C(\rho)$. With RT0 the constants are explicit, and $f$ enters only through its oscillation, as in \cite{CGR12} for $d=2$ and $\kappa=1$. Here $u$ is of class $C^2$ on the closed simplices, because the Sobolev spaces are not in the library.
+\end{remark}
+
+\subsection*{Marini's theorem}
+\begin{definition}\lean{affineGrad, mariniFlux, IsRT0Solution}
+Let $f$ and $\kappa$ be constant on each simplex, and $m_K$ the barycentre. The flux of $u_h\in V_h$ is
+\[ v_K(x)=\kappa_K\nabla u_h-\frac{f_K}d\,(x-m_K). \]
+The mixed method of lowest order for $v=\kappa\nabla u$, $-\operatorname{div}v=f$, looks for $v$ in RT0 on the mesh and $p$ constant on each simplex with $\operatorname{div}v=-f$ and
+\[ \sum_K\omega_K\Bigl(\kappa_K^{-1}\,\overline{v\cdot q}_K+p_K\,\overline{\operatorname{div}q}_K\Bigr)=0\qquad\text{for all }q\text{ in RT0}. \]
+\end{definition}
+\begin{lemma}\lean{inner_affineGrad, sum_linear_mul_linear, mariniFlux_mem, trace_fderiv_mariniFlux, coord_barycenter}
+The flux is in RT0 on each simplex, with divergence $-f_K$, and $\lambda_i(m_K)=\frac1{d+1}$.
+\end{lemma}
+\begin{proof}
+$v_K=a+cx$ with $c=-f_K/d$.
+\uses{affineGrad, mariniFlux, rt0, finrank_eq_of_affineBasis, simplexAverage_affine, affine_sum_smul}
+\mathlib{InnerProductSpace.toDual_symm_apply, OrthonormalBasis.sum_repr}
+\end{proof}
+\begin{theorem}[The flux is conservative]\label{thm:marinirt}\lean{isRT0Family_mariniFlux}
+Let the faces in $\mathcal B$ belong to only one simplex. If $u_h$ is the discrete solution, then the fluxes $v_K$ have the same normal components on the common faces, that is $v$ is in RT0 on the mesh.
+\end{theorem}
+\begin{proof}
+Let $F=F^K_i=F^L_j$ be a common face, not in $\mathcal B$. The function $w$ with average $1$ on $F$ and $0$ on the other faces is in $V_h$: it is $1-d\lambda_i$ on $K$, with gradient $-d\nabla\lambda_i$ and average $\frac1{d+1}$, and similarly on $L$. The discrete equation is
+\[ -d\Bigl(\omega_K\Bigl(\partial_{\kappa\nabla u_h}\lambda^K_i+\tfrac{f_K}{d(d+1)}\Bigr)+\omega_L\Bigl(\partial_{\kappa\nabla u_h}\lambda^L_j+\tfrac{f_L}{d(d+1)}\Bigr)\Bigr)=0, \]
+and the brackets are $\partial_{v_K}\lambda^K_i$ and $\partial_{v_L}\lambda^L_j$ on $F$, where the coordinates are zero. As $\omega_L\nabla\lambda^L_j=-\omega_K\nabla\lambda^K_i$, the normal components are equal.
+\uses{mariniFlux_mem, IsCRSolution, IsCRFamily, faceAverage_crAffine, crAffine_linear, simplexAverage_crAffine, simplexAverage_smul, sum_linear_mul_linear, coord_linear_sub, coord_barycenter, coord_eq_zero_of_mem_meshFace, IsConformingMesh.volume_mul_coord, IsRT0Family}
+\end{proof}
+\begin{theorem}[Marini]\label{thm:marini}\lean{IsCRSolution.isRT0Solution}
+Under the same assumptions the solution of the mixed method is $v$ with
+\[ p_K=\overline{u_h}_K+\frac{f_K}{\kappa_Kd^2}\,\overline{\abs{x-m_K}^2}_K. \]
+\end{theorem}
+\begin{proof}
+Let $q=a+cx$ on $K$. As $x-m_K$ has zero average, $\overline{(x-m_K)\cdot q}=c\,\overline{\abs{x-m_K}^2}$, with $\operatorname{div}q=dc$. So
+\[ \kappa_K^{-1}\,\overline{v\cdot q}+p_K\operatorname{div}q=\overline{\nabla u_h\cdot q}+\overline{u_h\operatorname{div}q}, \]
+and the sum on the mesh is zero by Theorem~\ref{thm:crrt}.
+\uses{isRT0Family_mariniFlux, trace_fderiv_mariniFlux, sum_cr_rt0, exists_rt0_eq, inner_affineGrad, simplexAverage_add, simplexAverage_sub, simplexAverage_smul, simplexAverage_clm, simplexAverage_const, IsRT0Solution}
+\end{proof}
+\begin{theorem}[Well-posedness of the mixed method]\label{thm:rtmixed}\lean{existsUnique_rt0_mixed}
+If moreover every simplex is connected with $\mathcal B$ through the faces, the mixed problem has exactly one solution for every $f$ constant on the simplices.
+\end{theorem}
+\begin{proof}
+Existence is Theorem~\ref{thm:marini} with Theorem~\ref{thm:crexist}. The difference $z$ of two fluxes has zero divergence, so it is constant on each simplex, and taking $q=z$ gives $\sum_K\omega_K\kappa_K^{-1}\abs{z_K}^2=0$. Then the difference $r$ of the pressures satisfies $\sum_K\omega_Kr_K\operatorname{div}q=0$ for all $q$: the flux of the Crouzeix--Raviart solution with $\kappa=1$ and source $-r$ has divergence $r$, hence $r=0$.
+\uses{IsCRSolution.isRT0Solution, existsUnique_cr_poisson, IsRT0Family.sub, exists_rt0_eq, simplexAverage_sub, simplexAverage_const}
+\mathlib{Finset.sum_eq_zero_iff_of_nonneg, stdOrthonormalBasis}
+\end{proof}
+\begin{remark}
+The result is in \cite{Marini85} for $d=2$. The formula for $p$ agrees with \cite[Theorem 6.1]{CGR12}, where $d=2$ and $\kappa=1$; in \cite[Remark 7.4.2]{BBF} the last term is written as $O(h^2)$. The mixed method can thus be solved as a symmetric positive definite problem, with one unknown for each face. The proof of the last theorem also shows that the divergence of RT0 on the mesh is onto the piecewise constant functions.
+\end{remark}
+
 \section{Mixed problems}
 $V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
 $f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
@@ -4672,4 +4833,6 @@ Theorem 15.6.
 \bibitem{Bebendorf03} M.~Bebendorf, A note on the Poincar\'e inequality for convex domains, \emph{Z. Anal. Anwend.} 22 (2003), 751--756.
 \bibitem{Clement75} P.~Cl\'ement, Approximation by finite element functions using local regularization, \emph{RAIRO Anal. Num\'er.} 9 (1975), no. R2, 77--84, doi:10.1051/m2an/197509R200771.
 \bibitem{SZ90} L.~R.~Scott, S.~Zhang, Finite element interpolation of nonsmooth functions satisfying boundary conditions, \emph{Math. Comp.} 54 (1990), 483--493.
+\bibitem{Marini85} L.~D.~Marini, An inexpensive method for the evaluation of the solution of the lowest order Raviart--Thomas mixed method, \emph{SIAM J. Numer. Anal.} 22 (1985), no. 3, 493--496, doi:10.1137/0722029.
+\bibitem{CGR12} C.~Carstensen, J.~Gedicke, D.~Rim, Explicit error estimates for Courant, Crouzeix--Raviart and Raviart--Thomas finite element methods, \emph{J. Comput. Math.} 30 (2012), no. 4, 337--353, doi:10.4208/jcm.1108-m3677.
 \end{thebibliography}
