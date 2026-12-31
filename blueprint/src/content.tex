@@ -113,6 +113,9 @@ L-scheme, per step & $\sqrt{L/(L+(2-\varepsilon)\alpha/C^2)}$ & $\frac1L+\theta\
 L-scheme, mixed form & $\sqrt{L/(L+2\tau\beta^2/\norm a)}$ & $L\ge L_b/2$; inf-sup constant $\beta$ \\
 Modified L-scheme & $\sqrt{m/(m+2\alpha/C^2)}$ & $0\le W-B\le m\le W$ \\
 Fixed-stress splitting & $\sqrt{L/(L+2c+2\kappa/C^2+(2-\delta)\gamma^2/\beta)}$ & $L\ge\gamma^2/(\delta K)$, $0<\delta\le2$ \\
+Mimetic product, cell & $\sigma_*=\min(\frac g{mk^*(2\rho^2m/k_*+g)},\frac g2)$, $\frac{\rho^2m}{k_*}+g$ & $m$ faces, shape $\rho$, tensor in $[k_*,k^*]$, stabilization $g$ \\
+Mimetic scheme, flux & $\sqrt{m\omega}(\sqrt{s'}M+\rho L/\sqrt s)h$ & stability $s,s'$; Lipschitz constants of $\nabla p$, $K\nabla p$ \\
+Mimetic scheme, pressure & $\frac2\beta$ times the previous one & discrete inf-sup constant $\beta$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -3020,6 +3023,192 @@ Here $V_h$ is the discrete kernel, and $r(v)=-b(v,p)=-b(v,p-q_h)$ for $q_h\in Q_
 The condition $\kappa<1$ and the convergence of the Picard iteration from any initial field are recalled in \cite{PRX}. The condition is sufficient, not necessary, for uniqueness.
 \end{remark}
 
+\section{Mimetic finite differences}\label{sec:mimetic}
+The diffusion problem $F=-K\nabla p$, $\operatorname{div}F=b$ on a mesh of polyhedra, in any dimension. The unknowns are the mean normal flux on every face and the mean pressure in every cell; there are no basis functions, and only an inner product of the unknowns of each cell is chosen.
+
+\subsection*{The local inner product}
+$X$ and $\mathcal F$ are real inner product spaces: $X$ contains the gradients, $\mathcal F$ the unknowns of a cell. $N:X\to\mathcal F$ and $T:\mathcal F\to X$ are linear and $S=TN$ is invertible. A form $B$ on $\mathcal F$ is \emph{consistent} if
+\begin{equation}\label{eq:mimcons}B(Ny,x)=(y,Tx)\qquad\text{for all }y\in X,\ x\in\mathcal F.\end{equation}
+\begin{definition}\lean{mimeticForm, mimeticForm_apply}
+For a bilinear form $s$ on $\mathcal F$, the \emph{mimetic form} is $B(x,x')=(S\inv Tx,Tx')+s(x,x')$.
+\end{definition}
+\begin{theorem}\lean{mimeticForm_consistent, exists_eq_mimeticForm}
+If $s(Ny,x)=0$ for all $y$ and $x$, the mimetic form is consistent. Conversely, let $B$ be symmetric, positive semidefinite and consistent. Then $B$ is the mimetic form of an $s$ that is symmetric, positive semidefinite, with $s(Ny,x)=0$.
+\end{theorem}
+\begin{proof}
+$(S\inv TNy,Tx)=(y,Tx)$. For the converse let $s=B-(S\inv T\cdot,T\cdot)$. The symmetry of $B$ and \eqref{eq:mimcons} make $S$ symmetric, and $s(x,x)=B(x-z,x-z)$ with $z=NS\inv Tx$.
+\uses{mimeticForm, mimeticForm_apply}
+\end{proof}
+\begin{theorem}[Stability]\lean{le_mimeticForm, mimeticForm_le}
+Let $X$ have finite dimension, let $S$ and $s$ be symmetric, $(Sy,y)\ge0$, $s(Ny,x)=0$, $b,c>0$ and
+\[ (Sy,y)\ge a\norm{Ny}^2,\qquad (S\inv Tx,Tx)\le b\norm x^2,\qquad s(z,z)\ge c\norm z^2\ \text{ if $z$ is orthogonal to the range of $N$.} \]
+Then $B(x,x)\ge\min\bigl(\frac{ac}{2b+c},\frac c2\bigr)\norm x^2$. If $s(x,x)\le c'\norm x^2$, then $B(x,x)\le(b+c')\norm x^2$.
+\end{theorem}
+\begin{proof}
+Write $x=Ny+z$ with $z$ orthogonal to the range. Then
+$B(x,x)=(Sy,y)+2(y,Tz)+(S\inv Tz,Tz)+s(z,z)$, and $2(y,Tz)\ge-\varepsilon(Sy,y)-\frac1\varepsilon(S\inv Tz,Tz)$ from $(S w,w)\ge0$ for $w=\varepsilon y+S\inv Tz$. Take $\varepsilon=\frac{2b}{2b+c}$, so that $\frac1\varepsilon-1=\frac c{2b}$.
+\uses{mimeticForm, mimeticForm_apply}
+\mathlib{Submodule.exists_add_mem_mem_orthogonal}
+\end{proof}
+\begin{lemma}\lean{projStabilization, projStabilization_spec}
+Let $\Pi$ be the orthogonal projector on the range of $N$ and $\gamma\ge0$. The form $s(x,x')=\gamma(x,x'-\Pi x')$ is symmetric, $s(Ny,x)=0$, $s(x,x)\le\gamma\norm x^2$, and $s(z,z)=\gamma\norm z^2$ for $z$ orthogonal to the range.
+\end{lemma}
+\begin{proof}
+The projector is symmetric, positive, and it is the identity on the range.
+\mathlib{Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff, Submodule.starProjection_apply_eq_zero_iff}
+\end{proof}
+
+\subsection*{The diffusion problem on a cell}
+The cell $P$ has volume $v$ and $m$ faces. The face $f$ has area $A_f\ge0$, outward unit normal $n_f$, and its centroid is at $r_f$ from that of $P$. The tensor $K$ is constant, symmetric and positive definite on $P$.
+\begin{definition}\lean{cellNormal, cellNormal_apply, cellMoment, cellMoment_apply, cellStab}
+$(Ny)_f=n_f\cdot Ky$, the unknowns of the constant field $Ky$, and $Tx=\sum_fx_fA_fr_f$, the integral on $P$ of a field with constant divergence and normal components $x_f$ (integrate by parts with the functions $x\mapsto(x-x_P)_i$). For positive $k_*,k^*,\rho,g$ let
+\[ \sigma_*=\min\Bigl(\frac g{mk^*(2\rho^2m/k_*+g)},\ \frac g2\Bigr). \]
+\end{definition}
+\begin{lemma}\lean{cellMoment_cellNormal, cellStab_pos}
+If $\sum_fA_f(n_f\cdot y)\,r_f=v\,y$ for all $y$, then $TNy=vKy$. The constant $\sigma_*$ is positive.
+\end{lemma}
+\begin{proof}
+Apply the identity to $Ky$.
+\uses{cellNormal, cellMoment, cellMoment_apply, cellNormal_apply, cellStab}
+\end{proof}
+The assumption is the divergence theorem for the fields $x\mapsto(x-x_P)_iy$, that holds on every polyhedron with planar faces. It is proved here for simplices.
+\begin{theorem}\lean{mimeticCell_stable}
+Let the identity of the lemma hold, $v>0$, $k_*\abs y^2\le(Ky,y)$, $\abs{Ky}^2\le k^*(Ky,y)$ with $k_*,k^*>0$, and $A_f\abs{r_f}\le\rho v$ for all faces. The mimetic form with $s=gv(I-\Pi)$, $g>0$, satisfies
+\[ \sigma_*v\norm x^2\le B(x,x)\le\Bigl(\frac{\rho^2m}{k_*}+g\Bigr)v\norm x^2. \]
+\end{theorem}
+\begin{proof}
+The stability theorem applies with $a=\frac v{mk^*}$, as $\norm{Ny}^2\le m\abs{Ky}^2$; with $b=\frac{\rho^2mv}{k_*}$, as $\abs{Tx}\le\rho v\sum_f\abs{x_f}\le\rho v\sqrt m\norm x$ and $(S\inv Tx,Tx)\le\abs{Tx}^2/(vk_*)$; and with $c=c'=gv$.
+\uses{cellNormal_apply, cellMoment_apply, le_mimeticForm, mimeticForm_le, projStabilization_spec, cellMoment_cellNormal, mul_le_of_mul_sq_le, cellStab, mimeticForm, cellMoment, cellNormal, projStabilization}
+\mathlib{sq_sum_le_card_mul_sum_sq, real_inner_le_norm}
+\end{proof}
+\begin{remark}
+In coordinates $B$ is the matrix $\frac1vRK\inv R^T+M_1$ with $R$ of rows $A_fr_f^T$, where $M_1$ is positive semidefinite with kernel the range of $N$. The family is in \cite{BLS05b}; \cite[Theorems 4.2, 5.1]{BLM} give the stability with constants that depend on the same quantities, without explicit values. The explicit constants have no second source.
+\end{remark}
+\begin{theorem}[Diagonal products]\lean{diagonal_consistent_iff}
+The form $\sum_fw_fx_fx'_f$ is consistent if and only if $w_fKn_f=A_fr_f$ for every face.
+\end{theorem}
+\begin{proof}
+The difference of the two sides of \eqref{eq:mimcons} is $\sum_fx_f\,(y,w_fKn_f-A_fr_f)$.
+\uses{cellNormal, cellMoment, cellNormal_apply, cellMoment_apply}
+\end{proof}
+For $K=kI$ and $r_f=d_fn_f$ the weight is $w_f=A_fd_f/k$. The condition is the orthogonality of the mesh with respect to $K$, that the two-point flux approximation needs.
+\begin{theorem}[Mass matrices]\lean{lifting_consistent}
+Let $\ell x$ be integrable fields that depend on $x\in\mathcal F$, with $\ell(Ny)=Ky$ almost everywhere and $\int\ell x=Tx$. Then $\int K\inv\ell(Ny)\cdot\ell x=(y,Tx)$.
+\end{theorem}
+\begin{proof}
+$K\inv\ell(Ny)=y$ is constant.
+\mathlib{integral_inner, MeasureTheory.integral_congr_ae}
+\end{proof}
+
+\subsection*{Simplices and the element RT0}
+$s$ is a simplex of dimension $d=n+1$ with vertices $a_i$, heights $H_i$, centroid $x_s$; the face $i$ is opposite to $a_i$, and $r_i=x_i-x_s$ with $x_i$ its centroid.
+\begin{lemma}\lean{simplexAverage_rt0Field, volume_faceOpposite_mul_inner}
+The mean on $s$ of $\sum_i\tau_i(x-a_i)$ is $\sum_i\tau_i(x_s-a_i)$. If $\lambda_i$ are the barycentric coordinates, $\abs{f_i}\,n_i\cdot y=-d\abs s\,\nabla\lambda_i\cdot y$.
+\end{lemma}
+\begin{proof}
+The mean of every barycentric coordinate is $\frac1{d+1}$. For the second part $\abs s=\frac1dH_i\abs{f_i}$ and $\nabla\lambda_i=-n_i/H_i$.
+\uses{isCompact_cornerSimplex, continuous_bary, integral_bary, simplexAverage_add, simplexAverage_smul, simplexAverage_sum, simplexAverage_const, coord_linear_eq_inner_outwardNormal, rt0Field, simplexAverage}
+\mathlib{Affine.Simplex.volume_eq}
+\end{proof}
+\begin{theorem}\lean{simplex_geometry}
+$\sum_i\abs{f_i}(n_i\cdot y)\,r_i=\abs s\,y$ for all $y$.
+\end{theorem}
+\begin{proof}
+$r_i=\frac1d(x_s-a_i)$, so the sum is $\abs s\sum_i(\nabla\lambda_i\cdot y)(a_i-x_s)=\abs s\,y$.
+\uses{volume_faceOpposite_mul_inner, sum_coord_linear_smul_sub}
+\mathlib{Affine.Simplex.faceOppositeCentroid_vsub_centroid_eq_smul_vsub}
+\end{proof}
+\begin{theorem}[RT0 is mimetic]\lean{rt0Lift, inner_rt0Lift, rt0Lift_consistent}
+The field $\ell x=\sum_i\frac{x_i}{H_i}(\cdot-a_i)$ has normal component $x_i$ on the face $i$, and $\int_sK\inv\ell(Ny)\cdot\ell x=(y,Tx)$: the mass matrix of RT0 is consistent.
+\end{theorem}
+\begin{proof}
+The normal components are those of the field of RT0. The previous theorem on mass matrices applies: $\sum_i\frac{n_i\cdot Ky}{H_i}(\cdot-a_i)=-\sum_i(\nabla\lambda_i\cdot Ky)(\cdot-a_i)=Ky$, and $\int_s\ell x=\abs s\sum_i\frac{x_i}{H_i}(x_s-a_i)=\sum_ix_i\abs{f_i}r_i$.
+\uses{convexHull_range_comp_succAbove, lifting_consistent, simplexAverage_rt0Field, setIntegral_convexHull_eq, sum_coord_linear_smul_sub, coord_linear_eq_inner_outwardNormal, rt0_normal_eq, cellNormal_apply, cellMoment_apply}
+\mathlib{Affine.Simplex.centroid_vsub_eq, Affine.Simplex.volume_eq}
+\end{proof}
+
+\subsection*{The scheme}
+The mesh has a finite set $C$ of cells and a finite set $\Phi$ of faces with a fixed normal. The cell $P$ has faces $\phi_P$, and $\sigma_{Pf}=\pm1$ tells if the normal of $f\in\phi_P$ points out of $P$. $B_P$ is an inner product of the unknowns of $P$ and $v_P$ its volume.
+\begin{definition}\lean{localFlux, localFlux_apply, cellFlux, cellFlux_apply, brokenForm, brokenForm_apply, IsMimeticSolution, fluxNorm}
+For $G\in\mathbb R^\Phi$ let $G_{Pf}=\sigma_{Pf}G_f$ and $(\mathcal DG)_P=\sum_{f\in\phi_P}A_fG_{Pf}$, the total flux out of $P$. Let $[F,G]=\sum_PB_P(F_P,G_P)$, also for discontinuous fluxes, and $\norm G_B=[G,G]^{1/2}$. The scheme with boundary values $g$ and source $b$ is: find $F\in\mathbb R^\Phi$ and $p\in\mathbb R^C$ with
+\[ [F,G]-\sum_P(\mathcal DG)_Pp_P=-\sum_P(\mathcal D(gG))_P\quad\text{for all }G,\qquad\mathcal DF=b. \]
+\end{definition}
+\begin{lemma}\lean{sum_cellFlux_mul_eq}
+If $g_e=l_e$ for every face $e$ with $\sum_P\sigma_{Pe}\ne0$, then $\sum_P(\mathcal D(gG))_P=\sum_P(\mathcal D(lG))_P$ for all $G$.
+\end{lemma}
+\begin{proof}
+Exchange the sums: the coefficient of $A_eg_eG_e$ is $\sum_P\sigma_{Pe}$.
+\uses{cellFlux, cellFlux_apply}
+\mathlib{Finset.sum_fiberwise, Finset.sum_comm}
+\end{proof}
+On an interior face the two signs cancel, so only the values of $g$ on the boundary enter, and in the analysis $g$ can be replaced with the mean values of the exact pressure on all faces.
+\begin{theorem}[Well-posedness]\lean{existsUnique_mimetic}
+If every $B_P$ is positive definite, every face belongs to a cell and $\mathcal D$ is surjective, the scheme has exactly one solution for all $g$ and $b$.
+\end{theorem}
+\begin{proof}
+The linear system is square. For zero data $G=F$ gives $[F,F]=0$, so $F=0$, and $G$ with $\mathcal DG=p$ gives $p=0$.
+\uses{IsMimeticSolution, brokenForm_apply, localFlux_apply}
+\mathlib{LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Subspace.dual_finrank_eq}
+\end{proof}
+\begin{theorem}[Two-point fluxes]\lean{diagonal_flux_eq}
+If $B_P(x,x')=\sum_fw_{Pf}x_fx'_f$, every solution satisfies, on each face $e$,
+\[ \Bigl(\sum_Pw_{Pe}\sigma_{Pe}^2\Bigr)F_e=A_e\sum_P\sigma_{Pe}(p_P-g_e). \]
+\end{theorem}
+\begin{proof}
+Take $G$ equal to one on $e$ and to zero on the other faces.
+\uses{IsMimeticSolution, brokenForm_apply, cellFlux_apply, localFlux_apply}
+\end{proof}
+On an interior face between $P$ and $Q$, with the weights $A_ed/k$ found above, $F_e=\bigl(\frac{d_P}{k_P}+\frac{d_Q}{k_Q}\bigr)\inv(p_P-p_Q)$: the two-point flux with the harmonic mean of the transmissibilities.
+
+\subsection*{Error estimates}
+$F^I$ and $l$ are the mean values on the faces of the exact normal flux and pressure, $p^I$ the mean values of the pressure in the cells, and $y_P$ a gradient for every cell. The cell $P$ has $N_P$ and $T_P$ as above.
+\begin{definition}\lean{fluxDefect, traceDefect}
+The defects are $\delta_P=F^I_P+N_Py_P$ and $\eta_{Pf}=l_f-p^I_P-y_P\cdot r_{Pf}$. They vanish if $K$ is constant and $p$ is affine on $P$ with gradient $y_P$.
+\end{definition}
+\begin{lemma}[Consistency error]\lean{abs_mimetic_residual_le}
+Let every $B_P$ be symmetric, consistent, and $B_P(x,x)\ge s\,v_P\norm x^2$ with $s>0$. If $[\delta,\delta]^{1/2}\le d$ and $\sum_P\sum_f\frac{(A_f\eta_{Pf})^2}{s\,v_P}\le e^2$, $e\ge0$, then for all $G\in\mathbb R^\Phi$
+\[ \Bigl|[F^I,G]-\sum_P(\mathcal DG)_Pp^I_P+\sum_P(\mathcal D(lG))_P\Bigr|\le(d+e)\norm G_B. \]
+\end{lemma}
+\begin{proof}
+By consistency $B_P(N_Py_P,G_P)=\sum_fA_f(y_P\cdot r_{Pf})G_{Pf}$, so the quantity is $[\delta,G]+\sum_P\sum_fA_f\eta_{Pf}G_{Pf}$. Use the Cauchy--Schwarz inequality for the form and for the sum with weights $s\,v_P$.
+\uses{brokenForm_apply, cellFlux_apply, localFlux_apply, cellMoment_apply, abs_le_formNorm_mul, formNorm_sq, formNorm_nonneg, fluxDefect, traceDefect, fluxNorm}
+\mathlib{Finset.sum_mul_sq_le_sq_mul_sq}
+\end{proof}
+\begin{theorem}[Errors]\lean{mimetic_flux_error, mimetic_pressure_error}
+Let $(F,p)$ solve the scheme with data $l$ and $b$, $\mathcal DF^I=b$, and let the quantity of the lemma be at most $R\norm G_B$, $R\ge0$, for all $G$. If every $B_P$ is positive semidefinite,
+\[ \norm{F-F^I}_B\le R. \]
+Let also every $B_P$ be symmetric, $v_P>0$, $\beta\ge0$, and let for every $q\in\mathbb R^C$ exist $G$ with $(\mathcal DG)_P=v_Pq_P$ and $\beta\norm G_B\le\bigl(\sum_Pv_Pq_P^2\bigr)^{1/2}$. Then
+\[ \beta\Bigl(\sum_Pv_P(p_P-p^I_P)^2\Bigr)^{1/2}\le2R. \]
+\end{theorem}
+\begin{proof}
+Call $\mathcal R(G)$ the quantity of the lemma. The scheme gives $[F-F^I,G]=\sum_P(\mathcal DG)_P(p_P-p^I_P)-\mathcal R(G)$. For $G=F-F^I$ the sum vanishes. For the $G$ that corresponds to $q=p-p^I$ the sum is $\sum_Pv_Pq_P^2$, and the other two terms are at most $R\norm G_B$.
+\uses{IsMimeticSolution, fluxNorm, formNorm_sq, formNorm_nonneg, brokenForm_apply, abs_le_formNorm_mul, mimetic_flux_error, mul_le_of_mul_sq_le}
+\end{proof}
+The assumption on $\mathcal D$ is the discrete inf-sup condition; \cite{BLS05} and \cite[Lemma 5.7]{BLM} prove it on shape regular meshes from the regularity of the Laplace problem.
+\begin{theorem}[First order convergence]\lean{mimetic_rate}
+Let the assumptions of the lemma hold, $B_P(x,x)\le s'v_P\norm x^2$, let every cell have at most $m$ faces, $\sum_Pv_P=\omega$, $A_fh\le\rho v_P$ for the faces of $P$, $A_f\ge0$, and
+\[ \abs{\delta_{Pf}}\le dh,\qquad\abs{\eta_{Pf}}\le eh^2. \]
+Then the consistency error is at most $R\norm G_B$ with $R=\sqrt{m\omega}\,\Bigl(\sqrt{s'}\,d+\dfrac{\rho\,e}{\sqrt s}\Bigr)h$.
+\end{theorem}
+\begin{proof}
+$[\delta,\delta]\le\sum_Ps'v_Pm(dh)^2$, and $A_f\abs{\eta_{Pf}}\le\rho v_Peh$ gives $\sum_P\sum_f\frac{(A_f\eta_{Pf})^2}{sv_P}\le\frac{m\omega(\rho eh)^2}s$.
+\uses{abs_mimetic_residual_le, brokenForm_apply, formNorm_nonneg}
+\end{proof}
+\begin{lemma}[Smooth solutions]\lean{abs_sub_sub_inner_le, abs_trace_consistency_le, abs_flux_consistency_le}
+Let the cell $T$ be star-shaped with respect to $x_0$, $\abs{x-x_0}\le h$ on $T$, and let $p$ be differentiable with $\abs{\nabla p(x)-\nabla p(x_0)}\le L\abs{x-x_0}$. Then $\abs{p(x)-p(x_0)-\nabla p(x_0)\cdot(x-x_0)}\le\frac L2\abs{x-x_0}^2$ on $T$. If $x_0$ and $x_1$ are the means of two probability measures $\nu$ and $\mu$ on $T$,
+\[ \Bigl|\int p\,d\mu-\int p\,d\nu-\nabla p(x_0)\cdot(x_1-x_0)\Bigr|\le Lh^2. \]
+If $q$ is a field with $\abs{q(x)-q(x_0)}\le M\abs{x-x_0}$ on $T$ and $\abs n\le1$, then $\bigl|\int n\cdot q\,d\mu-n\cdot q(x_0)\bigr|\le Mh$.
+\end{lemma}
+\begin{proof}
+Taylor's formula on the segment from $x_0$, then its integral for the two measures: the linear terms are $\nabla p(x_0)\cdot(x_1-x_0)$ and $0$.
+\uses{norm_sub_sub_smul_deriv_le, abs_sub_sub_inner_le}
+\mathlib{integral_inner, MeasureTheory.norm_integral_le_of_norm_le_const, StarConvex.add_smul_sub_mem}
+\end{proof}
+With $\nu$ and $\mu$ the uniform measures of the cell and of a face, $y_P=\nabla p(x_P)$, $K_P=K(x_P)$ and $q=K\nabla p$, one can take $e=L$ and $d=M$ in the theorem.
+\begin{remark}
+The method is that of \cite{BLS05}, whose Theorems 5.2 and 5.3 give the same order for $p\in H^2$ by the same decomposition; see also \cite[Section 5.2]{BLM}. Here the solution has Lipschitz gradient and flux, and the constants are explicit; these values have no second source.
+\end{remark}
+
 \section{Linearization of nonlinear parabolic problems}\label{sec:lscheme}
 Richards' equation $\partial_tb(u)-\operatorname{div}\bigl(K(b(u))(\nabla u+g)\bigr)=\varphi$ for the pressure head $u$ is parabolic where $b'>0$ and degenerates to elliptic where $b'=0$, in the saturated region. After one implicit Euler step of length $\tau$, and possibly a Galerkin method in space, the unknown $u\in V$ solves
 \begin{equation}\label{eq:richards}
@@ -3273,4 +3462,7 @@ Theorem 15.6.
 \bibitem{MW13} A.~Mikeli\'c, M.~F.~Wheeler, Convergence of iterative coupling for coupled flow and geomechanics, \emph{Comput. Geosci.} 17 (2013), 455--461.
 \bibitem{Both17} J.~W.~Both, M.~Borregales, K.~Kumar, J.~M.~Nordbotten, F.~A.~Radu, Robust fixed stress splitting for Biot's equations in heterogeneous media, \emph{Appl. Math. Lett.} 68 (2017), 101--108.
 \bibitem{SBKNR} E.~Storvik, J.~W.~Both, K.~Kumar, J.~M.~Nordbotten, F.~A.~Radu, On the optimization of the fixed-stress splitting for Biot's equations, \emph{Internat. J. Numer. Methods Engrg.} 120 (2019), 179--194; arXiv:1811.06242.
+\bibitem{BLM} L.~Beir\~ao da Veiga, K.~Lipnikov, G.~Manzini, \emph{The Mimetic Finite Difference Method for Elliptic Problems}, Springer, 2014.
+\bibitem{BLS05} F.~Brezzi, K.~Lipnikov, M.~Shashkov, Convergence of the mimetic finite difference method for diffusion problems on polyhedral meshes, \emph{SIAM J. Numer. Anal.} 43 (2005), 1872--1896.
+\bibitem{BLS05b} F.~Brezzi, K.~Lipnikov, V.~Simoncini, A family of mimetic finite difference methods on polygonal and polyhedral meshes, \emph{Math. Models Methods Appl. Sci.} 15 (2005), 1533--1551.
 \end{thebibliography}

@@ -11,7 +11,7 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/Analysis` | general inequalities, convex combinations of values, Richardson extrapolation |
 | `NumericalAnalysis/Analysis/InnerProductSpace` | conjugate gradient, GMRES |
 | `NumericalAnalysis/Analysis/Matrix` | Cholesky, QR, least squares |
-| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, power method, eigenvalue perturbation |
+| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, power method, eigenvalue perturbation, mimetic inner products |
 | `NumericalAnalysis/LinearAlgebra/Matrix` | LU, row exchanges, SOR |
 | `NumericalAnalysis/MeasureTheory` | integrals on simplices, divergence theorem, Stokes' theorem for differential forms |
 | `NumericalAnalysis/FloatingPoint` | roundoff unit, accumulation of rounding errors |
@@ -19,7 +19,7 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/ODE` | one-step methods, Euler, theta method, Heun, explicit Runge-Kutta, Adams-Bashforth, zero-stability |
 | `NumericalAnalysis/Approximation` | projections, Lebesgue constant, Lagrange, Hermite and piecewise linear interpolation |
 | `NumericalAnalysis/Quadrature` | midpoint, trapezoidal, Simpson, composite, interpolatory and Gauss rules |
-| `NumericalAnalysis/FiniteDifference` | Poisson problem, heat equation (theta method) and transport equation (upwind, Lax-Friedrichs, Lax-Wendroff), in any dimension |
+| `NumericalAnalysis/FiniteDifference` | Poisson problem, heat equation (theta method) and transport equation (upwind, Lax-Friedrichs, Lax-Wendroff), in any dimension; mimetic finite differences on polyhedral meshes |
 | `NumericalAnalysis/FiniteElement` | linear elements: 1D problem, interpolation on simplices of any dimension; RT0 on simplices and boxes, BDM1 on simplices (any dimension) and quadrilaterals; Whitney forms (lowest order finite element exterior calculus) |
 | `NumericalAnalysis/FiniteVolume` | on general meshes: monotone schemes for conservation laws, two-point flux for diffusion |
 | `NumericalAnalysis/Stability` | well-posedness, consistency, stability, convergence |
