@@ -11,7 +11,7 @@
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 % Same macro names as leanblueprint; here they print the Lean declaration.
-\newcommand{\lean}[1]{\hfill{\footnotesize\texttt{\detokenize{#1}}}\par\noindent\ignorespaces}
+\newcommand{\lean}[1]{\par\noindent{\footnotesize\raggedleft\hbadness=10000\texttt{\detokenize{#1}}\par}\noindent\ignorespaces}
 % Results used by a proof: \uses for this library, \mathlib for mathlib.
 \DeclareUnicodeCharacter{2080}{\textsubscript{0}}
 \DeclareUnicodeCharacter{2081}{\textsubscript{1}}
