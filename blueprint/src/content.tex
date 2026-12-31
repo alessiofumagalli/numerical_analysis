@@ -6,7 +6,7 @@ uses, from this library and from mathlib; elementary algebra of real numbers is 
 
 \section{Constants}
 {\footnotesize\setlength{\tabcolsep}{4pt}
-{\small\renewcommand{\arraystretch}{1.25}
+{\renewcommand{\arraystretch}{1.25}
 \begin{longtable}{>{\raggedright\arraybackslash}p{.29\linewidth}@{\ \ }l@{\ \ }>{\raggedright\arraybackslash}p{.34\linewidth}}
 \toprule
 Result & Constant & Depends on \\
@@ -116,6 +116,9 @@ Fixed-stress splitting & $\sqrt{L/(L+2c+2\kappa/C^2+(2-\delta)\gamma^2/\beta)}$ 
 Mimetic product, cell & $\sigma_*=\min(\frac g{mk^*(2\rho^2m/k_*+g)},\frac g2)$, $\frac{\rho^2m}{k_*}+g$ & $m$ faces, shape $\rho$, tensor in $[k_*,k^*]$, stabilization $g$ \\
 Mimetic scheme, flux & $\sqrt{m\omega}(\sqrt{s'}M+\rho L/\sqrt s)h$ & stability $s,s'$; Lipschitz constants of $\nabla p$, $K\nabla p$ \\
 Mimetic scheme, pressure & $\frac2\beta$ times the previous one & discrete inf-sup constant $\beta$ \\
+Discrete Poincar\'e & $c\norm{\pi}$ & Poincar\'e constant $c$, cochain projection $\pi$ \\
+Hodge Laplacian, stability & $6c^2$ & Poincar\'e constant $c\ge1$ of the two arrows \\
+Hodge Laplacian, error & $(cM)^2(21,\ 12\mu)$ & projections of norm at most $M$, $\norm{(I-\pi)q}\le\mu\norm q$ for $q$ harmonic \\
 \bottomrule
 \end{longtable}}}
 
@@ -1896,7 +1899,7 @@ Let $m_{KL}$, $m_b$ be the measures of the faces, $d_{KL}$, $d_b>0$ the distance
 $\sum_Lq_{KL}+\sum_{K(b)=K}q_b=F_K$, and let $u_K$, $g_b$ be the values of the exact solution at the centres and on the boundary, with
 \[\Bigl|\frac{m_{KL}}{d_{KL}}(u_K-u_L)-q_{KL}\Bigr|\le Rm_{KL},\qquad\Bigl|\frac{m_b}{d_b}(u_{K(b)}-g_b)-q_b\Bigr|\le Rm_b.\]
 If $U$ solves the scheme with source $F$ and boundary values $g$, then
-$\norm{u-U}_\tau^2\le R^2\bigl(\frac12\sum_{K,L}m_{KL}d_{KL}+\sum_bm_bd_b\bigr)$.
+\[\norm{u-U}_\tau^2\le R^2\Bigl(\frac12\sum_{K,L}m_{KL}d_{KL}+\sum_bm_bd_b\Bigr).\]
 \end{theorem}
 \begin{proof}
 The previous theorem with $\rho=\frac dm\bigl(\frac md(u_K-u_L)-q_{KL}\bigr)$, so that $\tau\rho^2\le R^2md$.
@@ -3023,6 +3026,208 @@ Here $V_h$ is the discrete kernel, and $r(v)=-b(v,p)=-b(v,p-q_h)$ for $q_h\in Q_
 The condition $\kappa<1$ and the convergence of the Picard iteration from any initial field are recalled in \cite{PRX}. The condition is sufficient, not necessary, for uniqueness.
 \end{remark}
 
+\section{Hilbert complexes and the Hodge Laplacian}\label{sec:hilbertcomplex}
+The de Rham complex contains the gradient, the curl and the divergence; the mixed Poisson problem and the problems of magnetostatics are the Hodge Laplacians of its forms. The abstract part of the theory needs only two consecutive arrows
+\[ V_0\xrightarrow{\ d_0\ }V_1\xrightarrow{\ d_1\ }W_2,\qquad d_1d_0=0, \]
+between Hilbert spaces, with $d_0$ and $d_1$ linear and bounded.
+
+\emph{Norms.} $V_i$ is the domain of a closed operator $d_i$ in a larger space $W_i$, with the graph norm $\norm v^2=\abs v^2+\abs{d_iv}^2$, where $\abs\cdot$ is the norm of $W_i$. In terms of the products of $V_i$ only, $\norm{d_iv}\le\norm v$ and
+\[ (v,w)_W=(v,w)-(d_iv,d_iw), \]
+as the graph norm and that of $W$ are equal on the closed forms. In particular $(v,w)_W=(v,w)$ if $d_iv=0$. Below, $(\cdot,\cdot)$ and $\norm\cdot$ are always those of $V_i$. For example $W_1=L^2(\Omega)^3$, $V_1=H(\operatorname{curl})$.
+
+\subsection*{Poincar\'e's inequality}
+\begin{definition}\lean{HasPoincare}
+Let $V$ be a real inner product space, $W$ a normed space, $d:V\to W$ linear and bounded. \emph{Poincar\'e's inequality} with constant $c$ is $\norm v\le c\norm{dv}$ for all $v\in(\ker d)^\perp$.
+\end{definition}
+\begin{lemma}\lean{exists_mem_orthogonal_ker, HasPoincare.mono}
+If $V$ is complete, for every $v$ there is $z\in(\ker d)^\perp$ with $dz=dv$. A constant $c'\ge c$ is also a constant.
+\end{lemma}
+\begin{proof}
+$\ker d$ is closed: $z$ is the component of $v$ orthogonal to it.
+\uses{HasPoincare}
+\mathlib{Submodule.exists_add_mem_mem_orthogonal, ContinuousLinearMap.isClosed_ker}
+\end{proof}
+\begin{theorem}\lean{HasPoincare.isClosed_range, exists_hasPoincare}
+Let $V$ be complete. If Poincar\'e's inequality holds with $c>0$, the range of $d$ is closed. If $W$ is complete and the range of $d$ is closed, the inequality holds for some $c>0$.
+\end{theorem}
+\begin{proof}
+The restriction of $d$ to $(\ker d)^\perp$ is injective, with the same range. If it is bounded from below its range is complete. If the range is closed, the inverse is bounded by the open mapping theorem.
+\uses{HasPoincare, exists_mem_orthogonal_ker}
+\mathlib{AntilipschitzWith.isClosed_range, ContinuousLinearMap.antilipschitz_of_injective_of_isClosed_range}
+\end{proof}
+\begin{theorem}[Discrete inequality]\lean{HasPoincare.restrict}
+Let $V$ be complete, let Poincar\'e's inequality hold with constant $c$, and let $\pi:V\to V$ be linear and bounded, with values in the subspace $V_h$. Suppose that $d\pi z=dz$ for all $z\in V$ with $dz\in dV_h$. Then the restriction of $d$ to $V_h$ satisfies Poincar\'e's inequality with constant $c\norm\pi$.
+\end{theorem}
+\begin{proof}
+Let $v\in V_h$ be orthogonal to $V_h\cap\ker d$, and $z\in(\ker d)^\perp$ with $dz=dv$. Then $v-\pi z\in V_h\cap\ker d$, so $\norm v^2=(v,\pi z)\le\norm v\norm\pi\norm z$ and $\norm z\le c\norm{dv}$.
+\uses{HasPoincare, exists_mem_orthogonal_ker, mul_le_of_mul_sq_le}
+\mathlib{real_inner_le_norm, ContinuousLinearMap.le_opNorm}
+\end{proof}
+
+\subsection*{Harmonic forms}
+\begin{definition}\lean{harmonic, mem_harmonic}
+The \emph{harmonic forms} are $H=\ker d_1\cap(d_0V_0)^\perp$: $q\in H$ if and only if $d_1q=0$ and $(d_0\tau,q)=0$ for all $\tau\in V_0$.
+\end{definition}
+\begin{theorem}[Hodge decomposition]\lean{hodge_decomposition}
+Let $V_0$, $V_1$ be complete and let $d_0$ satisfy Poincar\'e's inequality with $c>0$. Every $u\in V_1$ is
+\[ u=d_0\rho+q+t,\qquad \rho\in(\ker d_0)^\perp,\quad q\in H,\quad t\in(\ker d_1)^\perp, \]
+the three terms are orthogonal and $\norm u^2=\norm{d_0\rho}^2+\norm q^2+\norm t^2$.
+\end{theorem}
+\begin{proof}
+The range of $d_0$ is closed and contained in $\ker d_1$, that is also closed. Project $u$ on the first and the rest on the second.
+\uses{HasPoincare, HasPoincare.isClosed_range, exists_mem_orthogonal_ker, harmonic, mem_harmonic}
+\mathlib{Submodule.exists_add_mem_mem_orthogonal}
+\end{proof}
+
+\subsection*{Subcomplexes}
+\begin{definition}\lean{restrictD, mem_harmonic_restrict, hasPoincare_restrictD}
+Let $V_{0h}\subset V_0$ and $V_{1h}\subset V_1$ be subspaces with $d_0V_{0h}\subset V_{1h}$. The restrictions of $d_0$ and $d_1$ are again two consecutive arrows. Their harmonic forms are the \emph{discrete harmonic forms} $H_h$: $q\in V_{1h}$ with $d_1q=0$ and $(d_0\tau,q)=0$ for all $\tau\in V_{0h}$. In general $H_h\not\subset H$.
+\end{definition}
+\begin{proof}
+The characterization is that of the harmonic forms of the restricted arrows. Poincar\'e's inequality for the restriction of $d_0$ does not depend on the choice of $V_1$ or $V_{1h}$ as codomain.
+\uses{harmonic, mem_harmonic, HasPoincare}
+\end{proof}
+\begin{definition}\lean{IsCochainProjection, IsCochainProjection.map_mem}
+Bounded linear maps $\pi_0:V_0\to V_0$ and $\pi:V_1\to V_1$ are a \emph{bounded cochain projection} if they are projections on $V_{0h}$ and on $V_{1h}$, $\pi d_0=d_0\pi_0$, and $d_1v=0$ implies $d_1\pi v=0$. Then $d_0V_{0h}\subset V_{1h}$.
+\end{definition}
+\begin{proof}
+$d_0\tau=d_0\pi_0\tau=\pi d_0\tau$ for $\tau\in V_{0h}$.
+\end{proof}
+The last condition is what remains of $\pi_2d_1=d_1\pi$, the commutation with a projection of the third space.
+\begin{theorem}\lean{IsCochainProjection.hasPoincare₀, IsCochainProjection.hasPoincare₁}
+If $d_0$ and $d_1$ satisfy Poincar\'e's inequality with constant $c$, their restrictions satisfy it with the constants $c\norm{\pi_0}$ and $c\norm\pi$.
+\end{theorem}
+\begin{proof}
+If $d_0z=d_0v$ with $v\in V_{0h}$, then $d_0\pi_0z=\pi d_0v=d_0v$. If $d_1z=d_1v$ with $v\in V_{1h}$, then $z-v$ is closed, thus $\pi(z-v)=\pi z-v$ is closed.
+\uses{IsCochainProjection, HasPoincare, HasPoincare.restrict, hasPoincare_restrictD, restrictD}
+\end{proof}
+\begin{theorem}[Gap]\lean{norm_sub_harmonic_le, norm_sub_harmonic_le'}
+Let $V_0$, $V_1$, $V_{1h}$ be complete, and let $\pi_0,\pi$ be a bounded cochain projection.
+\begin{enumerate}
+\item For every $q\in H$ there is $r\in H_h$ with $\norm{q-r}\le\norm{q-\pi q}$ and $\norm q^2=\norm r^2+\norm{q-r}^2$.
+\item Let $d_0$ satisfy Poincar\'e's inequality. For every $q\in H_h$ there is $r\in H$ with $\norm{q-r}\le\norm{r-\pi r}$, $\norm q^2=\norm r^2+\norm{q-r}^2$ and $q-r\in d_0V_0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) $r$ is the projection of $q$ on $Z_h=V_{1h}\cap\ker d_1$: it is orthogonal to $d_0V_{0h}\subset Z_h$ because $q$ and $q-r$ are, and $\pi q\in Z_h$. (2) $q$ is closed, so its Hodge decomposition is $q=d_0\rho+r$. The form $\pi d_0\rho=d_0\pi_0\rho$ is orthogonal to $q$ and to $r$, hence to $d_0\rho$, and $\norm{d_0\rho}\le\norm{d_0\rho-\pi d_0\rho}$. Finally $\pi q=q$ gives $d_0\rho-\pi d_0\rho=\pi r-r$.
+\uses{harmonic, mem_harmonic, mem_harmonic_restrict, hodge_decomposition, IsCochainProjection, restrictD}
+\mathlib{Submodule.exists_add_mem_mem_orthogonal, norm_add_sq_real, norm_sub_sq_real}
+\end{proof}
+\begin{lemma}\lean{finrank_le_of_norm_sub_lt}
+Let $K$ and $L$ be subspaces of a real inner product space, $L$ of finite dimension. If for every $x\in K$, $x\ne0$, there is $y\in L$ with $\norm{x-y}<\norm x$, then $\dim K\le\dim L$.
+\end{lemma}
+\begin{proof}
+The orthogonal projection of $K$ on $L$ is injective: if $x$ is orthogonal to $L$, then $\norm{x-y}\ge\norm x$.
+\mathlib{Submodule.orthogonalProjectionOnto_eq_zero_iff, LinearMap.finrank_le_finrank_of_injective, norm_sub_sq_real}
+\end{proof}
+\begin{theorem}[Cohomology]\lean{finrank_harmonic_eq}
+In the hypotheses of the previous theorem let $H$ have finite dimension, and $\norm{q-\pi q}<\norm q$ for all $q\in H$, $q\ne0$. Then $\dim H_h=\dim H$.
+\end{theorem}
+\begin{proof}
+Apply the lemma twice. For $q\in H_h$, $q\ne0$, the form $r$ of the gap theorem is not zero, otherwise $\norm q\le0$; thus $\norm{q-r}^2=\norm q^2-\norm r^2<\norm q^2$.
+\uses{norm_sub_harmonic_le, norm_sub_harmonic_le', finrank_le_of_norm_sub_lt, harmonic, IsCochainProjection, restrictD, HasPoincare}
+\mathlib{Submodule.finrank_map_subtype_eq}
+\end{proof}
+\begin{remark}
+Hilbert complexes are in \cite{BL92}. The results of this part are in \cite[Section 3]{AFW10}, Theorems 3.4--3.6, and in \cite[Section 5.2]{Arnold}, Theorems 5.1--5.3. There the equality of the dimensions follows from the isomorphism that $\pi$ induces between the cohomology spaces; here from the gap.
+\end{remark}
+
+\subsection*{The mixed problem}
+\begin{definition}\lean{hodgeForm, IsHodgeSolution}
+Let $F$ be a bounded linear functional on $V_1$. The \emph{mixed formulation of the Hodge Laplacian} is: find $\sigma\in V_0$, $u\in V_1$, $p\in H$ with
+\begin{align*}
+(\sigma,\tau)-(d_0\sigma,d_0\tau)&=(u,d_0\tau)&&\text{for all }\tau\in V_0,\\
+(d_0\sigma,v)+(d_1u,d_1v)+(p,v)&=F(v)&&\text{for all }v\in V_1,\\
+(u,q)&=0&&\text{for all }q\in H.
+\end{align*}
+The form of the problem is
+\[ B(\sigma,u,p;\tau,v,q)=(\sigma,\tau)-(d_0\sigma,d_0\tau)-(u,d_0\tau)-(d_0\sigma,v)-(d_1u,d_1v)-(p,v)-(u,q). \]
+\end{definition}
+The first line is $\sigma=d_0^*u$ in the products of the larger spaces, and the second is $d_0\sigma+d_1^*d_1u+p=f$ if $F(v)=(f,v)_W$. For the last arrow $L^2$-valued, $d_0=\operatorname{div}$ onto $V_1=L^2(\Omega)$ and $d_1=0$, there are no harmonic forms and this is the mixed Poisson problem.
+\begin{lemma}\lean{isHodgeSolution_iff, hodgeForm_comm, abs_hodgeForm_le}
+\begin{enumerate}
+\item $(\sigma,u,p)$ is a solution if and only if $p\in H$ and $B(\sigma,u,p;\tau,v,q)=-F(v)$ for all $\tau\in V_0$, $v\in V_1$, $q\in H$.
+\item $B$ is symmetric.
+\item If $\norm{d_0\tau}\le\norm\tau$ and $\norm{d_1v}\le\norm v$, then $\abs{B(\sigma,u,p;\tau,v,q)}\le(\norm\sigma+\norm u+\norm p)(\norm\tau+\norm v+\norm q)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) Take two of the test functions equal to zero. (3) $(\sigma,\tau)-(d_0\sigma,d_0\tau)$ is positive semidefinite, so the Cauchy--Schwarz inequality bounds it with $\norm\sigma\norm\tau$. The other terms contain each product of two norms at most once.
+\uses{hodgeForm, IsHodgeSolution, harmonic}
+\mathlib{LinearMap.BilinForm.apply_sq_le_of_symm, abs_real_inner_le_norm}
+\end{proof}
+\begin{theorem}[Inf-sup condition]\lean{hodge_inf_sup}
+Let $V_0$, $V_1$ be complete, $\norm{d_0\tau}\le\norm\tau$, and let $d_0$ and $d_1$ satisfy Poincar\'e's inequality with constant $c\ge1$. For all $\sigma\in V_0$, $u\in V_1$, $p\in H$ there are $\tau\in V_0$, $v\in V_1$, $q\in H$ with
+\begin{align*}
+B(\sigma,u,p;\tau,v,q)&\ge\frac1{2c^2}\bigl(\norm\sigma^2+\norm u^2+\norm p^2\bigr),\\
+\norm\tau^2+\norm v^2+\norm q^2&\le7\bigl(\norm\sigma^2+\norm u^2+\norm p^2\bigr).
+\end{align*}
+\end{theorem}
+\begin{proof}
+Let $u=d_0\rho+h+t$ be the Hodge decomposition, and
+\[ \tau=\sigma-c^{-2}\rho,\qquad v=-u-d_0\sigma-p,\qquad q=p-h. \]
+By orthogonality
+\[ B=\norm\sigma^2+\norm{d_1u}^2+\norm p^2+c^{-2}\norm{d_0\rho}^2+\norm h^2-c^{-2}\bigl((\sigma,\rho)-(d_0\sigma,d_0\rho)\bigr). \]
+From $\norm{d_0(\sigma-c^{-2}\rho)}\le\norm{\sigma-c^{-2}\rho}$ and $\norm\rho\le c\norm{d_0\rho}$ the last term is at most $\frac12\norm\sigma^2+\frac12c^{-2}\norm{d_0\rho}^2$. Poincar\'e's inequality for $d_1$ gives $\norm t\le c\norm{d_1t}=c\norm{d_1u}$, and $c\ge1$. For the second estimate, $\norm\tau\le\norm\sigma+\norm u$, $\norm v\le\norm\sigma+\norm u+\norm p$ and $\norm q\le\norm p+\norm u$.
+\uses{hodge_decomposition, hodgeForm, HasPoincare, harmonic, mem_harmonic}
+\mathlib{norm_sub_sq_real, real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Well-posedness]\lean{existsUnique_hodge}
+In the same hypotheses the mixed problem has exactly one solution, and
+\[ \bigl(\norm\sigma^2+\norm u^2+\norm p^2\bigr)^{1/2}\le6c^2\norm F. \]
+\end{theorem}
+\begin{proof}
+$B$ is a bounded symmetric form on the Hilbert space $V_0\times V_1\times H$, as $H$ is closed. The inf-sup condition gives the constant $\frac1{2\sqrt7c^2}\ge\frac1{6c^2}$, and Babu\v ska's theorem applies.
+\uses{babuska, hodge_inf_sup, hodgeForm_comm, isHodgeSolution_iff, IsHodgeSolution, hodgeForm, HasPoincare, harmonic}
+\mathlib{WithLp.prod_norm_sq_eq_of_L2, ContinuousLinearMap.opNorm_le_bound, Submodule.isClosed_orthogonal}
+\end{proof}
+
+\subsection*{Galerkin method}
+The discrete problem is the mixed problem of the subcomplex: the unknowns are $\sigma_h\in V_{0h}$, $u_h\in V_{1h}$, $p_h\in H_h$. The previous theorem applies to it, with the constant of the discrete Poincar\'e inequalities. It is not a conforming method if $H_h\not\subset H$.
+\begin{lemma}[Consistency error]\lean{abs_inner_discrete_harmonic_le}
+Let $V_0$, $V_1$ be complete, let $d_0$ satisfy Poincar\'e's inequality, let $\pi_0,\pi$ be a bounded cochain projection, and $\norm{q-\pi q}\le\mu\norm q$ for $q\in H$. Let $u\in V_1$ be orthogonal to $H$, and let $d_0\rho$ be its projection on the range of $d_0$. Then, for all $r\in H_h$ and $w\in V_{0h}$,
+\[ \abs{(u,r)}\le\mu\norm{d_0\rho-d_0w}\norm r. \]
+\end{lemma}
+\begin{proof}
+Let $s\in H$ be the form that the gap theorem associates with $r$. Then $r-s\in d_0V_0$, so $u-d_0\rho$ is orthogonal to $r$, and $d_0w$ is orthogonal to $r$ and to $s$. Hence $(u,r)=(d_0\rho-d_0w,r-s)$, where $\norm{r-s}\le\norm{s-\pi s}\le\mu\norm s\le\mu\norm r$.
+\uses{norm_sub_harmonic_le', mem_harmonic, mem_harmonic_restrict, harmonic, IsCochainProjection, HasPoincare, restrictD}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+\begin{theorem}[Error]\lean{hodge_error}
+In the hypotheses of the lemma let also $V_{0h}$ and $V_{1h}$ be complete, $\norm{d_0\tau}\le\norm\tau$, $\norm{d_1v}\le\norm v$, and let $c\ge1$ be a constant of the discrete Poincar\'e inequalities. Let $(\sigma,u,p)$ and $(\sigma_h,u_h,p_h)$ be the solutions of the two problems. For all $\tau,w\in V_{0h}$, $v\in V_{1h}$, $q\in H_h$
+\[ \bigl(\norm{\sigma_h-\tau}^2+\norm{u_h-v}^2+\norm{p_h-q}^2\bigr)^{1/2}\le c^2\bigl(10(\norm{\sigma-\tau}+\norm{u-v}+\norm{p-q})+6\mu\norm{d_0\rho-d_0w}\bigr). \]
+\end{theorem}
+\begin{proof}
+For $a\in V_{0h}$, $b\in V_{1h}$, $r\in H_h$
+\[ B(\sigma_h-\tau,u_h-v,p_h-q;a,b,r)=B(\sigma-\tau,u-v,p-q;a,b,r)+(u,r). \]
+Take the test functions of the inf-sup condition of the subcomplex. Let $n$ be the left-hand side of the estimate; then $\norm a+\norm b+\norm r\le\sqrt{21}\,n\le5n$ and $\norm r\le\sqrt7\,n\le3n$, so that
+\[ \frac{n^2}{2c^2}\le\bigl(5(\norm{\sigma-\tau}+\norm{u-v}+\norm{p-q})+3\mu\norm{d_0\rho-d_0w}\bigr)n. \]
+\uses{hodge_inf_sup, isHodgeSolution_iff, IsHodgeSolution, abs_hodgeForm_le, abs_inner_discrete_harmonic_le, hodgeForm, mul_le_of_mul_sq_le, harmonic, HasPoincare, IsCochainProjection, restrictD}
+\end{proof}
+\begin{theorem}[Convergence with a bounded cochain projection]\lean{hodge_error_projection}
+Let $V_0$, $V_1$, $V_{0h}$, $V_{1h}$ be complete, $\norm{d_0\tau}\le\norm\tau$, $\norm{d_1v}\le\norm v$, let $d_0$ and $d_1$ satisfy Poincar\'e's inequality with $c\ge1$, let $\norm{\pi_0},\norm\pi\le M$ with $M\ge1$, and $\norm{q-\pi q}\le\mu\norm q$ for $q\in H$. Then
+\begin{multline*}
+\norm{\sigma-\sigma_h}+\norm{u-u_h}+\norm{p-p_h}\le\\(cM)^2\Bigl(21\bigl(\norm{\sigma-\pi_0\sigma}+\norm{u-\pi u}+\norm{p-\pi p}\bigr)+12\mu\norm{d_0\rho-\pi d_0\rho}\Bigr).
+\end{multline*}
+\end{theorem}
+\begin{proof}
+The discrete Poincar\'e inequalities hold with constant $cM$. In the previous theorem take $\tau=\pi_0\sigma$, $v=\pi u$, $w=\pi_0\rho$, and $q\in H_h$ from the gap theorem, with $\norm{p-q}\le\norm{p-\pi p}$. Then use the triangle inequality.
+\uses{hodge_error, IsCochainProjection.hasPoincare₀, IsCochainProjection.hasPoincare₁, HasPoincare.mono, norm_sub_harmonic_le, IsHodgeSolution, HasPoincare, IsCochainProjection, harmonic, restrictD}
+\mathlib{norm_sub_le_norm_sub_add_norm_sub}
+\end{proof}
+\begin{theorem}\lean{IsHodgeSolution.inner_d_sigma, hodge_norm_d_sigma_sub_le}
+The solution satisfies $(d_0\sigma,d_0\tau)=F(d_0\tau)$ for all $\tau\in V_0$. Hence, for all $\tau\in V_{0h}$,
+\[ \norm{d_0\sigma-d_0\sigma_h}\le\norm{d_0\sigma-d_0\tau}. \]
+\end{theorem}
+\begin{proof}
+Take $v=d_0\tau$ in the second equation: $d_1d_0=0$, and $p$ is orthogonal to $d_0\tau$. The same holds for the subcomplex, so $d_0(\sigma-\sigma_h)$ is orthogonal to $d_0V_{0h}$.
+\uses{IsHodgeSolution, mem_harmonic, harmonic, restrictD}
+\mathlib{norm_add_sq_real}
+\end{proof}
+\begin{remark}
+The theory is in \cite[Theorems 3.2, 3.8, 3.9]{AFW10} and \cite[Theorems 4.8, 4.9, 5.4, 5.5]{Arnold}, where the constants are not computed: the explicit values have no second source. The test functions are the same, except for the sign of $q$ that goes with the sign of the last term of $B$. The constants depend on the mesh only through $M$ and $\mu$; a family of subcomplexes is stable if $M$ is bounded.
+\end{remark}
+
 \section{Mimetic finite differences}\label{sec:mimetic}
 The diffusion problem $F=-K\nabla p$, $\operatorname{div}F=b$ on a mesh of polyhedra, in any dimension. The unknowns are the mean normal flux on every face and the mean pressure in every cell; there are no basis functions, and only an inner product of the unknowns of each cell is chosen.
 
@@ -3041,7 +3246,7 @@ $(S\inv TNy,Tx)=(y,Tx)$. For the converse let $s=B-(S\inv T\cdot,T\cdot)$. The s
 \end{proof}
 \begin{theorem}[Stability]\lean{le_mimeticForm, mimeticForm_le}
 Let $X$ have finite dimension, let $S$ and $s$ be symmetric, $(Sy,y)\ge0$, $s(Ny,x)=0$, $b,c>0$ and
-\[ (Sy,y)\ge a\norm{Ny}^2,\qquad (S\inv Tx,Tx)\le b\norm x^2,\qquad s(z,z)\ge c\norm z^2\ \text{ if $z$ is orthogonal to the range of $N$.} \]
+\[ (Sy,y)\ge a\norm{Ny}^2,\qquad (S\inv Tx,Tx)\le b\norm x^2,\qquad s(z,z)\ge c\norm z^2\ \text{ if $z\perp N(X)$.} \]
 Then $B(x,x)\ge\min\bigl(\frac{ac}{2b+c},\frac c2\bigr)\norm x^2$. If $s(x,x)\le c'\norm x^2$, then $B(x,x)\le(b+c')\norm x^2$.
 \end{theorem}
 \begin{proof}
@@ -3465,4 +3670,6 @@ Theorem 15.6.
 \bibitem{BLM} L.~Beir\~ao da Veiga, K.~Lipnikov, G.~Manzini, \emph{The Mimetic Finite Difference Method for Elliptic Problems}, Springer, 2014.
 \bibitem{BLS05} F.~Brezzi, K.~Lipnikov, M.~Shashkov, Convergence of the mimetic finite difference method for diffusion problems on polyhedral meshes, \emph{SIAM J. Numer. Anal.} 43 (2005), 1872--1896.
 \bibitem{BLS05b} F.~Brezzi, K.~Lipnikov, V.~Simoncini, A family of mimetic finite difference methods on polygonal and polyhedral meshes, \emph{Math. Models Methods Appl. Sci.} 15 (2005), 1533--1551.
+\bibitem{AFW10} D.~N.~Arnold, R.~S.~Falk, R.~Winther, Finite element exterior calculus: from Hodge theory to numerical stability, \emph{Bull. Amer. Math. Soc.} 47 (2010), 281--354; arXiv:0906.4325.
+\bibitem{BL92} J.~Br\"uning, M.~Lesch, Hilbert complexes, \emph{J. Funct. Anal.} 108 (1992), 88--132.
 \end{thebibliography}
