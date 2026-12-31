@@ -15,7 +15,7 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/LinearAlgebra/Matrix` | LU, row exchanges, SOR |
 | `NumericalAnalysis/MeasureTheory` | integrals on simplices, divergence theorem, Stokes' theorem for differential forms |
 | `NumericalAnalysis/FloatingPoint` | roundoff unit, accumulation of rounding errors |
-| `NumericalAnalysis/Nonlinear` | bisection, fixed point iterations, Newton, secant |
+| `NumericalAnalysis/Nonlinear` | bisection, fixed point iterations, Newton, secant, L-scheme (Richards' equation), fixed-stress splitting (Biot's equations) |
 | `NumericalAnalysis/ODE` | one-step methods, Euler, theta method, Heun, explicit Runge-Kutta, Adams-Bashforth, zero-stability |
 | `NumericalAnalysis/Approximation` | projections, Lebesgue constant, Lagrange, Hermite and piecewise linear interpolation |
 | `NumericalAnalysis/Quadrature` | midpoint, trapezoidal, Simpson, composite, interpolatory and Gauss rules |

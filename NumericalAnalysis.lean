@@ -46,6 +46,8 @@ public import NumericalAnalysis.MeasureTheory.DivergenceSimplex
 public import NumericalAnalysis.MeasureTheory.SimplexIntegral
 public import NumericalAnalysis.MeasureTheory.StokesSimplex
 public import NumericalAnalysis.Nonlinear.FixedPoint
+public import NumericalAnalysis.Nonlinear.FixedStress
+public import NumericalAnalysis.Nonlinear.LScheme
 public import NumericalAnalysis.Nonlinear.Newton
 public import NumericalAnalysis.Nonlinear.Secant
 public import NumericalAnalysis.ODE.AdamsBashforth

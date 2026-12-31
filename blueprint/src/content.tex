@@ -109,6 +109,10 @@ Virtual elements & $1+\frac{\alpha^*}{\alpha_*}$, $\frac{1+\alpha^*}{\alpha_*}$,
 Navier--Stokes, small data & $\kappa=\norm c\norm f/\alpha^2<1$ & coercivity, norm of the convective form \\
 Picard iteration & $\kappa$ per step & same \\
 Navier--Stokes, Galerkin & $1+\frac{\norm a/\alpha+2\kappa}{1-\kappa}$ & same, $\kappa<1$ \\
+L-scheme, per step & $\sqrt{L/(L+(2-\varepsilon)\alpha/C^2)}$ & $\frac1L+\theta\le\frac2{L_b}$, $\kappa^2\le\theta\varepsilon\alpha$; Poincar\'e constant $C$ \\
+L-scheme, mixed form & $\sqrt{L/(L+2\tau\beta^2/\norm a)}$ & $L\ge L_b/2$; inf-sup constant $\beta$ \\
+Modified L-scheme & $\sqrt{m/(m+2\alpha/C^2)}$ & $0\le W-B\le m\le W$ \\
+Fixed-stress splitting & $\sqrt{L/(L+2c+2\kappa/C^2+(2-\delta)\gamma^2/\beta)}$ & $L\ge\gamma^2/(\delta K)$, $0<\delta\le2$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -3016,6 +3020,199 @@ Here $V_h$ is the discrete kernel, and $r(v)=-b(v,p)=-b(v,p-q_h)$ for $q_h\in Q_
 The condition $\kappa<1$ and the convergence of the Picard iteration from any initial field are recalled in \cite{PRX}. The condition is sufficient, not necessary, for uniqueness.
 \end{remark}
 
+\section{Linearization of nonlinear parabolic problems}\label{sec:lscheme}
+Richards' equation $\partial_tb(u)-\operatorname{div}\bigl(K(b(u))(\nabla u+g)\bigr)=\varphi$ for the pressure head $u$ is parabolic where $b'>0$ and degenerates to elliptic where $b'=0$, in the saturated region. After one implicit Euler step of length $\tau$, and possibly a Galerkin method in space, the unknown $u\in V$ solves
+\begin{equation}\label{eq:richards}
+(b(\iota u),\iota v)+A(\iota u)(u,v)=F(\iota u)(v)\qquad\text{for all }v\in V,
+\end{equation}
+with $\iota:V\to H$ the inclusion of the energy space in $H=L^2$, $A(w)(u,v)=\tau(K(b(w))\nabla u,\nabla v)$, $F(w)(v)=(b(u_{\mathrm{old}})+\tau\varphi,v)-\tau(K(b(w))g,\nabla v)$.
+
+\subsection*{Assumptions}
+\begin{definition}\lean{IsNonlinearSolution, IsLSchemeStep}
+$V,H$ are Hilbert spaces, $\iota:V\to H$ is linear and continuous, $b:H\to H$, $A(w)$ is a bounded bilinear form and $F(w)$ a bounded linear functional for every $w\in H$. A \emph{solution} is $u\in V$ with \eqref{eq:richards}. For $L\in\mathbb R$ the \emph{L-scheme} sends $w\in H$ to $u\in V$ with
+\[ L(\iota u-w,\iota v)+(b(w),\iota v)+A(w)(u,v)=F(w)(v)\qquad\text{for all }v\in V. \]
+\end{definition}
+The assumptions are, for constants $L_b>0$, $\alpha\ge0$, $\kappa$ and a given $u_0\in V$, $w_0\in H$,
+\begin{align}
+\norm{b(s)-b(t)}^2&\le L_b\,(b(s)-b(t),s-t),\label{eq:coco}\\
+A(w)(v,v)&\ge\alpha\norm v^2,\nonumber\\
+\abs{(A(w)(u_0,v)-F(w)(v))-(A(w_0)(u_0,v)-F(w_0)(v))}&\le\kappa\norm{b(w)-b(w_0)}\norm v.\label{eq:kappa}
+\end{align}
+\begin{lemma}\lean{sq_sub_le_of_monotone, norm_sq_compLp_sub_le}
+If $\beta:\mathbb R\to\mathbb R$ is nondecreasing with Lipschitz constant $L_b$, then $(\beta(s)-\beta(t))^2\le L_b(\beta(s)-\beta(t))(s-t)$. If also $\beta(0)=0$, the operator $u\mapsto\beta\circ u$ of $L^2(\mu)$ satisfies \eqref{eq:coco}.
+\end{lemma}
+\begin{proof}
+$(\beta(s)-\beta(t))(s-t)=\abs{\beta(s)-\beta(t)}\abs{s-t}$ because $\beta$ is monotone. Integrate for the second part.
+\uses{sq_sub_le_of_monotone}
+\mathlib{LipschitzWith.dist_le_mul, LipschitzWith.coeFn_compLp, MeasureTheory.integral_mono_ae, MeasureTheory.L2.inner_def}
+\end{proof}
+The assumption $\beta(0)=0$ is not a restriction on a bounded domain: a constant can be subtracted from $\beta$ and moved to $F$.
+\begin{lemma}\lean{abs_integral_flux_le}
+Let $K:\mathbb R\to\mathbb R$ have Lipschitz constant $L_K$ and let $\norm{G(x)}\le M$ almost everywhere. For $s,t\in L^2$ and $v\in L^2$ with values in a Hilbert space
+\[ \Bigl|\int(K(s)-K(t))\,G\cdot v\Bigr|\le L_KM\norm{s-t}\norm v. \]
+\end{lemma}
+\begin{proof}
+The integrand is at most $L_KM\abs{s-t}\abs v$; use the Cauchy--Schwarz inequality in $L^2$.
+\mathlib{MeasureTheory.norm_integral_le_of_norm_le, real_inner_le_norm, MeasureTheory.L2.inner_def}
+\end{proof}
+For Richards' equation, with the norm $\norm{\nabla v}$ on $V$ and $K\ge K_m>0$, this gives $\alpha=\tau K_m$ and $\kappa=\tau L_KM$, where $M$ bounds $\nabla u_0+g$. If $K$ is constant, or after Kirchhoff's transformation without gravity, $\kappa=0$.
+
+\subsection*{The energy estimate}
+\begin{lemma}\lean{lScheme_energy}
+Let $e,e',d\in H$ and $L,L_b>0$. If $\norm d^2\le L_b(d,e)$ and $L(e'-e,e')+(d,e')+D\le0$, then
+\[ L\norm{e'}^2+2D+\Bigl(\frac2{L_b}-\frac1L\Bigr)\norm d^2\le L\norm e^2. \]
+\end{lemma}
+\begin{proof}
+$2(e'-e,e')=\norm{e'}^2-\norm e^2+\norm{e'-e}^2$ and $(d,e')=(d,e)+(d,e'-e)$. Here $(d,e)\ge\norm d^2/L_b$, and $L\norm{e'-e}^2+2(d,e'-e)+\norm d^2/L=\norm{L(e'-e)+d}^2/L\ge0$.
+\mathlib{norm_add_sq_real, norm_sub_sq_real}
+\end{proof}
+\begin{definition}\lean{lSchemeRate}
+$\rho(L,D)=\sqrt{\dfrac L{L+D}}$.
+\end{definition}
+\begin{lemma}\lean{lSchemeRate_nonneg, lSchemeRate_lt_one, le_lSchemeRate_mul, two_mul_le_of_sq_le}
+$\rho(L,D)\ge0$, and $\rho(L,D)<1$ if $L,D>0$. If $L>0$, $D,y\ge0$ and $(L+D)x^2\le Ly^2$, then $x\le\rho(L,D)\,y$. If $p,q\ge0$ and $k^2\le pq$, then $2kxy\le px^2+qy^2$ for all $x,y$.
+\end{lemma}
+\begin{proof}
+For the last part, $p(px^2+qy^2-2kxy)=(px-ky)^2+(pq-k^2)y^2$, and $k=0$ if $p=0$.
+\uses{lSchemeRate, lSchemeRate_nonneg}
+\mathlib{Real.sqrt_nonneg, Real.sq_sqrt}
+\end{proof}
+
+\subsection*{The L-scheme}
+\begin{theorem}\lean{isLSchemeStep_self_iff, existsUnique_lSchemeStep}
+$u$ is a solution if and only if the L-scheme sends $\iota u$ to $u$. If $V$ is complete, $L\ge0$ and $\alpha>0$, the L-scheme sends every $w$ to exactly one $u$.
+\end{theorem}
+\begin{proof}
+The form $L(\iota u,\iota v)+A(w)(u,v)$ is coercive with the constant $\alpha$.
+\uses{IsLSchemeStep, IsNonlinearSolution, lax_milgram}
+\end{proof}
+\begin{theorem}[One step]\lean{lScheme_step, lScheme_contraction, lScheme_energy_norm_sub_le}
+Let the L-scheme send $w$ to $u$ and $w_0$ to $u_0$, and let \eqref{eq:coco}--\eqref{eq:kappa} hold. Let $L>0$, $\varepsilon,\theta\ge0$ and $\kappa^2\le\theta\varepsilon\alpha$. Then
+\[ L\norm{\iota u-\iota u_0}^2+(2-\varepsilon)\alpha\norm{u-u_0}^2+\Bigl(\frac2{L_b}-\frac1L-\theta\Bigr)\norm{b(w)-b(w_0)}^2\le L\norm{w-w_0}^2. \]
+If moreover $\varepsilon\le2$, $\norm{\iota v}\le C\norm v$ with $C>0$, and
+\begin{equation}\label{eq:lcond}\frac1L+\theta\le\frac2{L_b},\end{equation}
+then $\norm{\iota u-\iota u_0}\le\rho\,\norm{w-w_0}$ with $\rho=\rho\bigl(L,(2-\varepsilon)\alpha/C^2\bigr)$. If also $\varepsilon<2$, $\alpha>0$ and $w_0=\iota u_0$, then $\norm{u-u_0}\le\sqrt{\frac L{(2-\varepsilon)\alpha}}\,\norm{w-\iota u_0}$.
+\end{theorem}
+\begin{proof}
+Subtract the two steps and take $v=u-u_0$: the energy estimate applies to $e=w-w_0$, $e'=\iota u-\iota u_0$, $d=b(w)-b(w_0)$, with
+\[ D=A(w)(v,v)+(A(w)(u_0,v)-F(w)(v))-(A(w_0)(u_0,v)-F(w_0)(v))\ge\alpha\norm v^2-\kappa\norm d\norm v, \]
+and $2\kappa\norm d\norm v\le\theta\norm d^2+\varepsilon\alpha\norm v^2$. The other two bounds follow.
+\uses{lScheme_step, lScheme_energy, two_mul_le_of_sq_le, le_lSchemeRate_mul, IsLSchemeStep, isLSchemeStep_self_iff}
+\end{proof}
+\begin{theorem}[Convergence]\lean{lScheme_norm_sub_le}
+Let $u_0$ be a solution, let \eqref{eq:kappa} hold for $w_0=\iota u_0$ and all $w$, and let \eqref{eq:lcond} and the other assumptions of the previous theorem hold. From any $u^0\in V$ the iterates satisfy
+\[ \norm{\iota u^n-\iota u_0}\le\rho^n\norm{\iota u^0-\iota u_0}. \]
+\end{theorem}
+\begin{proof}
+The solution is a fixed point, and each step is a contraction.
+\uses{lScheme_contraction, isLSchemeStep_self_iff, lSchemeRate_nonneg}
+\mathlib{le_geom}
+\end{proof}
+\begin{remark}
+For $\kappa=0$ take $\varepsilon=\theta=0$: the condition is $L\ge L_b/2$, with no restriction on $\tau$. For Richards' equation with a variable $K$ take $\varepsilon=1$ and $\theta=\kappa^2/\alpha=\tau L_K^2M^2/K_m$: this is the theorem of \cite{LR16}, whose condition is $\frac2{L_b}-\frac1L-\frac{\tau L_K^2M^2}{K_m}\ge0$ and whose rate is $\sqrt{L/(L+K_m\tau/C^2)}$. For $\kappa=0$ the rate here is better, with $2K_m\tau$ in place of $K_m\tau$. The scheme goes back to \cite{Slodicka02,PRK04}. The rate does not depend on the mesh, and it tends to $1$ for small $\tau$.
+\end{remark}
+\begin{theorem}[Well-posedness of the nonlinear problem]\lean{nonlinear_unique, existsUnique_nonlinear}
+If \eqref{eq:coco} and \eqref{eq:kappa} hold for a solution $u_0$, $w_0=\iota u_0$ and all $w$, and $\kappa^2L_b<4\alpha$, then $u_0$ is the only solution. If $V$ and $H$ are complete, $\alpha>0$ and $A,F$ do not depend on $w$, there is exactly one solution.
+\end{theorem}
+\begin{proof}
+The difference of two solutions, tested with itself, gives
+$\frac1{L_b}\norm d^2+\alpha\norm v^2\le\kappa\norm d\norm v\le\frac1{L_b}\norm d^2+\frac{\kappa^2L_b}4\norm v^2$, so $v=0$. In the second case $w\mapsto\iota u$ is, for $L=L_b$, a contraction of $H$; its fixed point gives the solution.
+\uses{IsNonlinearSolution, two_mul_le_of_sq_le, existsUnique_lSchemeStep, lScheme_contraction, lSchemeRate_lt_one, lSchemeRate_nonneg, isLSchemeStep_self_iff, nonlinear_unique}
+\mathlib{ContractingWith.fixedPoint_isFixedPt}
+\end{proof}
+For Richards' equation the condition of uniqueness is $\tau L_K^2M^2L_b<4K_m$.
+
+\subsection*{Variable weights: modified L-scheme, Picard's and Newton's methods}
+$A=a$ and $F=f$ do not depend on $w$. One step replaces $L$ with a bounded operator $W$ of $H$, that may depend on $w$:
+\begin{equation}\label{eq:weight}(W(\iota u-w),\iota v)+(b(w),\iota v)+a(u,v)=f(v)\qquad\text{for all }v\in V.\end{equation}
+\begin{theorem}\lean{weighted_step}
+Let $u_0$ be the solution and $b(w)-b(\iota u_0)=B(w-\iota u_0)$ with $B$ a bounded operator, $(Bx,x)\ge0$. Let $W-B$ be symmetric and, for a real $m$,
+\[ 0\le((W-B)x,x)\le m\norm x^2,\qquad m\norm x^2\le(Wx,x). \]
+Then $m\norm{\iota u-\iota u_0}^2+2\alpha\norm{u-u_0}^2\le m\norm{w-\iota u_0}^2$.
+\end{theorem}
+\begin{proof}
+With $P=W-B$, $e=w-\iota u_0$ and $e'=\iota u-\iota u_0$ the error satisfies $(We',e')+a(u-u_0,u-u_0)=(Pe,e')$. As $P\ge0$ is symmetric, $2(Pe,e')\le(Pe,e)+(Pe',e')$, so $(We',e')+(Be',e')+2\alpha\norm{u-u_0}^2\le(Pe,e)\le m\norm e^2$.
+\end{proof}
+\begin{lemma}\lean{modified_weight}
+Let $\sigma\ge0$ and $\abs{s-\sigma}\le m/2$. Then $W=\max(s+\frac m2,m)$ satisfies $W\ge m$ and $0\le W-\sigma\le m$.
+\end{lemma}
+\begin{proof}
+Both terms of the maximum are at most $\sigma+m$, and the first is at least $\sigma$.
+\mathlib{le_max_left, le_max_right}
+\end{proof}
+\begin{remark}
+This is the modified L-scheme of \cite{MP19}: $s=b'(w)$, $\sigma$ is the slope of the secant between $w$ and the solution, and $m=2\mathcal M\tau$. If $b'$ has Lipschitz constant $\Lambda$ and $\abs{w-u_0}\le\delta\tau$ pointwise, then $\abs{s-\sigma}\le\frac\Lambda2\delta\tau$, and $\mathcal M=\frac\Lambda2\delta$ is enough. With $\alpha=\tau K_m$ the squared error decreases by the factor $\mathcal M/(\mathcal M+K_m/C^2)$, that does not depend on $\tau$.
+\end{remark}
+\begin{theorem}[Newton's method]\lean{norm_sub_le_linearization, newton_parabolic_step}
+Let $(Wx,x)\ge0$, $\alpha>0$, $\norm{\iota v}\le C\norm v$ and let $u_0$ be the solution. The step \eqref{eq:weight} satisfies
+\[ \norm{u-u_0}\le\frac C\alpha\norm{b(w)-b(\iota u_0)-W(w-\iota u_0)}. \]
+If $w=\iota w'$ and the linearization error is at most $\gamma\norm{w'-u_0}^2$, then $\norm{u-u_0}\le\frac{C\gamma}\alpha\norm{w'-u_0}^2$.
+\end{theorem}
+\begin{proof}
+Call $r$ the linearization error. The difference of the equations, tested with $v=u-u_0$, is $(W\iota v,\iota v)+(r,\iota v)+a(v,v)=0$, so $\alpha\norm v^2\le C\norm r\norm v$.
+\uses{mul_le_of_mul_sq_le, norm_sub_le_linearization}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+\begin{remark}
+For Newton's method $W=b'(w)$ and $\abs r\le\frac\Lambda2\abs{w-u_0}^2$ pointwise. On finite elements in dimension $n$ an inverse inequality $\norm v_{L^\infty}\le ch^{-n/2}\norm v_{L^2}$ gives $\gamma=\frac\Lambda2cC^2h^{-n/2}$; as $\alpha=\tau K_m$ the method converges for errors smaller than a multiple of $\tau h^{n/2}$. This is the reason of the conditions that link $\tau$ and $h$ recalled in \cite{LR16}. When $K$ is constant the modified Picard iteration of \cite{Celia90} is the same method.
+\end{remark}
+
+\subsection*{Mixed form}
+\begin{theorem}\lean{lScheme_mixed_step}
+Let $a$ be a symmetric bounded form on $V$ with $a(v,v)\ge0$, $\norm a>0$, and $c$ a bounded form on $V\times H$ with $\beta\norm r\le\norm{c(\cdot,r)}_{V'}$, $\beta\ge0$. Let $b$ satisfy \eqref{eq:coco}, $\tau\ge0$ and $L\ge L_b/2$, $L>0$. Let $(q,p)$ solve
+\[ a(q,v)-c(v,p)=g(v),\qquad L(p-w,r)+(b(w),r)+\tau c(q,r)=f(r)\qquad\text{for all }v\in V,\ r\in H, \]
+and let $(q_0,p_0)$ solve the same problem with $w_0$ in place of $w$. Then
+\[ \norm{p-p_0}\le\rho\Bigl(L,\frac{2\tau\beta^2}{\norm a}\Bigr)\norm{w-w_0},\qquad 2\tau\,a(q-q_0,q-q_0)\le L\norm{w-w_0}^2. \]
+\end{theorem}
+\begin{proof}
+The first equation gives $a(q-q_0,\cdot)=c(\cdot,p-p_0)$, so in the energy estimate for $e'=p-p_0$ the dissipation is $D=\tau a(q-q_0,q-q_0)$, and $\beta^2\norm{p-p_0}^2\le\norm{a(q-q_0,\cdot)}^2\le\norm a\,a(q-q_0,q-q_0)$.
+\uses{lScheme_energy, sq_norm_apply_le, le_lSchemeRate_mul, lSchemeRate}
+\end{proof}
+\begin{remark}
+The solution of the nonlinear mixed problem is the case $w_0=p_0$. For the flux of Richards' equation $a(q,v)=(K\inv q,v)$ and $c(v,r)=(\operatorname{div}v,r)$; the elements of the chapter on mixed problems give $\beta$. The scheme was analysed for mixed elements in \cite{PRK04}.
+\end{remark}
+
+\subsection*{Fixed-stress splitting for Biot's equations}
+One implicit step of linear poroelasticity is: find $u\in U$ and $p\in P$ with
+\[ E(u,v)-\gamma(\iota p,Dv)=f(v),\qquad c(\iota p,\iota q)+\gamma(Du,\iota q)+T(p,q)=g(q), \]
+where $E(u,v)=2\mu(\varepsilon(u),\varepsilon(v))+\lambda(\operatorname{div}u,\operatorname{div}v)$, $D=\operatorname{div}$, $\gamma$ is Biot's coefficient, $c\ge0$ the storage coefficient, $T(p,q)=\tau(k\nabla p,\nabla q)$, and $\iota:P\to H$ is the inclusion in $L^2$.
+\begin{definition}\lean{IsBiotMechanics, IsFixedStressFlow}
+The \emph{fixed-stress splitting} sends $(u,p)$ to $(u',p')$: first
+\[ c(\iota p',\iota q)+L(\iota p'-\iota p,\iota q)+\gamma(Du,\iota q)+T(p',q)=g(q)\qquad\text{for all }q\in P, \]
+then $E(u',v)-\gamma(\iota p',Dv)=f(v)$ for all $v\in U$.
+\end{definition}
+It is an L-scheme for the pressure: the volumetric strain $\gamma Du$ is a monotone function of $p$ through the mechanics. $E$ is symmetric with $E(v,v)\ge K\norm{Dv}^2$, $K>0$ the drained bulk modulus.
+\begin{theorem}[One step]\lean{biot_mechanics_energy_le, fixedStress_step}
+Let $(u_0,p_0)$ be the solution, let $(u,p)$ satisfy the mechanics, and let the splitting send $(u,p)$ to $(u',p')$. Then $E(u-u_0,u-u_0)\le\frac{\gamma^2}K\norm{\iota p-\iota p_0}^2$. If $\delta>0$ and $L\ge\frac{\gamma^2}{\delta K}$, then
+\[ (L+2c)\norm{\iota p'-\iota p_0}^2+2T(p'-p_0,p'-p_0)+(2-\delta)E(u'-u_0,u'-u_0)\le L\norm{\iota p-\iota p_0}^2. \]
+\end{theorem}
+\begin{proof}
+Let $e=\iota p-\iota p_0$, $e'=\iota p'-\iota p_0$, $x=u-u_0$, $x'=u'-u_0$. The mechanics gives $E(x,x)=\gamma(e,Dx)$, hence the first bound by Young's inequality. The flow equation tested with $p'-p_0$ is
+\[ c\norm{e'}^2+L(e'-e,e')+\gamma(Dx,e')+T(p'-p_0,p'-p_0)=0, \]
+and $\gamma(Dx,e')=E(x',x)=E(x',x')-E(x',x'-x)$ with $2E(x',x'-x)\le\delta E(x',x')+\frac1\delta E(x'-x,x'-x)$. The first bound for the two iterates gives $E(x'-x,x'-x)\le\frac{\gamma^2}K\norm{e'-e}^2\le\delta L\norm{e'-e}^2$, that cancels with the square in $2(e'-e,e')=\norm{e'}^2-\norm e^2+\norm{e'-e}^2$.
+\uses{IsBiotMechanics, IsFixedStressFlow, biot_mechanics_energy_le, two_mul_le_of_sq_le}
+\mathlib{abs_real_inner_le_norm, norm_sub_sq_real}
+\end{proof}
+\begin{theorem}[Convergence]\lean{fixedStress_contraction}
+Let also $\delta\le2$, $L>0$, $T(q,q)\ge\kappa\norm q^2$, $\kappa\ge0$, $\norm{\iota q}\le C\norm q$, $C>0$, and let there be for every $q\in P$ a $v\in U$ with $(\iota q,Dv)=\norm{\iota q}^2$ and $E(v,v)\le\beta\norm{\iota q}^2$, $\beta>0$. Then
+\[ \norm{\iota p'-\iota p_0}\le\rho\Bigl(L,\ 2c+\frac{2\kappa}{C^2}+(2-\delta)\frac{\gamma^2}\beta\Bigr)\norm{\iota p-\iota p_0}. \]
+\end{theorem}
+\begin{proof}
+For $v$ given by the assumption with $q=p'-p_0$, $\gamma\norm{e'}^2=E(x',v)\le E(x',x')^{1/2}(\beta\norm{e'}^2)^{1/2}$, so $E(x',x')\ge\frac{\gamma^2}\beta\norm{e'}^2$.
+\uses{fixedStress_step, le_lSchemeRate_mul, lSchemeRate, IsBiotMechanics, IsFixedStressFlow}
+\mathlib{LinearMap.BilinForm.apply_sq_le_of_symm}
+\end{proof}
+\begin{theorem}[Optimal stabilization]\lean{fixedStress_optimal}
+Let $S=\frac{\gamma^2}K$, $A=2c+\frac{2\kappa}{C^2}$, $B=\frac{\gamma^2}\beta$, with $S,B>0$ and $A\ge0$. Among the rates $\rho\bigl(\frac S\delta,A+(2-\delta)B\bigr)$, $0<\delta\le2$, the smallest is that of $\delta=\min\bigl(1+\frac A{2B},2\bigr)$.
+\end{theorem}
+\begin{proof}
+$\rho^2=\frac S{S+\delta(A+(2-\delta)B)}$, and $\delta(A+(2-\delta)B)$ is a concave parabola with vertex $1+\frac A{2B}$.
+\uses{lSchemeRate}
+\end{proof}
+\begin{remark}
+These are the results of \cite{SBKNR}, for the squared error and $c=1/M$. The splitting was introduced in \cite{KTJ11} and its contraction proved in \cite{MW13}; $\delta=2$, that is $L=\frac{\gamma^2}{2K}$, is the choice of \cite{Both17} and needs no inf-sup condition. The assumption on $v$ is a stable right inverse of the divergence, equivalent to the inf-sup condition of the pair $U$, $P$.
+\end{remark}
+
 \section{Elementary inequalities}
 \begin{lemma}[Young]\lean{young_eps}
 For $\varepsilon>0$, $\displaystyle ab\le\frac\varepsilon2a^2+\frac1{2\varepsilon}b^2$.
@@ -3067,4 +3264,13 @@ Theorem 15.6.
 \bibitem{VEM23} L.~Beir\~ao da Veiga, F.~Brezzi, L.~D.~Marini, A.~Russo, The virtual element method, \emph{Acta Numer.} 32 (2023).
 \bibitem{BP84} F.~Brezzi, J.~Pitk\"aranta, On the stabilization of finite element approximations of the Stokes equations, in \emph{Efficient Solutions of Elliptic Systems}, Notes Numer. Fluid Mech. 10, Vieweg, 1984.
 \bibitem{PRX} S.~Pollock, L.~G.~Rebholz, M.~Xiao, Anderson-accelerated convergence of Picard iterations for incompressible Navier--Stokes equations, \emph{SIAM J. Numer. Anal.} 57 (2019); arXiv:1810.08494.
+\bibitem{LR16} F.~List, F.~A.~Radu, A study on iterative methods for solving Richards' equation, \emph{Comput. Geosci.} 20 (2016), 341--353; arXiv:1507.07837.
+\bibitem{Slodicka02} M.~Slodi\v cka, A robust and efficient linearization scheme for doubly nonlinear and degenerate parabolic problems arising in flow in porous media, \emph{SIAM J. Sci. Comput.} 23 (2002), no. 5, 1593--1614.
+\bibitem{PRK04} I.~S.~Pop, F.~A.~Radu, P.~Knabner, Mixed finite elements for the Richards' equation: linearization procedure, \emph{J. Comput. Appl. Math.} 168 (2004), 365--373.
+\bibitem{Celia90} M.~A.~Celia, E.~T.~Bouloutas, R.~L.~Zarba, A general mass-conservative numerical solution for the unsaturated flow equation, \emph{Water Resour. Res.} 26 (1990), no. 7, 1483--1496.
+\bibitem{MP19} K.~Mitra, I.~S.~Pop, A modified L-scheme to solve nonlinear diffusion problems, \emph{Comput. Math. Appl.} 77 (2019), 1722--1738.
+\bibitem{KTJ11} J.~Kim, H.~A.~Tchelepi, R.~Juanes, Stability and convergence of sequential methods for coupled flow and geomechanics: fixed-stress and fixed-strain splits, \emph{Comput. Methods Appl. Mech. Engrg.} 200 (2011), 1591--1606.
+\bibitem{MW13} A.~Mikeli\'c, M.~F.~Wheeler, Convergence of iterative coupling for coupled flow and geomechanics, \emph{Comput. Geosci.} 17 (2013), 455--461.
+\bibitem{Both17} J.~W.~Both, M.~Borregales, K.~Kumar, J.~M.~Nordbotten, F.~A.~Radu, Robust fixed stress splitting for Biot's equations in heterogeneous media, \emph{Appl. Math. Lett.} 68 (2017), 101--108.
+\bibitem{SBKNR} E.~Storvik, J.~W.~Both, K.~Kumar, J.~M.~Nordbotten, F.~A.~Radu, On the optimization of the fixed-stress splitting for Biot's equations, \emph{Internat. J. Numer. Methods Engrg.} 120 (2019), 179--194; arXiv:1811.06242.
 \end{thebibliography}
