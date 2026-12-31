@@ -21,6 +21,7 @@ public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.OneDimensional
 public import NumericalAnalysis.FiniteElement.Simplex
 public import NumericalAnalysis.FiniteVolume.Monotone
+public import NumericalAnalysis.FiniteVolume.TwoPointFlux
 public import NumericalAnalysis.FloatingPoint.Rounding
 public import NumericalAnalysis.LinearAlgebra.Conditioning
 public import NumericalAnalysis.LinearAlgebra.DiagonalDominance

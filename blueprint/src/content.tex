@@ -86,6 +86,7 @@ Discrete Poisson, any dimension & $\frac{L^2}8$ & width $L$ of a slab that conta
 Finite differences for $-\Delta u=f$ & $\frac{L^2}{96}\sum_iM_ih_i^2$ & $M_i$ of $\partial_i^3u$ in direction $i$ \\
 Lax--Wendroff, one step & $\frac M6(\abs\nu+\abs\nu^3)$ & third derivative at most $M$, unit $h$ \\
 Monotone finite volumes, CFL & $k\sum_L\Lambda_{KL}\le m_K$ & $\Lambda_{KL}$ of the flux in the value of $K$ \\
+Two-point flux, squared energy norm & $R^2\bigl(\sum_\sigma m_\sigma d_\sigma\bigr)$ & $R$ error of the fluxes per unit area \\
 \bottomrule
 \end{longtable}}}
 
@@ -1791,6 +1792,52 @@ $v_{j+s}-v_j$ is a combination of $u_{j+s}-u_j$, $u_{j+2s}-u_{j+s}$ and $u_j-u_{
 \begin{remark}
 These schemes contain those of \cite[Section 6.2]{EGH} on a finite mesh, where $f$ is monotone and the CFL condition has the sum of the two Lipschitz constants. As noted there, the variation can increase on
 general meshes: the bound above needs a Cartesian grid. Harten's criterion is \cite[Theorem 6.1]{LeV}, where the coefficient $C_{j+s}$ has the index $j$.
+\end{remark}
+
+\subsection*{Two-point flux approximation of diffusion}
+$-\operatorname{div}(a\nabla u)=f$ in any dimension with Dirichlet conditions. $V$ is the set of cells, $B$ that of the boundary faces, $K(b)$ the cell of the face $b$. The transmissibilities $\tau_{KL}$ and $\tau_b$ are
+nonnegative and $\tau_{KL}=\tau_{LK}$, zero if $K$ and $L$ are not neighbours.
+\begin{definition}\lean{tpfa, tpfaEnergy}
+$(Au)_K=\sum_L\tau_{KL}(u_K-u_L)+\sum_{K(b)=K}\tau_bu_K$ and $\norm u_\tau^2=\frac12\sum_{K,L}\tau_{KL}(u_K-u_L)^2+\sum_b\tau_bu_{K(b)}^2$.
+\end{definition}
+\begin{lemma}[Summation by parts]\lean{sum_mul_flux, sum_tpfa_mul, sum_tpfa_mul_self}
+If $q_{KL}=-q_{LK}$, then $\sum_K\bigl(\sum_Lq_{KL}+\sum_{K(b)=K}q_b\bigr)v_K=\frac12\sum_{K,L}q_{KL}(v_K-v_L)+\sum_bq_bv_{K(b)}$. In particular $\sum_K(Au)_Kv_K$ is a symmetric form in $u$ and $v$, and $\sum_K(Au)_Ku_K=\norm u_\tau^2$.
+\end{lemma}
+\begin{proof}
+Exchange $K$ and $L$ in half of the sum.
+\uses{sum_mul_flux, sum_tpfa_mul, tpfa, tpfaEnergy}
+\mathlib{Finset.sum_comm, Finset.sum_fiberwise}
+\end{proof}
+\begin{theorem}[Maximum principle and well-posedness]\lean{nonneg_of_tpfa_nonneg, existsUnique_tpfa}
+Let every cell be connected to a boundary face with $\tau_b>0$ by a path of faces with positive transmissibility. If $Au\ge0$ then $u\ge0$. For every right-hand side the scheme has exactly one solution.
+\end{theorem}
+\begin{proof}
+If the minimum is negative, in a cell where it is attained all the terms of $(Au)_K$ are at most zero, hence they vanish. The minimum is attained in the neighbours too, and along the path up to the boundary, where
+$\tau_bu_K<0$: a contradiction. It follows that $A$ is injective, hence surjective.
+\uses{nonneg_of_tpfa_nonneg, tpfa}
+\mathlib{Finite.exists_min, LinearMap.injective_iff_surjective}
+\end{proof}
+\begin{theorem}[Error and consistency]\lean{tpfaEnergy_le}
+If $(Ae)_K=\sum_L\tau_{KL}\rho_{KL}+\sum_{K(b)=K}\tau_b\rho_b$ with $\rho_{KL}=-\rho_{LK}$, then $\norm e_\tau^2\le\frac12\sum_{K,L}\tau_{KL}\rho_{KL}^2+\sum_b\tau_b\rho_b^2$.
+\end{theorem}
+\begin{proof}
+Multiply by $e_K$, sum by parts, and use $2xy\le x^2+y^2$ on each face.
+\uses{sum_tpfa_mul_self, sum_mul_flux, tpfa, tpfaEnergy}
+\end{proof}
+\begin{theorem}[Convergence of order one]\lean{tpfaEnergy_le_of_consistent}
+Let $m_{KL}$, $m_b$ be the measures of the faces, $d_{KL}$, $d_b>0$ the distances of the centres on the two sides (of the centre from the face, at the boundary), $\tau=m/d$. Let the exact fluxes $q$ satisfy the balance
+$\sum_Lq_{KL}+\sum_{K(b)=K}q_b=F_K$, and let $u_K$, $g_b$ be the values of the exact solution at the centres and on the boundary, with
+\[\Bigl|\frac{m_{KL}}{d_{KL}}(u_K-u_L)-q_{KL}\Bigr|\le Rm_{KL},\qquad\Bigl|\frac{m_b}{d_b}(u_{K(b)}-g_b)-q_b\Bigr|\le Rm_b.\]
+If $U$ solves the scheme with source $F$ and boundary values $g$, then
+$\norm{u-U}_\tau^2\le R^2\bigl(\frac12\sum_{K,L}m_{KL}d_{KL}+\sum_bm_bd_b\bigr)$.
+\end{theorem}
+\begin{proof}
+The previous theorem with $\rho=\frac dm\bigl(\frac md(u_K-u_L)-q_{KL}\bigr)$, so that $\tau\rho^2\le R^2md$.
+\uses{tpfaEnergy_le, tpfa, tpfaEnergy}
+\end{proof}
+\begin{remark}
+This is the argument of \cite[Theorem 3.3]{EGH} without convection, with the constant. On an admissible mesh of $\Omega\subset\mathbb R^d$ the last factor is $d\abs\Omega$. The consistency of the fluxes, $R\le Ch$, is where the
+orthogonality of the mesh is needed: it is a hypothesis here.
 \end{remark}
 
 \section{Galerkin methods}
