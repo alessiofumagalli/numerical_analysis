@@ -58,6 +58,7 @@ public import NumericalAnalysis.Nonlinear.Newton
 public import NumericalAnalysis.Nonlinear.Secant
 public import NumericalAnalysis.ODE.AdamsBashforth
 public import NumericalAnalysis.ODE.Heun
+public import NumericalAnalysis.ODE.Leapfrog
 public import NumericalAnalysis.ODE.OneStep
 public import NumericalAnalysis.ODE.RungeKutta
 public import NumericalAnalysis.ODE.ThetaMethod
@@ -80,6 +81,7 @@ public import NumericalAnalysis.Variational.HodgeLaplacian
 public import NumericalAnalysis.Variational.InfSup
 public import NumericalAnalysis.Variational.InteriorPenalty
 public import NumericalAnalysis.Variational.LaxMilgram
+public import NumericalAnalysis.Variational.Maxwell
 public import NumericalAnalysis.Variational.MixedApproximation
 public import NumericalAnalysis.Variational.NavierStokes
 public import NumericalAnalysis.Variational.PerturbedSaddlePoint

@@ -10,8 +10,6 @@ import re, subprocess, sys, tempfile
 
 tex = open("blueprint/src/content.tex").read()
 split = lambda s: [x.strip() for x in s.split(",") if x.strip()]
-q = lambda n: "`" + ".".join(f"«{p}»" for p in n.split("."))
-arr = lambda ns: "#[" + ", ".join(ns) + "]"
 
 entries = []
 for m in re.finditer(r"\\lean\{([^}]*)\}", tex):
@@ -22,11 +20,12 @@ for m in re.finditer(r"\\lean\{([^}]*)\}", tex):
     entries.append((own, ["NumericalAnalysis." + n for n in cite("uses")], cite("mathlib")))
 print(f"{len(entries)} entries, {sum(len(e[0]) for e in entries)} declarations")
 
-rows = ",\n  ".join(f"({arr(map(q, a))}, {arr(map(q, b))}, {arr(map(q, c))})" for a, b, c in entries)
+# one entry per line, read by Lean at run time
+rows = "\n".join("|".join(" ".join(names) for names in e) for e in entries)
 lean = """import NumericalAnalysis
 open Lean Elab Command
-def entries : Array (Array Name × Array Name × Array Name) := #[
-  %s]
+def names (s : String) : Array Name :=
+  ((s.splitOn " ").filter (· != "")).toArray.map String.toName
 -- `foo.eq_1`, `foo.eq_def`: unfolding a definition, not a result to cite
 def isEqn : Name → Bool
   | .str _ s => s == "eq_def" || (s.startsWith "eq_" && (s.drop 3).all Char.isDigit)
@@ -34,7 +33,8 @@ def isEqn : Name → Bool
 run_cmd do
   let env ← getEnv
   let mut listed : NameSet := {}
-  for (own, uses, lib) in entries do
+  for row in (← IO.FS.readFile "%s").splitOn "\n" do
+    let [own, uses, lib] := (row.splitOn "|").map names | throwError "bad entry {row}"
     let mut used : NameSet := {}
     let mut todo := own
     -- auxiliary lemmas made by tactics (`foo._simp_1`, `foo._proof_1`) are opened as well
@@ -67,9 +67,10 @@ run_cmd do
       if n.isInternalDetail || listed.contains n || (env.getProjectionFnInfo? n).isSome then continue
       if (← liftCoreM (findDeclarationRanges? n)).isNone then continue
       logError m!"{n} has no LaTeX entry"
-""" % rows
-with tempfile.NamedTemporaryFile("w", suffix=".lean") as f:
-    f.write(lean); f.flush()
+"""
+with tempfile.NamedTemporaryFile("w") as data, tempfile.NamedTemporaryFile("w", suffix=".lean") as f:
+    data.write(rows); data.flush()
+    f.write(lean % data.name); f.flush()
     r = subprocess.run(["lake", "env", "lean", f.name], capture_output=True, text=True)
 out = re.sub(r"^/\S+: ?", "", r.stdout + r.stderr, flags=re.M).strip()
 print(out or "LaTeX and Lean agree")

@@ -128,6 +128,29 @@ variable {V₀ V₁ W₂ : Type*} [NormedAddCommGroup V₀] [InnerProductSpace �
   [NormedAddCommGroup V₁] [InnerProductSpace ℝ V₁] [NormedAddCommGroup W₂] [InnerProductSpace ℝ W₂]
   {d₀ : V₀ →L[ℝ] V₁} {d₁ : V₁ →L[ℝ] W₂} {c : ℝ}
 
+/-- **Cauchy-Schwarz for the product of the larger space**, `(v, w) = ⟪v, w⟫ - ⟪d v, d w⟫`. -/
+theorem abs_inner_sub_inner_le {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [NormedAddCommGroup W] [InnerProductSpace ℝ W] {d : V →L[ℝ] W} (hd : ∀ v, ‖d v‖ ≤ ‖v‖)
+    (v w : V) : |⟪v, w⟫ - ⟪d v, d w⟫| ≤ ‖v‖ * ‖w‖ := by
+  let i₀ : V →L[ℝ] V →L[ℝ] ℝ := innerSL ℝ
+  let i₁ : W →L[ℝ] W →L[ℝ] ℝ := innerSL ℝ
+  let b := i₀ - i₁.bilinearComp d d
+  have hb : ∀ x y, b x y = ⟪x, y⟫ - ⟪d x, d y⟫ := fun _ _ => rfl
+  have hb' : ∀ x, b x x = ‖x‖ ^ 2 - ‖d x‖ ^ 2 := fun x => by
+    rw [hb, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+  have h2 : ∀ x, 0 ≤ b x x := fun x => by
+    rw [hb', sub_nonneg]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hd x) 2
+  have h3 : b v w ^ 2 ≤ b v v * b w w :=
+    LinearMap.BilinForm.apply_sq_le_of_symm b.toBilinForm h2
+      ⟨fun x y => by
+        change b x y = b y x
+        rw [hb, hb, real_inner_comm x, real_inner_comm (d x)]⟩ v w
+  refine abs_le_of_sq_le_sq (h3.trans ?_) (by positivity)
+  rw [mul_pow, hb', hb']
+  exact mul_le_mul (sub_le_self _ (sq_nonneg _)) (sub_le_self _ (sq_nonneg _)) (hb' w ▸ h2 w)
+    (sq_nonneg _)
+
 /-- The harmonic forms: closed and orthogonal to the exact ones. -/
 noncomputable def harmonic (d₀ : V₀ →L[ℝ] V₁) (d₁ : V₁ →L[ℝ] W₂) : Submodule ℝ V₁ :=
   d₁.ker ⊓ d₀.rangeᗮ

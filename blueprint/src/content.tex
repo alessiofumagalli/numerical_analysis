@@ -122,6 +122,11 @@ Hodge Laplacian, error & $(cM)^2(21,\ 12\mu)$ & projections of norm at most $M$,
 Whitney forms, interpolation & $Lh(hD)^k$ & $D=\sum_i\norm{d\lambda_i}$, Lipschitz constant $L$ of the $k$-form \\
 Edge elements, interpolation & $Lh^2D$ (first kind), $2Lh^2D$ (second) & $D=\sum_i\norm{d\lambda_i}$, Lipschitz constant $L$ \\
 Edge elements, curl & $L'h(hD)^2$ & Lipschitz constant $L'$ of the curl \\
+Curl-curl, Galerkin & $\sqrt{\max(1,\kappa)/\min(1,\kappa)}$ & coefficient $\kappa$ of the term of order zero \\
+Curl-curl, regularization & $c^2$, $\kappa c^4$ & Poincar\'e constant $c$, data that vanish on the kernel \\
+Maxwell eigenvalues, from below & $1/(c^2-1)$, discrete $1/(c^2\norm\pi^2-1)$ & Poincar\'e constant $c$, cochain projection $\pi$ \\
+Leapfrog, stability & $\sqrt{\frac{2+k\gamma}{2-k\gamma}}$, $\frac2{2-k\gamma}$ & $\norm C\le\gamma$, $k\gamma<2$ \\
+Leapfrog, convergence & $\frac2{2-k\gamma}\,t_n\frac M{16}k^2$ & Lipschitz constant $M$ of the second derivatives \\
 \bottomrule
 \end{longtable}}}
 
@@ -3309,8 +3314,8 @@ The first line is $\sigma=d_0^*u$ in the products of the larger spaces, and the 
 \end{lemma}
 \begin{proof}
 (1) Take two of the test functions equal to zero. (3) $(\sigma,\tau)-(d_0\sigma,d_0\tau)$ is positive semidefinite, so the Cauchy--Schwarz inequality bounds it with $\norm\sigma\norm\tau$. The other terms contain each product of two norms at most once.
-\uses{hodgeForm, IsHodgeSolution, harmonic}
-\mathlib{LinearMap.BilinForm.apply_sq_le_of_symm, abs_real_inner_le_norm}
+\uses{abs_inner_sub_inner_le, hodgeForm, IsHodgeSolution, harmonic}
+\mathlib{abs_real_inner_le_norm}
 \end{proof}
 \begin{theorem}[Inf-sup condition]\lean{hodge_inf_sup}
 Let $V_0$, $V_1$ be complete, $\norm{d_0\tau}\le\norm\tau$, and let $d_0$ and $d_1$ satisfy Poincar\'e's inequality with constant $c\ge1$. For all $\sigma\in V_0$, $u\in V_1$, $p\in H$ there are $\tau\in V_0$, $v\in V_1$, $q\in H$ with
@@ -3382,6 +3387,138 @@ Take $v=d_0\tau$ in the second equation: $d_1d_0=0$, and $p$ is orthogonal to $d
 \end{proof}
 \begin{remark}
 The theory is in \cite[Theorems 3.2, 3.8, 3.9]{AFW10} and \cite[Theorems 4.8, 4.9, 5.4, 5.5]{Arnold}, where the constants are not computed: the explicit values have no second source. The test functions are the same, except for the sign of $q$ that goes with the sign of the last term of $B$. The constants depend on the mesh only through $M$ and $\mu$; a family of subcomplexes is stable if $M$ is bounded.
+\end{remark}
+
+\section{Maxwell's equations}\label{sec:maxwell}
+\subsection*{The curl-curl problem}
+$V$ and $W$ are real inner product spaces and $d:V\to W$ is linear with $\norm{dv}\le\norm v$. As in Section~\ref{sec:hilbertcomplex} the norm of $V$ is that of the graph, $(u,v)_W=(u,v)-(du,dv)$ is the product of the larger space and $\ker d$ may have infinite dimension. For Maxwell's equations $d$ is the curl on $V=H_0(\operatorname{curl})$, the product $(\cdot,\cdot)_W$ is weighted with the permittivity, and that of $W$ with the inverse of the permeability.
+\begin{lemma}\lean{abs_inner_sub_inner_le}
+$\abs{(u,v)_W}\le\norm u\norm v$.
+\end{lemma}
+\begin{proof}
+The form is symmetric and positive semidefinite: use the Cauchy--Schwarz inequality.
+\mathlib{LinearMap.BilinForm.apply_sq_le_of_symm}
+\end{proof}
+\begin{definition}\lean{IsCurlCurlSolution}
+Let $\kappa\in\mathbb R$ and let $F$ be a bounded linear functional on $V$. The \emph{curl-curl problem} is: $(du,dv)+\kappa(u,v)_W=F(v)$ for all $v\in V$.
+\end{definition}
+\begin{theorem}\lean{exists_curlCurl_form, existsUnique_curlCurl, curlCurl_galerkin_error}
+Let $\kappa>0$, $m=\min(1,\kappa)$, $M=\max(1,\kappa)$. If $V$ is complete the problem has exactly one solution, and $\norm u\le\norm F/m$. Let $u_h$ be the solution on a subspace $V_h$. For all $v\in V_h$
+\[ m\norm{u-u_h}^2\le M\norm{u-v}^2. \]
+\end{theorem}
+\begin{proof}
+The form is symmetric, and $m\norm v^2\le\norm{dv}^2+\kappa(\norm v^2-\norm{dv}^2)\le M\norm v^2$. Then use the Lax--Milgram lemma and C\'ea's lemma in the energy norm.
+\uses{IsCurlCurlSolution, lax_milgram, cea_symmetric}
+\mathlib{real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Robustness]\lean{curlCurl_orthogonal, curlCurl_norm_le, curlCurl_regularization}
+Let $F(z)=0$ for all $z\in\ker d$, and let Poincar\'e's inequality hold with constant $c$.
+\begin{enumerate}
+\item If $\kappa>0$ the solution is orthogonal to $\ker d$.
+\item If $\kappa\ge0$, every solution orthogonal to $\ker d$ satisfies $\norm u\le c^2\norm F$.
+\item If $\kappa>0$ and $u_0$ is the solution orthogonal to $\ker d$ for $\kappa=0$, then $\norm{u-u_0}\le\kappa c^4\norm F$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) For $z\in\ker d$ the equation is $\kappa(u,z)=0$. (2) $\norm u^2\le c^2\norm{du}^2\le c^2F(u)$. (3) $u-u_0$ is orthogonal to $\ker d$ and solves the problem with datum $-\kappa(u_0,\cdot)_W$, of norm at most $\kappa\norm{u_0}$, and that vanishes on $\ker d$. Apply (2) twice.
+\uses{IsCurlCurlSolution, HasPoincare, abs_inner_sub_inner_le, curlCurl_norm_le, curlCurl_orthogonal, mul_le_of_mul_sq_le}
+\mathlib{ContinuousLinearMap.opNorm_le_bound, ContinuousLinearMap.le_opNorm}
+\end{proof}
+The condition on $F$ is $\operatorname{div}J=0$ for the current. The problem with $\kappa=0$ and a multiplier for the constraint is the Hodge Laplacian of the previous section: magnetostatics.
+
+\subsection*{Eigenvalues}
+\begin{definition}\lean{IsMaxwellEigen}
+$\lambda$ is an \emph{eigenvalue} with eigenvector $u\ne0$ if $(du,dv)=\lambda(u,v)_W$ for all $v\in V$. For a resonant cavity $\lambda=\omega^2$.
+\end{definition}
+\begin{theorem}\lean{isMaxwellEigen_zero_iff, maxwell_eigenvalue_bound}
+The eigenvectors of $\lambda=0$ are the $u\ne0$ with $du=0$. Let Poincar\'e's inequality hold with constant $c$. If $\lambda\ne0$ is an eigenvalue, its eigenvectors are orthogonal to $\ker d$, $\lambda>0$ and $\lambda(c^2-1)\ge1$.
+\end{theorem}
+\begin{proof}
+With $v=z\in\ker d$ the equation is $\lambda(u,z)=0$. With $v=u$ it is $\norm{du}^2=\lambda(\norm u^2-\norm{du}^2)\le\lambda(c^2-1)\norm{du}^2$, and $du\ne0$ because $u$ is orthogonal to $\ker d$.
+\uses{IsMaxwellEigen, HasPoincare}
+\mathlib{real_inner_self_eq_norm_sq}
+\end{proof}
+If $\abs u\le C\abs{du}$ on $(\ker d)^\perp$ in the norms of the larger spaces, then $c^2=1+C^2$ and the bound is $\lambda\ge C^{-2}$.
+\begin{theorem}[No spurious eigenvalues near zero]\lean{maxwell_no_spurious}
+Let $V$ be complete, $V_h\subset V$ and let $\pi$ be a bounded cochain projection on $V_h$, in the sense of Section~\ref{sec:hilbertcomplex}. If $\lambda_h\ne0$ is an eigenvalue of the problem on $V_h$, then $\lambda_h(c^2\norm\pi^2-1)\ge1$.
+\end{theorem}
+\begin{proof}
+The discrete Poincar\'e inequality has constant $c\norm\pi$: apply the previous theorem to the restriction of $d$.
+\uses{maxwell_eigenvalue_bound, IsCochainProjection.hasPoincare₁, IsCochainProjection, IsMaxwellEigen, HasPoincare}
+\end{proof}
+\begin{remark}
+On $V=H_0(\operatorname{curl})$ Poincar\'e's inequality is that of Friedrichs, \cite[Section 11.1.2]{BBF}. The property of the last theorem is necessary for a correct approximation of the spectrum, and is not sufficient: the convergence of the eigenvalues needs the discrete compactness, proved in \cite{Kikuchi89} for the edge elements of lowest order; see \cite[Section 11.3]{BBF} and \cite{Boffi10}. It is not proved here.
+\end{remark}
+
+\subsection*{The equations in time: the leapfrog scheme}
+$V$ and $W$ are real inner product spaces, $C:V\to W$ is linear and bounded, $\norm{Cv}\le\gamma\norm v$ with $\gamma\ge0$. The problem is
+\[ (E',v)=(H,Cv)-(J,v),\qquad H'=-CE-K. \]
+For Maxwell's equations discretized in space, $C$ is the curl from the edge elements for the electric field to the space of the magnetic field, the products are weighted with the coefficients of the material, and $\gamma$ is of the order of the inverse of the mesh size. The same system is that of acoustics.
+\begin{theorem}[Energy]\lean{hasDerivAt_wave_energy}
+If $K=0$, then $\frac d{dt}\frac12(\norm E^2+\norm H^2)=-(J,E)$.
+\end{theorem}
+\begin{proof}
+Take $v=E$; the terms $\pm(H,CE)$ cancel.
+\mathlib{HasDerivAt.norm_sq}
+\end{proof}
+\begin{definition}[Leapfrog scheme]\lean{IsLeapfrog, leapfrogEnergy}
+Let $k$ be the time step, $E^n$ the unknown at the time $nk$ and $H^{n+1/2}$ that at $(n+\frac12)k$:
+\begin{align*}
+(E^{n+1}-E^n,v)&=k\bigl((H^{n+1/2},Cv)-(J^n,v)\bigr)&&\text{for all }v\in V,\\
+H^{n+3/2}-H^{n+1/2}&=-k\bigl(CE^{n+1}+K^n\bigr).
+\end{align*}
+The \emph{discrete energy} is $\mathcal E^n=\norm{E^n}^2+\norm{H^{n+1/2}}^2+k(H^{n+1/2},CE^n)$; without sources it is $\norm{E^n}^2+(H^{n+1/2},H^{n-1/2})$.
+\end{definition}
+\begin{theorem}\lean{exists_leapfrog, IsLeapfrog.inner_gauss}
+If $V$ and $W$ are complete the scheme has a solution for all initial data $E^0$, $H^{1/2}$. If $C\varphi=0$, then
+\[ (E^n,\varphi)=(E^0,\varphi)-k\sum_{j<n}(J^j,\varphi). \]
+\end{theorem}
+\begin{proof}
+$E^{n+1}=E^n+k(C^*H^{n+1/2}-J^n)$. For the second part take $v=\varphi$.
+\uses{IsLeapfrog}
+\mathlib{ContinuousLinearMap.adjoint_inner_left}
+\end{proof}
+If $V$ contains the gradients of a space of scalar functions, as the edge elements do, the second part is Gauss' law in weak form: it holds exactly at every step.
+\begin{theorem}[Balance of the energy]\lean{IsLeapfrog.energy_succ}
+$\mathcal E^{n+1}=\mathcal E^n-k\bigl((J^n,E^{n+1}+E^n)+(K^n,H^{n+3/2}+H^{n+1/2})\bigr)$.
+\end{theorem}
+\begin{proof}
+Take $v=E^{n+1}+E^n$ in the first equation, and multiply the second one by $H^{n+3/2}$ and by $H^{n+1/2}$.
+\uses{IsLeapfrog, leapfrogEnergy}
+\mathlib{real_inner_self_eq_norm_sq, real_inner_comm}
+\end{proof}
+\begin{theorem}[Stability]\lean{leapfrogEnergy_bounds, IsLeapfrog.norm_le}
+Let $N^n=(\norm{E^n}^2+\norm{H^{n+1/2}}^2)^{1/2}$. Then
+\[ \Bigl(1-\frac{k\gamma}2\Bigr)(N^n)^2\le\mathcal E^n\le\Bigl(1+\frac{k\gamma}2\Bigr)(N^n)^2, \]
+and, if $k\gamma<2$,
+\[ N^n\le\sqrt{\frac{2+k\gamma}{2-k\gamma}}\,N^0+\frac2{2-k\gamma}\,k\sum_{j<n}\bigl(\norm{J^j}^2+\norm{K^j}^2\bigr)^{1/2}. \]
+\end{theorem}
+\begin{proof}
+$\abs{(H,CE)}\le\gamma\norm H\norm E\le\frac\gamma2(\norm E^2+\norm H^2)$. Let $s=1-\frac{k\gamma}2$, $\rho_n=(\norm{J^n}^2+\norm{K^n}^2)^{1/2}$ and $e_n=\sqrt{\mathcal E^n}\ge\sqrt s\,N^n$. By the balance of the energy
+\[ e_{n+1}^2-e_n^2\le k\rho_n(N^{n+1}+N^n)\le\frac{k\rho_n}{\sqrt s}(e_{n+1}+e_n), \]
+so $e_{n+1}\le e_n+k\rho_n/\sqrt s$. Sum on the steps, and use $e_0\le\sqrt{1+\frac{k\gamma}2}\,N^0$.
+\uses{IsLeapfrog.energy_succ, IsLeapfrog, leapfrogEnergy}
+\mathlib{abs_real_inner_le_norm, Real.sqrt_le_sqrt}
+\end{proof}
+\begin{theorem}[The condition is sharp]\lean{exists_leapfrog_unbounded}
+Let $\varphi\in V$ and $\psi\in W$ be singular vectors: $C\varphi=\gamma\psi$ and $(\psi,Cv)=\gamma(\varphi,v)$ for all $v$. If $k\gamma>2$, the scheme without sources has a solution with $\norm{E^n}=q^n\norm\varphi$, $q>1$.
+\end{theorem}
+\begin{proof}
+$E^n=(-q)^n\varphi$ and $H^{n+1/2}=-\frac{q+1}{k\gamma}(-q)^n\psi$ solve the scheme if $(q+1)^2=(k\gamma)^2q$. For $\mu=(k\gamma)^2>4$ the larger root is $q=\frac12\bigl(\mu-2+\sqrt{\mu^2-4\mu}\bigr)>1$.
+\uses{IsLeapfrog}
+\mathlib{Real.sq_sqrt}
+\end{proof}
+\begin{theorem}[Convergence]\lean{norm_sub_sub_smul_midpoint_le, leapfrog_convergence}
+Let $V$ and $W$ be complete, let $e:\mathbb R\to V$ and $\eta:\mathbb R\to W$ be twice differentiable and solve the problem with source $j$ and $K=0$, and let $M$ be a Lipschitz constant of $e''$ and $\eta''$. If $k\gamma<2$ and $J^n=j((n+\frac12)k)$, the errors $a^n=E^n-e(nk)$ and $b^n=H^{n+1/2}-\eta((n+\frac12)k)$ satisfy
+\[ \bigl(\norm{a^n}^2+\norm{b^n}^2\bigr)^{1/2}\le\sqrt{\frac{2+k\gamma}{2-k\gamma}}\bigl(\norm{a^0}^2+\norm{b^0}^2\bigr)^{1/2}+\frac2{2-k\gamma}\,nk\,\frac M{16}k^2. \]
+\end{theorem}
+\begin{proof}
+The midpoint rule for $g'$ gives $\norm{g(t+k)-g(t)-kg'(t+\frac k2)}\le\frac M{24}k^3$. Hence the errors solve the scheme with sources of norm at most $\frac M{24}k^2$, and $\frac{\sqrt2}{24}\le\frac1{16}$. Use the stability.
+\uses{IsLeapfrog.norm_le, IsLeapfrog, norm_integral_sub_midpoint_le}
+\mathlib{intervalIntegral.integral_eq_sub_of_hasDerivAt}
+\end{proof}
+\begin{remark}
+The scheme is that of \cite{Yee66}, there with finite differences on staggered grids: it has the same form, with diagonal mass matrices. A similar energy and the condition on the step, $k\gamma<2$ in the notation here, are in \cite[Sections 5.4, 7.1]{KL17}, for a discontinuous Galerkin method. The explicit constants have no second source. The estimate concerns the discretization in time; $M$ is that of the solution of the problem discretized in space.
 \end{remark}
 
 \section{Mimetic finite differences}\label{sec:mimetic}
@@ -3831,4 +3968,8 @@ Theorem 15.6.
 \bibitem{Nedelec80} J.-C.~N\'ed\'elec, Mixed finite elements in $\mathbb R^3$, \emph{Numer. Math.} 35 (1980), 315--341.
 \bibitem{Nedelec86} J.-C.~N\'ed\'elec, A new family of mixed finite elements in $\mathbb R^3$, \emph{Numer. Math.} 50 (1986), 57--81.
 \bibitem{DefElement} The DefElement contributors, \emph{DefElement: an encyclopedia of finite element definitions}, \texttt{https://defelement.org}.
+\bibitem{Yee66} K.~S.~Yee, Numerical solution of initial boundary value problems involving Maxwell's equations in isotropic media, \emph{IEEE Trans. Antennas and Propagation} 14 (1966), 302--307.
+\bibitem{Kikuchi89} F.~Kikuchi, On a discrete compactness property for the N\'ed\'elec finite elements, \emph{J. Fac. Sci. Univ. Tokyo Sect. IA Math.} 36 (1989), 479--490.
+\bibitem{Boffi10} D.~Boffi, Finite element approximation of eigenvalue problems, \emph{Acta Numer.} 19 (2010), 1--120.
+\bibitem{KL17} B.~Kov\'acs, C.~Lubich, Stable and convergent fully discrete interior-exterior coupling of Maxwell's equations, \emph{Numer. Math.} 137 (2017), 91--117; arXiv:1605.04086.
 \end{thebibliography}

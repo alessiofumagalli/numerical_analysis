@@ -159,26 +159,7 @@ theorem hodge_inf_sup [CompleteSpace V₀] [CompleteSpace V₁] (hdd : ∀ τ, d
 theorem abs_hodgeForm_le (h₀ : ∀ τ, ‖d₀ τ‖ ≤ ‖τ‖) (h₁ : ∀ v, ‖d₁ v‖ ≤ ‖v‖) (σ : V₀) (u p : V₁)
     (τ : V₀) (v q : V₁) :
     |hodgeForm d₀ d₁ σ u p τ v q| ≤ (‖σ‖ + ‖u‖ + ‖p‖) * (‖τ‖ + ‖v‖ + ‖q‖) := by
-  have e1 : |⟪σ, τ⟫ - ⟪d₀ σ, d₀ τ⟫| ≤ ‖σ‖ * ‖τ‖ := by
-    -- Cauchy-Schwarz for a semidefinite product
-    let i₀ : V₀ →L[ℝ] V₀ →L[ℝ] ℝ := innerSL ℝ
-    let i₁ : V₁ →L[ℝ] V₁ →L[ℝ] ℝ := innerSL ℝ
-    let b := i₀ - i₁.bilinearComp d₀ d₀
-    have hb : ∀ x y, b x y = ⟪x, y⟫ - ⟪d₀ x, d₀ y⟫ := fun _ _ => rfl
-    have hb' : ∀ x, b x x = ‖x‖ ^ 2 - ‖d₀ x‖ ^ 2 := fun x => by
-      rw [hb, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
-    have h2 : ∀ x, 0 ≤ b x x := fun x => by
-      rw [hb', sub_nonneg]
-      exact pow_le_pow_left₀ (norm_nonneg _) (h₀ x) 2
-    have h3 : b σ τ ^ 2 ≤ b σ σ * b τ τ :=
-      LinearMap.BilinForm.apply_sq_le_of_symm b.toBilinForm h2
-        ⟨fun x y => by
-          change b x y = b y x
-          rw [hb, hb, real_inner_comm x, real_inner_comm (d₀ x)]⟩ σ τ
-    refine abs_le_of_sq_le_sq (h3.trans ?_) (by positivity)
-    rw [mul_pow, hb', hb']
-    refine mul_le_mul ?_ ?_ (hb' τ ▸ h2 τ) (sq_nonneg _) <;>
-      exact sub_le_self _ (sq_nonneg _)
+  have e1 := abs_inner_sub_inner_le h₀ σ τ
   have e2 : |⟪u, d₀ τ⟫| ≤ ‖u‖ * ‖τ‖ := (abs_real_inner_le_norm _ _).trans (by gcongr; exact h₀ τ)
   have e3 : |⟪d₀ σ, v⟫| ≤ ‖σ‖ * ‖v‖ := (abs_real_inner_le_norm _ _).trans (by gcongr; exact h₀ σ)
   have e4 : |⟪d₁ u, d₁ v⟫| ≤ ‖u‖ * ‖v‖ :=
