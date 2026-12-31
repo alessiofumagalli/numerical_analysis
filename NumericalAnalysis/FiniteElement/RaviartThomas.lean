@@ -6,6 +6,7 @@ Authors: Alessio Fumagalli
 module
 
 public import NumericalAnalysis.Analysis.ConvexCombination
+public import NumericalAnalysis.MeasureTheory.DivergenceSimplex
 
 /-!
 # The elements RT0 and BDM1 on a simplex
@@ -24,7 +25,8 @@ Multiplied by `d |T|` it is the flux of `w` through the face, since `|T| = |F i|
   freedom of that face.
 * `trace_fderiv_rt0Interp`, `trace_fderiv_bdm1Interp`: the divergence of both interpolants is given
   by the mean normal components of the field on the faces.
-* `isFaceMeasure_segment`: on triangles the uniform measure on an edge is a face measure.
+* `isFaceMeasure_simplexMeasure`: the uniform measure on a face has the moments that are used.
+* `integral_trace_fderiv_interp`: the integral of the divergence is preserved (commuting property).
 * `norm_rt0Interp_sub_le`, `norm_bdm1Interp_sub_le`: interpolation errors of order one and two.
 -/
 
@@ -35,37 +37,6 @@ open Finset MeasureTheory
 namespace NumericalAnalysis
 
 variable {ι X : Type*} [Fintype ι] [NormedAddCommGroup X] [NormedSpace ℝ X]
-
-section Coordinates
-
-variable (b : AffineBasis ι ℝ X)
-
-omit [Fintype ι] in
-theorem coord_linear_sub (i : ι) (x y : X) :
-    (b.coord i).linear (x - y) = b.coord i x - b.coord i y :=
-  (b.coord i).linear_apply_vsub x y
-
-theorem sum_coord_linear (w : X) : ∑ i, (b.coord i).linear w = 0 := by
-  have h := fun i => coord_linear_sub b i w 0
-  simp only [sub_zero] at h
-  simp only [h, sum_sub_distrib, b.sum_coord_apply_eq_one, sub_self]
-
-/-- A vector is recovered from its derivatives along the barycentric coordinates. -/
-theorem sum_coord_linear_smul_sub (w p : X) : ∑ i, (b.coord i).linear w • (b i - p) = w := by
-  have h := fun i => coord_linear_sub b i w 0
-  simp only [sub_zero] at h
-  simp only [smul_sub, sum_sub_distrib, ← sum_smul, sum_coord_linear, zero_smul, sub_zero]
-  simp only [h, sub_smul, sum_sub_distrib, b.linear_combination_coord_eq_self, sub_zero]
-
-/-- An affine map is the combination of its values at the vertices. -/
-theorem affine_apply_eq_sum {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (f : X →ᵃ[ℝ] Y) (x : X) :
-    f x = ∑ j, b.coord j x • f (b j) := by
-  have h : ∀ y, f y = f.linear y + f 0 := fun y => congrFun f.decomp y
-  simp only [h (b _), smul_add, sum_add_distrib, ← sum_smul, b.sum_coord_apply_eq_one, one_smul,
-    ← map_smul, ← map_sum, b.linear_combination_coord_eq_self]
-  exact h x
-
-end Coordinates
 
 /-! ### The space RT0 -/
 
@@ -241,61 +212,6 @@ structure IsFaceMeasure [DecidableEq ι] (b : AffineBasis ι ℝ X) (i : ι) (μ
   mem : ∀ᵐ y ∂μ, y ∈ convexHull ℝ (Set.range b) ∧ b.coord i y = 0
   moment (j k : ι) (hj : j ≠ i) (hk : k ≠ i) : ∫ y, b.coord j y * b.coord k y ∂μ =
     (if j = k then 2 else 1) / ((Fintype.card ι - 1) * Fintype.card ι)
-
-/-- On a triangle the uniform measure on the edge between `b j` and `b k` satisfies the
-hypotheses. -/
-theorem isFaceMeasure_segment [FiniteDimensional ℝ X] [DecidableEq ι] (b : AffineBasis ι ℝ X)
-    {i j k : ι} (hι : univ = {i, j, k}) (hij : i ≠ j) (hik : i ≠ k) (hjk : j ≠ k) :
-    IsFaceMeasure b i ((volume.restrict (Set.Icc (0 : ℝ) 1)).map
-      fun t => AffineMap.lineMap (b j) (b k) t) := by
-  have hγ : Measurable fun t : ℝ => (AffineMap.lineMap (b j) (b k) t : X) :=
-    AffineMap.lineMap_continuous.measurable
-  have hprob : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) := ⟨by simp⟩
-  have hc : ∀ (l : ι) (t : ℝ), b.coord l (AffineMap.lineMap (b j) (b k) t) =
-      (1 - t) * b.coord l (b j) + t * b.coord l (b k) := fun l t => by
-    rw [AffineMap.apply_lineMap, AffineMap.lineMap_apply_module, smul_eq_mul, smul_eq_mul]
-  have hcard : (Fintype.card ι : ℝ) = 3 := by
-    rw [← card_univ, hι, card_insert_of_notMem (by simp [hij, hik]), card_pair hjk]; norm_num
-  have hI : ∀ α β γ : ℝ, ∫ t in Set.Icc (0 : ℝ) 1, (α + β * t + γ * t ^ 2) =
-      α + β / 2 + γ / 3 := fun α β γ => by
-    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one,
-      intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-        (Continuous.intervalIntegrable (by fun_prop) _ _),
-      intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
-        (Continuous.intervalIntegrable (by fun_prop) _ _),
-      intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul, integral_id,
-      integral_pow, intervalIntegral.integral_const]
-    norm_num
-    ring
-  refine ⟨⟨by rw [Measure.map_apply hγ MeasurableSet.univ]; simp⟩, ?_, fun l m hl hm => ?_⟩
-  · have hcl : IsClosed {y | y ∈ convexHull ℝ (Set.range b) ∧ b.coord i y = 0} :=
-      ((Set.finite_range b).isCompact_convexHull ℝ).isClosed.inter
-        (isClosed_eq (AffineMap.continuous_of_finiteDimensional (b.coord i)) continuous_const)
-    rw [ae_map_iff hγ.aemeasurable hcl.measurableSet]
-    refine (ae_restrict_iff' measurableSet_Icc).mpr
-      (Filter.Eventually.of_forall fun t ht => ⟨?_, ?_⟩)
-    · exact (convex_convexHull ℝ _).lineMap_mem (subset_convexHull ℝ _ (Set.mem_range_self j))
-        (subset_convexHull ℝ _ (Set.mem_range_self k)) ht
-    · rw [hc, b.coord_apply_ne hij, b.coord_apply_ne hik]; ring
-  · have hcont : ∀ l, Continuous (b.coord l) := fun l =>
-      AffineMap.continuous_of_finiteDimensional (b.coord l)
-    have hlm : Continuous fun y => b.coord l y * b.coord m y := (hcont l).mul (hcont m)
-    rw [integral_map hγ.aemeasurable hlm.aestronglyMeasurable, hcard]
-    have hmem : ∀ l, l ≠ i → l = j ∨ l = k := fun l hl => by
-      have := mem_univ l
-      rw [hι] at this
-      simpa [hl] using this
-    have e1 : ∀ t : ℝ, (1 - t) * (1 - t) = 1 + -2 * t + 1 * t ^ 2 := fun t => by ring
-    have e2 : ∀ t : ℝ, (1 - t) * t = 0 + 1 * t + -1 * t ^ 2 := fun t => by ring
-    have e3 : ∀ t : ℝ, t * (1 - t) = 0 + 1 * t + -1 * t ^ 2 := fun t => by ring
-    have e4 : ∀ t : ℝ, t * t = 0 + 0 * t + 1 * t ^ 2 := fun t => by ring
-    rcases hmem l hl with rfl | rfl <;> rcases hmem m hm with rfl | rfl <;>
-      simp only [hc, b.coord_apply_eq, b.coord_apply_ne hjk, b.coord_apply_ne hjk.symm, mul_one,
-        mul_zero, add_zero, zero_add, e1, e2, e3, e4, hjk, hjk.symm, ite_true, ite_false]
-    · exact (hI 1 (-2) 1).trans (by norm_num)
-    · simpa using (hI 0 1 (-1)).trans (by norm_num)
-    · simpa using (hI 0 1 (-1)).trans (by norm_num)
-    · simpa using (hI 0 0 1).trans (by norm_num)
 
 /-- Mean on the face `i` of the normal component of `v`, divided by the height. -/
 noncomputable def rt0Dof (b : AffineBasis ι ℝ X) (μ : ι → Measure X) (v : X → X) (i : ι) : ℝ :=
@@ -612,5 +528,71 @@ theorem norm_bdm1Interp_sub_le [Nontrivial ι] (hμ : ∀ i, IsFaceMeasure b i (
   refine (norm_sub_sub_fderiv_le (convex_convexHull ℝ _) hv hM hx hy).trans ?_
   gcongr
   exact norm_sub_le_of_mem_convexHull hh hy hx
+
+/-! ### The uniform measure on the faces and the commuting property -/
+
+omit [DecidableEq ι] [Fintype ι] in
+/-- **The uniform measure on a face is a face measure**, in any dimension. -/
+theorem isFaceMeasure_simplexMeasure {n : ℕ} (b : AffineBasis (Fin (n + 2)) ℝ X)
+    (i : Fin (n + 2)) : IsFaceMeasure b i (simplexMeasure (b ∘ i.succAbove)) := by
+  have hcoord : ∀ k y, b.coord (i.succAbove k) (simplexPoint (b ∘ i.succAbove) y) = bary y k :=
+    fun k y => by
+      rw [simplexPoint, affine_sum_smul _ (sum_bary y)]
+      simp [b.coord_apply]
+  have hsub : convexHull ℝ (Set.range (b ∘ i.succAbove)) ⊆ convexHull ℝ (Set.range b) :=
+    convexHull_mono (Set.range_comp_subset_range _ _)
+  have hzero : ∀ x ∈ convexHull ℝ (Set.range (b ∘ i.succAbove)), b.coord i x = 0 := by
+    refine fun x hx => convexHull_min (t := {x | b.coord i x = 0}) ?_ ?_ hx
+    · rintro _ ⟨k, rfl⟩
+      exact b.coord_apply_ne (Fin.succAbove_ne i k).symm
+    · exact (convex_singleton (0 : ℝ)).affine_preimage (b.coord i)
+  refine ⟨isProbabilityMeasure_simplexMeasure _,
+    (ae_mem_simplexMeasure _).mono fun x hx => ⟨hsub hx, hzero x hx⟩, fun j k hj hk => ?_⟩
+  obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hj
+  obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq hk
+  have hc : Continuous fun y => b.coord (i.succAbove j) y * b.coord (i.succAbove k) y :=
+    (continuous_coord b _).mul (continuous_coord b _)
+  rw [integral_simplexMeasure hc.continuousOn, simplexAverage]
+  simp only [hcoord, smul_eq_mul, integral_bary_mul, Fin.succAbove_right_inj, Fintype.card_fin]
+  push_cast
+  ring_nf
+
+omit [DecidableEq ι] [Fintype ι] in
+/-- The divergence of the interpolant in RT0 is the average of the divergence of the field. -/
+theorem trace_fderiv_rt0Interp_eq_average {n : ℕ} (b : AffineBasis (Fin (n + 2)) ℝ X)
+    {v' : X → X →L[ℝ] X} (hv : ∀ x ∈ convexHull ℝ (Set.range b),
+      HasFDerivWithinAt v (v' x) (convexHull ℝ (Set.range b)) x)
+    (hv' : ContinuousOn v' (convexHull ℝ (Set.range b))) (x : X) :
+    LinearMap.trace ℝ X (fderiv ℝ (rt0Interp b (fun i => simplexMeasure (b ∘ i.succAbove)) v) x) =
+      simplexAverage b fun x => LinearMap.trace ℝ X (v' x) := by
+  have hd : (Module.finrank ℝ X : ℝ) = (n + 1 : ℕ) := by
+    have h := b.card_eq_finrank_add_one
+    rw [Fintype.card_fin] at h
+    exact_mod_cast (Nat.succ_injective h).symm
+  have hvc : ContinuousOn v (convexHull ℝ (Set.range b)) := fun x hx => (hv x hx).continuousWithinAt
+  rw [trace_fderiv_rt0Interp, simplexAverage_trace_fderiv b hv hv', hd]
+  congr 1
+  refine sum_congr rfl fun i _ => ?_
+  rw [rt0Dof, ← integral_neg, integral_simplexMeasure]
+  exact ((continuous_coord_linear b i).comp_continuousOn
+    (hvc.mono (convexHull_mono (Set.range_comp_subset_range _ _)))).neg
+
+omit [DecidableEq ι] [Fintype ι] in
+/-- **Commuting property of RT0 and BDM1 on a simplex of any dimension**: the integral of the
+divergence is preserved, for any Haar measure. -/
+theorem integral_trace_fderiv_interp {n : ℕ} (b : AffineBasis (Fin (n + 2)) ℝ X) (m : Measure X)
+    [m.IsAddHaarMeasure] {v' : X → X →L[ℝ] X} (hv : ∀ x ∈ convexHull ℝ (Set.range b),
+      HasFDerivWithinAt v (v' x) (convexHull ℝ (Set.range b)) x)
+    (hv' : ContinuousOn v' (convexHull ℝ (Set.range b))) :
+    (∫ x in convexHull ℝ (Set.range b), LinearMap.trace ℝ X
+        (fderiv ℝ (rt0Interp b (fun i => simplexMeasure (b ∘ i.succAbove)) v) x) ∂m =
+      ∫ x in convexHull ℝ (Set.range b), LinearMap.trace ℝ X (v' x) ∂m) ∧
+    ∫ x in convexHull ℝ (Set.range b), LinearMap.trace ℝ X
+        (fderiv ℝ (bdm1Interp b (fun i => simplexMeasure (b ∘ i.succAbove)) v) x) ∂m =
+      ∫ x in convexHull ℝ (Set.range b), LinearMap.trace ℝ X (v' x) ∂m := by
+  have hvc : ContinuousOn v (convexHull ℝ (Set.range b)) := fun x hx => (hv x hx).continuousWithinAt
+  simp only [trace_fderiv_bdm1Interp (isFaceMeasure_simplexMeasure b) hvc,
+    trace_fderiv_rt0Interp_eq_average b hv hv', and_self]
+  rw [setIntegral_convexHull_eq b m, setIntegral_convexHull_eq b m, simplexAverage_const]
 
 end NumericalAnalysis

@@ -1,0 +1,537 @@
+/-
+Copyright (c) 2026 Alessio Fumagalli. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alessio Fumagalli
+-/
+module
+
+public import Mathlib
+
+/-!
+# Integrals on simplices
+
+A simplex of dimension `n` is given by its vertices `p : Fin (n + 1) → X` in a normed space of any
+dimension, and it is parametrized by the corner simplex `{y | 0 ≤ y i, ∑ i, y i ≤ 1}` of `ℝⁿ`.
+
+## Main results
+
+* `integral_one_sub_sum_pow`: `∫ (1 - ∑ i, y i) ^ k = k ! / (n + k)!`, hence the volume `1 / n !`.
+* `simplexAverage_comp_perm`: the average does not depend on the order of the vertices.
+* `simplexAverage_bary`, `simplexAverage_bary_mul`: first and second moments of the barycentric
+  coordinates.
+* `integral_simplexMeasure`: the average as an integral for the uniform measure.
+* `simplexAverage_fderiv_sub`: the average of the derivative along the edge from `p b` to `p a` is
+  `n + 1` times the difference of the averages on the two faces opposite to `b` and to `a`.
+-/
+
+@[expose] public section
+
+open Finset MeasureTheory
+open scoped Nat
+
+namespace NumericalAnalysis
+
+variable {n : ℕ}
+
+/-- The simplex of `ℝⁿ` with vertices the origin and the unit vectors. -/
+def cornerSimplex (n : ℕ) : Set (Fin n → ℝ) := {y | (∀ i, 0 ≤ y i) ∧ ∑ i, y i ≤ 1}
+
+/-- The barycentric coordinates of a point of the corner simplex; the first one is that of the
+origin. -/
+def bary (y : Fin n → ℝ) : Fin (n + 1) → ℝ := Fin.cons (1 - ∑ i, y i) y
+
+theorem sum_bary (y : Fin n → ℝ) : ∑ i, bary y i = 1 := by
+  simp [bary, Fin.sum_univ_succ]
+
+theorem mem_cornerSimplex_iff {y : Fin n → ℝ} : y ∈ cornerSimplex n ↔ ∀ i, 0 ≤ bary y i := by
+  simp [cornerSimplex, bary, Fin.forall_fin_succ, and_comm]
+
+theorem continuous_bary : Continuous (bary : (Fin n → ℝ) → Fin (n + 1) → ℝ) := by
+  refine continuous_pi fun i => ?_
+  refine Fin.cases ?_ (fun i => ?_) i
+  · simp only [bary, Fin.cons_zero]; fun_prop
+  · simp only [bary, Fin.cons_succ]; fun_prop
+
+theorem isCompact_cornerSimplex (n : ℕ) : IsCompact (cornerSimplex n) := by
+  refine (isCompact_Icc (a := (0 : Fin n → ℝ)) (b := 1)).of_isClosed_subset ?_ fun y hy =>
+    ⟨hy.1, fun i => (single_le_sum (fun j _ => hy.1 j) (mem_univ i)).trans hy.2⟩
+  have h : cornerSimplex n = ⋂ i, {y | 0 ≤ bary y i} := by
+    ext y; simp [mem_cornerSimplex_iff]
+  rw [h]
+  exact isClosed_iInter fun i =>
+    isClosed_le continuous_const ((continuous_apply i).comp continuous_bary)
+
+theorem cons_mem_cornerSimplex_iff {t : ℝ} {y : Fin n → ℝ} :
+    (Fin.cons t y : Fin (n + 1) → ℝ) ∈ cornerSimplex (n + 1) ↔
+      y ∈ cornerSimplex n ∧ t ∈ Set.Icc 0 (1 - ∑ i, y i) := by
+  simp only [cornerSimplex, Set.mem_ofPred_eq, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ,
+    Fin.sum_univ_succ, Set.mem_Icc]
+  constructor
+  · rintro ⟨⟨h1, h2⟩, h3⟩
+    exact ⟨⟨h2, by linarith⟩, h1, by linarith⟩
+  · rintro ⟨⟨h2, _⟩, h1, h3⟩
+    exact ⟨⟨h1, h2⟩, by linarith⟩
+
+section Integrals
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- Integration on the corner simplex along the first variable. -/
+theorem integral_cornerSimplex_succ {g : (Fin (n + 1) → ℝ) → E}
+    (hg : ContinuousOn g (cornerSimplex (n + 1))) :
+    ∫ x in cornerSimplex (n + 1), g x =
+      ∫ y in cornerSimplex n, ∫ t in (0 : ℝ)..(1 - ∑ i, y i), g (Fin.cons t y) := by
+  have hS := (isCompact_cornerSimplex (n + 1)).measurableSet
+  have hS' := (isCompact_cornerSimplex n).measurableSet
+  set e := (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) 0).symm
+  have he : MeasurePreserving e := (volume_preserving_piFinSuccAbove (fun _ => ℝ) 0).symm _
+  have hea : ∀ z : ℝ × (Fin n → ℝ), e z = Fin.cons z.1 z.2 := fun z => by
+    simp [e, MeasurableEquiv.piFinSuccAbove]
+  have hint : Integrable ((cornerSimplex (n + 1)).indicator g) :=
+    (integrable_indicator_iff hS).mpr (hg.integrableOn_compact (isCompact_cornerSimplex _))
+  have hint' : Integrable (fun z => (cornerSimplex (n + 1)).indicator g (e z))
+      ((volume : Measure ℝ).prod (volume : Measure (Fin n → ℝ))) :=
+    (he.integrable_comp_emb e.measurableEmbedding).mpr hint
+  rw [← integral_indicator hS, ← he.integral_comp e.measurableEmbedding, Measure.volume_eq_prod,
+    integral_prod_symm _ hint',
+    ← integral_indicator hS']
+  congr 1
+  ext y
+  by_cases hy : y ∈ cornerSimplex n
+  · rw [Set.indicator_of_mem hy, intervalIntegral.integral_of_le (sub_nonneg.mpr hy.2),
+      ← integral_Icc_eq_integral_Ioc, ← integral_indicator measurableSet_Icc]
+    congr 1
+    ext t
+    rw [hea]
+    by_cases ht : t ∈ Set.Icc 0 (1 - ∑ i, y i)
+    · rw [Set.indicator_of_mem ht, Set.indicator_of_mem (cons_mem_cornerSimplex_iff.mpr ⟨hy, ht⟩)]
+    · rw [Set.indicator_of_notMem ht,
+        Set.indicator_of_notMem fun h => ht (cons_mem_cornerSimplex_iff.mp h).2]
+  · rw [Set.indicator_of_notMem hy]
+    refine integral_eq_zero_of_ae (Filter.Eventually.of_forall fun t => ?_)
+    simp only [hea]
+    exact Set.indicator_of_notMem (fun h => hy (cons_mem_cornerSimplex_iff.mp h).1) _
+
+end Integrals
+
+/-- Powers of the first barycentric coordinate. -/
+theorem integral_one_sub_sum_pow (n k : ℕ) :
+    ∫ y in cornerSimplex n, (1 - ∑ i, y i) ^ k = (k ! : ℝ) / (n + k)! := by
+  induction n generalizing k with
+  | zero =>
+    have h : cornerSimplex 0 = Set.univ := by ext y; simp [cornerSimplex]
+    have h1 : (k ! : ℝ) ≠ 0 := by positivity
+    simp [h, h1, Measure.volume_pi_eq_dirac 0]
+  | succ n ih =>
+    rw [integral_cornerSimplex_succ (Continuous.continuousOn (by fun_prop))]
+    have h : ∀ y : Fin n → ℝ, ∫ t in (0 : ℝ)..(1 - ∑ i, y i),
+        (1 - ∑ i, (Fin.cons t y : Fin (n + 1) → ℝ) i) ^ k = (1 - ∑ i, y i) ^ (k + 1) / (k + 1) := by
+      intro y
+      have h1 : ∀ t : ℝ, (1 - ∑ i, (Fin.cons t y : Fin (n + 1) → ℝ) i) ^ k =
+          ((1 - ∑ i, y i) - t) ^ k := fun t => by
+        rw [Fin.sum_univ_succ]; simp only [Fin.cons_zero, Fin.cons_succ]; ring
+      simp only [h1]
+      rw [intervalIntegral.integral_comp_sub_left (fun t => t ^ k), sub_self, sub_zero,
+        integral_pow]
+      simp
+    simp only [h]
+    rw [integral_div, ih, Nat.factorial_succ, show n + (k + 1) = n + 1 + k by ring]
+    push_cast
+    have h1 : (k : ℝ) + 1 ≠ 0 := by positivity
+    field_simp
+
+/-- The volume of the corner simplex is `1 / n !`. -/
+theorem volume_real_cornerSimplex (n : ℕ) : volume.real (cornerSimplex n) = (n ! : ℝ)⁻¹ := by
+  have h := integral_one_sub_sum_pow n 0
+  simpa using h
+
+/-! ### Permutations of the vertices -/
+
+/-- The affine map of `ℝⁿ` that permutes the vertices of the corner simplex. -/
+def permCorner (π : Equiv.Perm (Fin (n + 1))) (y : Fin n → ℝ) : Fin n → ℝ :=
+  fun i => bary y (π i.succ)
+
+theorem bary_permCorner (π : Equiv.Perm (Fin (n + 1))) (y : Fin n → ℝ) :
+    bary (permCorner π y) = bary y ∘ π := by
+  have h := (Equiv.sum_comp π (bary y)).trans (sum_bary y)
+  rw [Fin.sum_univ_succ] at h
+  ext i
+  refine Fin.cases ?_ (fun i => ?_) i
+  · simp only [bary, permCorner, Fin.cons_zero, Function.comp_apply] at h ⊢
+    linarith
+  · rw [bary, Fin.cons_succ]
+    rfl
+
+theorem permCorner_symm (π : Equiv.Perm (Fin (n + 1))) (y : Fin n → ℝ) :
+    permCorner π.symm (permCorner π y) = y := by
+  ext i
+  rw [permCorner, bary_permCorner]
+  simp [bary]
+
+/-- It preserves the measure: it is affine and maps to itself a set of positive finite measure. -/
+theorem measurePreserving_permCorner (π : Equiv.Perm (Fin (n + 1))) :
+    MeasurePreserving (permCorner π) := by
+  -- the linear part
+  have hlin : ∀ i : Fin (n + 1), ∃ l : (Fin n → ℝ) →ₗ[ℝ] ℝ, ∀ y, bary y i = l y + bary 0 i := by
+    refine Fin.cases ⟨-∑ i, LinearMap.proj i, fun y => ?_⟩ fun i => ⟨LinearMap.proj i, fun y => ?_⟩
+    · simp [bary]; ring
+    · simp [bary]
+  choose l hl using hlin
+  set L : Equiv.Perm (Fin (n + 1)) → (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ) :=
+    fun π => LinearMap.pi fun i => l (π i.succ)
+  have hL : ∀ π y, permCorner π y = L π y + permCorner π 0 := fun π y => by
+    ext i; exact hl _ _
+  have hinj : Function.Injective (L π) := fun x y h => by
+    have h1 : permCorner π x = permCorner π y := by rw [hL π x, hL π y, h]
+    rw [← permCorner_symm π x, h1, permCorner_symm]
+  have hdet : LinearMap.det (L π) ≠ 0 := by
+    have h := LinearEquiv.isUnit_det' (LinearEquiv.ofInjectiveEndo (L π) hinj)
+    exact h.ne_zero
+  have hmeas : Measurable (permCorner π) := by
+    have : Continuous (permCorner π) :=
+      continuous_pi fun i => (continuous_apply _).comp continuous_bary
+    exact this.measurable
+  have hmap : Measure.map (permCorner π) volume =
+      ENNReal.ofReal |(LinearMap.det (L π))⁻¹| • volume := by
+    have h1 : permCorner π = (fun x => x + permCorner π 0) ∘ L π := funext (hL π)
+    have h2 : Measurable (L π) := (LinearMap.continuous_of_finiteDimensional _).measurable
+    rw [h1, ← Measure.map_map (measurable_add_const _) h2,
+      Measure.map_linearMap_addHaar_eq_smul_addHaar volume hdet,
+      Measure.map_smul _ (measurable_add_const _).aemeasurable,
+      map_add_right_eq_self]
+  have hpre : permCorner π ⁻¹' cornerSimplex n = cornerSimplex n := by
+    ext y
+    rw [Set.mem_preimage, mem_cornerSimplex_iff, mem_cornerSimplex_iff, bary_permCorner]
+    exact π.forall_congr_right (q := fun i => 0 ≤ bary y i)
+  have hS := (isCompact_cornerSimplex n).measurableSet
+  have h0 : volume (cornerSimplex n) ≠ 0 := fun h => by
+    have h1 := volume_real_cornerSimplex n
+    rw [Measure.real, h, ENNReal.toReal_zero] at h1
+    exact (inv_ne_zero (by positivity : (n ! : ℝ) ≠ 0)) h1.symm
+  have h2 := congrArg (fun μ => μ (cornerSimplex n)) hmap
+  simp only [Measure.map_apply hmeas hS, hpre, smul_apply, smul_eq_mul] at h2
+  have h3 : ENNReal.ofReal |(LinearMap.det (L π))⁻¹| = 1 := by
+    have h4 := (ENNReal.mul_left_inj h0 (isCompact_cornerSimplex n).measure_lt_top.ne).mp
+      ((one_mul _).trans h2)
+    exact h4.symm
+  exact ⟨hmeas, by rw [hmap, h3, one_smul]⟩
+
+section Average
+
+variable {X E : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup E]
+  [NormedSpace ℝ E]
+
+/-- The point with barycentric coordinates `bary y` in the simplex with vertices `p`. -/
+def simplexPoint (p : Fin (n + 1) → X) (y : Fin n → ℝ) : X := ∑ i, bary y i • p i
+
+/-- The average of `f` on the simplex with vertices `p`, for the uniform measure. -/
+noncomputable def simplexAverage (p : Fin (n + 1) → X) (f : X → E) : E :=
+  (n ! : ℝ) • ∫ y in cornerSimplex n, f (simplexPoint p y)
+
+theorem continuous_simplexPoint (p : Fin (n + 1) → X) : Continuous (simplexPoint p) :=
+  continuous_finsetSum _ fun i _ => ((continuous_apply i).comp continuous_bary).smul
+    continuous_const
+
+theorem simplexPoint_mem (p : Fin (n + 1) → X) {y : Fin n → ℝ} (hy : y ∈ cornerSimplex n) :
+    simplexPoint p y ∈ convexHull ℝ (Set.range p) :=
+  (convex_convexHull ℝ _).sum_mem (fun i _ => mem_cornerSimplex_iff.mp hy i) (sum_bary y)
+    fun i _ => subset_convexHull ℝ _ (Set.mem_range_self i)
+
+omit [NormedSpace ℝ E] in
+theorem integrableOn_comp_simplexPoint {p : Fin (n + 1) → X} {f : X → E}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p))) :
+    IntegrableOn (fun y => f (simplexPoint p y)) (cornerSimplex n) :=
+  (hf.comp (continuous_simplexPoint p).continuousOn
+    fun _ hy => simplexPoint_mem p hy).integrableOn_compact (isCompact_cornerSimplex n)
+
+theorem simplexAverage_const [CompleteSpace E] (p : Fin (n + 1) → X) (c : E) :
+    simplexAverage p (fun _ => c) = c := by
+  rw [simplexAverage, setIntegral_const, volume_real_cornerSimplex, smul_smul,
+    mul_inv_cancel₀ (by positivity), one_smul]
+
+theorem simplexAverage_congr {p : Fin (n + 1) → X} {f g : X → E}
+    (h : ∀ x ∈ convexHull ℝ (Set.range p), f x = g x) :
+    simplexAverage p f = simplexAverage p g := by
+  rw [simplexAverage, simplexAverage,
+    setIntegral_congr_fun (isCompact_cornerSimplex n).measurableSet
+      fun y hy => h _ (simplexPoint_mem p hy)]
+
+theorem simplexAverage_add {p : Fin (n + 1) → X} {f g : X → E}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p)))
+    (hg : ContinuousOn g (convexHull ℝ (Set.range p))) :
+    simplexAverage p (fun x => f x + g x) = simplexAverage p f + simplexAverage p g := by
+  rw [simplexAverage, integral_add (integrableOn_comp_simplexPoint hf)
+    (integrableOn_comp_simplexPoint hg), smul_add]
+  rfl
+
+theorem simplexAverage_smul (p : Fin (n + 1) → X) (c : ℝ) (f : X → E) :
+    simplexAverage p (fun x => c • f x) = c • simplexAverage p f := by
+  rw [simplexAverage, integral_smul, smul_comm]
+  rfl
+
+theorem simplexAverage_sum {κ : Type*} (s : Finset κ) {p : Fin (n + 1) → X} {f : κ → X → E}
+    (hf : ∀ k ∈ s, ContinuousOn (f k) (convexHull ℝ (Set.range p))) :
+    simplexAverage p (fun x => ∑ k ∈ s, f k x) = ∑ k ∈ s, simplexAverage p (f k) := by
+  rw [simplexAverage, integral_finsetSum _ fun k hk => integrableOn_comp_simplexPoint (hf k hk),
+    smul_sum]
+  rfl
+
+/-- The average does not depend on the order of the vertices. -/
+theorem simplexAverage_comp_perm (p : Fin (n + 1) → X) (π : Equiv.Perm (Fin (n + 1)))
+    (f : X → E) : simplexAverage (p ∘ π) f = simplexAverage p f := by
+  have h : ∀ y, simplexPoint (p ∘ π) y = simplexPoint p (permCorner π.symm y) := fun y => by
+    rw [simplexPoint, simplexPoint, bary_permCorner,
+      ← Equiv.sum_comp π fun i => (bary y ∘ π.symm) i • p i]
+    simp
+  let e : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) :=
+    { toFun := permCorner π.symm
+      invFun := permCorner π
+      left_inv := permCorner_symm π.symm
+      right_inv := permCorner_symm π
+      measurable_toFun := by exact (measurePreserving_permCorner π.symm).measurable
+      measurable_invFun := by exact (measurePreserving_permCorner π).measurable }
+  have hemb : MeasurableEmbedding (permCorner π.symm) := e.measurableEmbedding
+  have hpre : permCorner π.symm ⁻¹' cornerSimplex n = cornerSimplex n := by
+    ext y
+    rw [Set.mem_preimage, mem_cornerSimplex_iff, mem_cornerSimplex_iff, bary_permCorner]
+    exact π.symm.forall_congr_right (q := fun i => 0 ≤ bary y i)
+  have h1 := (measurePreserving_permCorner π.symm).setIntegral_preimage_emb hemb
+    (fun y => f (simplexPoint p y)) (cornerSimplex n)
+  rw [hpre] at h1
+  simp only [simplexAverage, h, h1]
+
+/-- The uniform probability on the simplex with vertices `p`. -/
+noncomputable def simplexMeasure [MeasurableSpace X] (p : Fin (n + 1) → X) : Measure X :=
+  (n ! : ENNReal) • (volume.restrict (cornerSimplex n)).map (simplexPoint p)
+
+section Measure
+
+variable [MeasurableSpace X] [BorelSpace X]
+
+theorem ae_mem_map_simplexPoint (p : Fin (n + 1) → X) :
+    ∀ᵐ x ∂(volume.restrict (cornerSimplex n)).map (simplexPoint p),
+      x ∈ convexHull ℝ (Set.range p) :=
+  (ae_map_iff (p := fun x => x ∈ convexHull ℝ (Set.range p))
+    (continuous_simplexPoint p).aemeasurable
+    ((Set.finite_range p).isCompact_convexHull ℝ).measurableSet).mpr
+    ((ae_restrict_iff' (isCompact_cornerSimplex n).measurableSet).mpr
+      (Filter.Eventually.of_forall fun _ hy => simplexPoint_mem p hy))
+
+theorem ae_mem_simplexMeasure (p : Fin (n + 1) → X) :
+    ∀ᵐ x ∂simplexMeasure p, x ∈ convexHull ℝ (Set.range p) :=
+  Measure.ae_smul_measure (ae_mem_map_simplexPoint p) _
+
+theorem isProbabilityMeasure_simplexMeasure (p : Fin (n + 1) → X) :
+    IsProbabilityMeasure (simplexMeasure p) := by
+  constructor
+  have h := volume_real_cornerSimplex n
+  have hS := (isCompact_cornerSimplex n).measure_lt_top (μ := volume)
+  rw [Measure.real, ← ENNReal.toReal_natCast, ← ENNReal.toReal_inv,
+    ENNReal.toReal_eq_toReal_iff' hS.ne (by simp [Nat.factorial_ne_zero])] at h
+  rw [simplexMeasure, smul_apply, Measure.map_apply (continuous_simplexPoint p).measurable
+    MeasurableSet.univ, Set.preimage_univ, Measure.restrict_apply_univ, h, smul_eq_mul]
+  exact ENNReal.mul_inv_cancel (by simp [Nat.factorial_ne_zero]) (ENNReal.natCast_ne_top _)
+
+theorem integral_simplexMeasure {p : Fin (n + 1) → X} {f : X → E}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p))) :
+    ∫ x, f x ∂simplexMeasure p = simplexAverage p f := by
+  have hK := (Set.finite_range p).isCompact_convexHull ℝ
+  have h := hf.aestronglyMeasurable_of_isCompact
+    (μ := (volume.restrict (cornerSimplex n)).map (simplexPoint p)) hK hK.measurableSet
+  rw [Measure.restrict_eq_self_of_ae_mem (ae_mem_map_simplexPoint p)] at h
+  rw [simplexMeasure, integral_smul_measure,
+    integral_map (continuous_simplexPoint p).aemeasurable h, simplexAverage]
+  simp
+
+end Measure
+
+/-! ### Moments -/
+
+/-- The integrals of functions of the barycentric coordinates are symmetric. -/
+theorem integral_bary_comp_perm (π : Equiv.Perm (Fin (n + 1))) (g : (Fin (n + 1) → ℝ) → ℝ) :
+    ∫ y in cornerSimplex n, g (bary y ∘ π) = ∫ y in cornerSimplex n, g (bary y) := by
+  have h := simplexAverage_comp_perm (fun i => Pi.single i (1 : ℝ)) π.symm g
+  have h1 : ∀ (π : Equiv.Perm (Fin (n + 1))) y,
+      simplexPoint ((fun i => (Pi.single i (1 : ℝ) : Fin (n + 1) → ℝ)) ∘ π.symm) y =
+        bary y ∘ π := fun π y => by
+    ext k
+    simp only [simplexPoint, Function.comp_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
+    rw [← Equiv.sum_comp π]
+    simp [Pi.single_apply]
+  have h2 := h1 1
+  simp only [Equiv.Perm.coe_one, Function.comp_id, ← Equiv.Perm.inv_def, inv_one] at h2
+  simp only [simplexAverage, h1, h2] at h
+  exact smul_right_injective ℝ (by positivity : (n ! : ℝ) ≠ 0) h
+
+/-- First moments: `n ! ∫ λ i = 1 / (n + 1)`. -/
+theorem integral_bary (i : Fin (n + 1)) :
+    (n ! : ℝ) * ∫ y in cornerSimplex n, bary y i = 1 / (n + 1) := by
+  have h := integral_bary_comp_perm (Equiv.swap 0 i) fun z => z 0
+  simp only [Function.comp_apply, Equiv.swap_apply_left] at h
+  have h1 := integral_one_sub_sum_pow n 1
+  simp only [pow_one] at h1
+  have h2 : ∀ y : Fin n → ℝ, bary y 0 = 1 - ∑ i, y i := fun y => rfl
+  simp only [h, h2, h1, Nat.factorial_succ]
+  push_cast
+  have : (n ! : ℝ) ≠ 0 := by positivity
+  simp only [Nat.factorial_zero]
+  field_simp
+  norm_num
+
+/-- Second moments: `n ! ∫ λ i λ j = (1 + δ) / ((n + 1) (n + 2))`. -/
+theorem integral_bary_mul (i j : Fin (n + 1)) :
+    (n ! : ℝ) * ∫ y in cornerSimplex n, bary y i * bary y j =
+      (if i = j then 2 else 1) / ((n + 1) * (n + 2)) := by
+  have hf : (n ! : ℝ) ≠ 0 := by positivity
+  have hdiag : ∀ i : Fin (n + 1), (n ! : ℝ) * ∫ y in cornerSimplex n, bary y i * bary y i =
+      2 / ((n + 1) * (n + 2)) := fun i => by
+    have h := integral_bary_comp_perm (Equiv.swap 0 i) fun z => z 0 * z 0
+    simp only [Function.comp_apply, Equiv.swap_apply_left] at h
+    have h1 := integral_one_sub_sum_pow n 2
+    have h2 : ∀ y : Fin n → ℝ, bary y 0 * bary y 0 = (1 - ∑ i, y i) ^ 2 := fun y => by
+      rw [sq]; rfl
+    simp only [h, h2, h1, Nat.factorial_succ]
+    push_cast
+    simp only [Nat.factorial_zero]
+    field_simp
+    ring
+  rcases eq_or_ne i j with rfl | hij
+  · rw [hdiag]; simp
+  -- the moments with `k ≠ i` are equal, and the sum on `k` is the first moment
+  have hsymm : ∀ k ≠ i, ∫ y in cornerSimplex n, bary y i * bary y k =
+      ∫ y in cornerSimplex n, bary y i * bary y j := fun k hk => by
+    have h := integral_bary_comp_perm (Equiv.swap j k) fun z => z i * z j
+    simpa [Equiv.swap_apply_of_ne_of_ne hij hk.symm] using h
+  have hint : ∀ k, IntegrableOn (fun y : Fin n → ℝ => bary y i * bary y k) (cornerSimplex n) :=
+    fun k => (((continuous_apply i).comp continuous_bary).mul
+      ((continuous_apply k).comp continuous_bary)).continuousOn.integrableOn_compact
+        (isCompact_cornerSimplex n)
+  have hsum : ∑ k, ∫ y in cornerSimplex n, bary y i * bary y k =
+      ∫ y in cornerSimplex n, bary y i := by
+    rw [← integral_finsetSum _ fun k _ => hint k]
+    simp only [← mul_sum, sum_bary, mul_one]
+  rw [← add_sum_erase _ _ (mem_univ i), sum_congr rfl fun k hk => hsymm k (ne_of_mem_erase hk),
+    sum_const, card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin, Nat.add_sub_cancel,
+    nsmul_eq_mul] at hsum
+  have h1 := congrArg (fun x => (n ! : ℝ) * x) hsum
+  rw [mul_add, hdiag, integral_bary] at h1
+  have hn : (n : ℝ) ≠ 0 := by
+    have : n ≠ 0 := fun h => by
+      subst h
+      exact hij (Subsingleton.elim (α := Fin 1) i j)
+    exact_mod_cast this
+  rw [ite_eq_right hij]
+  have h2 : (n : ℝ) * ((n ! : ℝ) * ∫ y in cornerSimplex n, bary y i * bary y j) =
+      n * (1 / ((n + 1) * (n + 2))) := by
+    have h3 : (n : ℝ) * (1 / ((n + 1) * (n + 2))) = 1 / (n + 1) - 2 / ((n + 1) * (n + 2)) := by
+      field_simp; ring
+    rw [h3, ← h1]; ring
+  exact mul_left_cancel₀ hn h2
+
+/-! ### The fundamental theorem of calculus along an edge -/
+
+theorem simplexPoint_cons (p : Fin (n + 2) → X) (t : ℝ) (y : Fin n → ℝ) :
+    simplexPoint p (Fin.cons t y) = simplexPoint (p ∘ Fin.succAbove 1) y + t • (p 1 - p 0) := by
+  have h : ∀ i : Fin n, Fin.succAbove (1 : Fin (n + 2)) i.succ = i.succ.succ := fun i => by
+    rw [← Fin.succ_zero_eq_one, Fin.succ_succAbove_succ, Fin.succAbove_zero]
+  simp only [simplexPoint, bary, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+    Function.comp_apply, h, Fin.succ_zero_eq_one, Fin.one_succAbove_zero]
+  module
+
+theorem simplexPoint_cons_one_sub (p : Fin (n + 2) → X) (y : Fin n → ℝ) :
+    simplexPoint p (Fin.cons (1 - ∑ i, y i) y) = simplexPoint (p ∘ Fin.succAbove 0) y := by
+  simp only [simplexPoint, bary, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+    Function.comp_apply, Fin.succAbove_zero, Fin.succ_zero_eq_one]
+  module
+
+theorem simplexAverage_fderiv_sub_aux [CompleteSpace E] {p : Fin (n + 2) → X} {f : X → E}
+    {f' : X → X →L[ℝ] E}
+    (hf : ∀ x ∈ convexHull ℝ (Set.range p),
+      HasFDerivWithinAt f (f' x) (convexHull ℝ (Set.range p)) x)
+    (hf' : ContinuousOn f' (convexHull ℝ (Set.range p))) :
+    simplexAverage p (fun x => f' x (p 1 - p 0)) = ((n + 1 : ℕ) : ℝ) •
+      (simplexAverage (p ∘ Fin.succAbove 0) f - simplexAverage (p ∘ Fin.succAbove 1) f) := by
+  set K := convexHull ℝ (Set.range p) with hK
+  have hfc : ContinuousOn f K := fun x hx => (hf x hx).continuousWithinAt
+  have hsub : ∀ j : Fin (n + 2), convexHull ℝ (Set.range (p ∘ j.succAbove)) ⊆ K := fun j =>
+    convexHull_mono (Set.range_comp_subset_range _ _)
+  have hf'c : ContinuousOn (fun x => f' x (p 1 - p 0)) K := hf'.clm_apply continuousOn_const
+  have hg : ContinuousOn (fun y => f' (simplexPoint p y) (p 1 - p 0)) (cornerSimplex (n + 1)) :=
+    hf'c.comp (continuous_simplexPoint p).continuousOn fun _ hy => simplexPoint_mem p hy
+  have key : ∀ y ∈ cornerSimplex n, ∫ t in (0 : ℝ)..(1 - ∑ i, y i),
+      f' (simplexPoint p (Fin.cons t y)) (p 1 - p 0) =
+      f (simplexPoint (p ∘ Fin.succAbove 0) y) - f (simplexPoint (p ∘ Fin.succAbove 1) y) := by
+    intro y hy
+    have hle : 0 ≤ 1 - ∑ i, y i := sub_nonneg.mpr hy.2
+    have hmem : ∀ t ∈ Set.Icc 0 (1 - ∑ i, y i), simplexPoint p (Fin.cons t y) ∈ K := fun t ht =>
+      simplexPoint_mem p (cons_mem_cornerSimplex_iff.mpr ⟨hy, ht⟩)
+    have hline : ∀ t : ℝ,
+        HasDerivAt (fun t : ℝ => simplexPoint p (Fin.cons t y)) (p 1 - p 0) t := fun t => by
+      simp only [simplexPoint_cons]
+      have h := ((hasDerivAt_id t).smul_const (p 1 - p 0)).const_add
+        (simplexPoint (p ∘ Fin.succAbove 1) y)
+      rw [one_smul] at h
+      exact h
+    have hcont : Continuous fun t : ℝ => simplexPoint p (Fin.cons t y) :=
+      continuous_iff_continuousAt.mpr fun t => (hline t).continuousAt
+    have h1 := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hle
+      (f := fun t => f (simplexPoint p (Fin.cons t y)))
+      (f' := fun t => f' (simplexPoint p (Fin.cons t y)) (p 1 - p 0))
+      (hfc.comp hcont.continuousOn hmem) (fun t ht => ?_) ?_
+    · rw [h1, simplexPoint_cons_one_sub, simplexPoint_cons p 0, zero_smul, add_zero]
+    · have h2 := (hf _ (hmem t (Set.Ioo_subset_Icc_self ht))).comp_hasDerivWithinAt t
+        (hline t).hasDerivWithinAt hmem
+      exact h2.hasDerivAt (Icc_mem_nhds ht.1 ht.2)
+    · refine ContinuousOn.intervalIntegrable ?_
+      rw [Set.uIcc_of_le hle]
+      exact hf'c.comp hcont.continuousOn hmem
+  rw [simplexAverage, integral_cornerSimplex_succ hg,
+    setIntegral_congr_fun (isCompact_cornerSimplex n).measurableSet key,
+    integral_sub (integrableOn_comp_simplexPoint (hfc.mono (hsub 0)))
+      (integrableOn_comp_simplexPoint (hfc.mono (hsub 1))), simplexAverage, simplexAverage,
+    ← smul_sub, smul_smul, Nat.factorial_succ]
+  push_cast
+  rfl
+
+/-- A permutation of the vertices permutes the vertices of the faces. -/
+theorem exists_perm_comp_succAbove (π : Equiv.Perm (Fin (n + 2))) (j : Fin (n + 2)) :
+    ∃ ρ : Equiv.Perm (Fin (n + 1)), π ∘ j.succAbove = (π j).succAbove ∘ ρ := by
+  refine ⟨(finSuccAboveEquiv j).trans ((π.subtypeEquiv fun a => by simp).trans
+    (finSuccAboveEquiv (π j)).symm), ?_⟩
+  ext i
+  have h : ∀ z : {x // x ≠ π j}, (π j).succAbove ((finSuccAboveEquiv (π j)).symm z) = z :=
+    fun z => congrArg Subtype.val ((finSuccAboveEquiv (π j)).apply_symm_apply z)
+  simp only [Function.comp_apply, Equiv.trans_apply, h]
+  rfl
+
+/-- **The fundamental theorem of calculus on a simplex.** -/
+theorem simplexAverage_fderiv_sub [CompleteSpace E] {p : Fin (n + 2) → X} {f : X → E}
+    {f' : X → X →L[ℝ] E}
+    (hf : ∀ x ∈ convexHull ℝ (Set.range p),
+      HasFDerivWithinAt f (f' x) (convexHull ℝ (Set.range p)) x)
+    (hf' : ContinuousOn f' (convexHull ℝ (Set.range p))) (a b : Fin (n + 2)) :
+    simplexAverage p (fun x => f' x (p a - p b)) = ((n + 1 : ℕ) : ℝ) •
+      (simplexAverage (p ∘ b.succAbove) f - simplexAverage (p ∘ a.succAbove) f) := by
+  rcases eq_or_ne a b with rfl | hab
+  · simp [simplexAverage]
+  obtain ⟨π, hπ0, hπ1⟩ : ∃ π : Equiv.Perm (Fin (n + 2)), π 0 = b ∧ π 1 = a := by
+    refine ⟨Equiv.swap (Equiv.swap 0 b 1) a * Equiv.swap 0 b, ?_, ?_⟩
+    · have h : b ≠ Equiv.swap 0 b 1 := fun h => by
+        have h1 : Equiv.swap (0 : Fin (n + 2)) b 0 = Equiv.swap 0 b 1 := by
+          rw [Equiv.swap_apply_left]; exact h
+        exact zero_ne_one ((Equiv.swap 0 b).injective h1)
+      rw [Equiv.Perm.mul_apply, Equiv.swap_apply_left, Equiv.swap_apply_of_ne_of_ne h hab.symm]
+    · rw [Equiv.Perm.mul_apply, Equiv.swap_apply_left]
+  have hr : Set.range (p ∘ π) = Set.range p := π.surjective.range_comp p
+  have hface : ∀ j, simplexAverage ((p ∘ π) ∘ j.succAbove) f =
+      simplexAverage (p ∘ (π j).succAbove) f := fun j => by
+    obtain ⟨ρ, hρ⟩ := exists_perm_comp_succAbove π j
+    rw [Function.comp_assoc, hρ, ← Function.comp_assoc, simplexAverage_comp_perm]
+  have h := simplexAverage_fderiv_sub_aux (p := p ∘ π) (f := f) (f' := f') (by rwa [hr])
+    (by rwa [hr])
+  rw [hface, hface, simplexAverage_comp_perm] at h
+  simpa only [Function.comp_apply, hπ0, hπ1] using h
+
+end Average
+
+end NumericalAnalysis
