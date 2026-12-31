@@ -40,6 +40,7 @@ public import NumericalAnalysis.FiniteElement.QuasiInterpolation
 public import NumericalAnalysis.FiniteElement.RaviartThomas
 public import NumericalAnalysis.FiniteElement.RaviartThomasBox
 public import NumericalAnalysis.FiniteElement.Simplex
+public import NumericalAnalysis.FiniteElement.TaylorHood
 public import NumericalAnalysis.FiniteElement.WhitneyForms
 public import NumericalAnalysis.FiniteElement.WhitneyInterpolation
 public import NumericalAnalysis.FiniteVolume.Monotone

@@ -46,6 +46,16 @@ theorem simplexAverage_prod_coord (b : AffineBasis (Fin (n + 1)) ℝ X) (α : Fi
   simp only [simplexAverage, coord_simplexPoint, integral_prod_bary_pow, smul_eq_mul]
   rw [mul_div_assoc]
 
+/-- The averages of the products of two coordinates. -/
+theorem simplexAverage_coord_mul_coord (b : AffineBasis (Fin (n + 1)) ℝ X)
+    (i k : Fin (n + 1)) : simplexAverage b (fun x => b.coord i x * b.coord k x) =
+      ((n + 1) * (n + 2) : ℝ)⁻¹ * (1 + if i = k then 1 else 0) := by
+  have h := integral_bary_mul i k
+  rw [simplexAverage]
+  simp only [coord_simplexPoint, smul_eq_mul]
+  rw [h]
+  split_ifs <;> ring
+
 /-- The bubble function of a simplex. -/
 noncomputable def bubble (b : AffineBasis (Fin (n + 1)) ℝ X) (x : X) : ℝ := ∏ i, b.coord i x
 

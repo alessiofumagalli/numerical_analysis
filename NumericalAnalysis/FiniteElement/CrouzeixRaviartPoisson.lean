@@ -55,15 +55,9 @@ theorem simplexAverage_affine_sub_sq_le (b : AffineBasis (Fin (n + 1)) ℝ X) (w
     push_cast
     field_simp
     ring
-  have h3 : ∀ i k, simplexAverage b (fun x => b.coord i x * b.coord k x) =
-      ((n + 1) * (n + 2) : ℝ)⁻¹ * (1 + if i = k then 1 else 0) := fun i k => by
-    have h4 := integral_bary_mul i k
-    rw [simplexAverage]
-    simp only [coord_simplexPoint, smul_eq_mul]
-    rw [h4]
-    split_ifs <;> ring
   simp only [h1]
-  rw [simplexAverage_sum_mul_sq (fun i => (b.coord i).continuous_of_finiteDimensional) h3, h2,
+  rw [simplexAverage_sum_mul_sq (fun i => (b.coord i).continuous_of_finiteDimensional)
+    (simplexAverage_coord_mul_coord b), h2,
     zero_pow two_ne_zero, zero_add]
   -- compare with the middle point of the interval of the values
   obtain ⟨i₀, hi₀⟩ := Finite.exists_min c

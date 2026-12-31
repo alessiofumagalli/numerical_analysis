@@ -145,6 +145,8 @@ Bernardi--Raugel, inf-sup & $\beta_h\ge\beta/\sqrt{C_{BR}}$ & $C_{BR}$ explicit 
 MINI element, inf-sup & $\beta_h\ge\beta/\sqrt{C_{M}}$ & $C_{M}$ explicit in $d,N,\rho,\gamma$, see Section~\ref{sec:br} \\
 Affine functions on a simplex & $\norm{w-\bar w}\le\frac h{2\sqrt{d+2}}\norm{\nabla w}$ & Thm.~\ref{thm:affpoincare} \\
 Crouzeix--Raviart, consistency & $\rho$ (flux), $\frac1{2\sqrt{d+2}}$ (oscillation of $f$) & Thm.~\ref{thm:crconsistency} \\
+Taylor--Hood, bubbles of the edges & $\frac1{(d+1)(d+2)}$ (pressure), $\frac{4\gamma}{d+1}$ (energy) & times the squares of the differences of $q$ along the edges \\
+Taylor--Hood, inf-sup & $\beta_h\ge\beta^2/\sqrt{C_{T}}$ & $C_{T}=4\bigl(2\beta^2C_s+\gamma((d+1)(d+2))^3C_e^2\bigr)$, Thm.~\ref{thm:thinfsup} \\
 \bottomrule
 \end{longtable}}}
 
@@ -3481,6 +3483,84 @@ Take $v=Iu$ in Theorems~\ref{thm:minidiv} and~\ref{thm:minifortin}.
 The discrete inf-sup constant is at least $\beta/\sqrt{C_{M}}$, as in \cite{ABF84}. As for the Bernardi--Raugel element, the field $u$ is given by the continuous inf-sup condition, which is a hypothesis here, and that $u$ is piecewise $C^1$ avoids Sobolev spaces.
 \end{remark}
 
+\subsection*{The Taylor--Hood element for the Stokes problem}
+In the element of \cite{TH73} the velocity is continuous of degree two and the pressure is continuous and affine. The first proofs of its stability are in \cite{BP79} and \cite{Verfurth84}, for $d=2$; for $d=3$ and higher degrees see \cite{Boffi97}, and \cite[Ch.~54]{EGdg}, \cite[Sec.~8.8]{BBF} for other proofs. Here $d$ is any dimension. The mesh, $\omega_K$ and the norms are as for the MINI element, $a^K_i$ are the vertices of $K$ and $\lambda_i$ the barycentric coordinates.
+\begin{definition}\lean{IsLagrangeFamily, edgeBubbleField, edgeBubbleDeriv, edgeSum, innerEdge, edgeBubbleFamily, taylorHoodStability}
+The velocities are the families $v_K$ with components of degree at most $k$ on $K$, equal on the common faces and zero on the faces in $\mathcal B$; here $k=2$. Let $\chi_{ij}=0$ if $a^K_i,a^K_j$ are in the same face of $\mathcal B$ and $\chi_{ij}=1$ otherwise. For a pressure $q$ let
+\[ F_K=-\sum_{i,j}\chi_{ij}\,(q(a_i)-q(a_j))\,\lambda_i\lambda_j\,(a_i-a_j),\qquad D_K=\sum_{i,j}\chi_{ij}\,(q(a_i)-q(a_j))^2 . \]
+The derivative of $F_K$ along $w$ is written $\partial_wF_K=-2\sum_{i,j}\chi_{ij}(q(a_i)-q(a_j))\,\partial_w\lambda_i\,\lambda_j\,(a_i-a_j)$. Let $C_{T}=4\bigl(2\beta^2C_s+\gamma((d+1)(d+2))^3C_e^2\bigr)$, with $C_s,C_e$ as in Definition~\ref{def:regularmesh}.
+\end{definition}
+\begin{lemma}\lean{innerEdge_mem, innerEdge_comm, contDiff_edgeBubbleField, hasLineDerivAt_edgeBubbleField}
+$0\le\chi_{ij}=\chi_{ji}\le1$, the field $F_K$ is smooth and $\partial_wF_K$ is its derivative.
+\end{lemma}
+\begin{proof}
+The product rule gives two sums, equal by the symmetry of $\chi$ and because $(q(a_i)-q(a_j))(a_i-a_j)$ is symmetric.
+\uses{coord_linear_sub, edgeBubbleField, edgeBubbleDeriv, innerEdge, contDiff_affineMap}
+\end{proof}
+\begin{lemma}[Averages of products of two coordinates]\lean{simplexAverage_coord_mul_coord}
+$\overline{\lambda_i\lambda_j}=\frac{1+\delta_{ij}}{(d+1)(d+2)}$.
+\end{lemma}
+\begin{proof}
+Integrate on the reference simplex.
+\uses{coord_simplexPoint, integral_bary_mul}
+\end{proof}
+\begin{theorem}[The bubbles of the edges on a simplex]\label{thm:edgebubble}\lean{simplexAverage_edgeBubbleField, simplexAverage_edgeBubbleDeriv_sq_le, edgeSum_le}
+If the edges of $K$ are not longer than $h$,
+\[ \overline{F_K\cdot\nabla q}=-\frac{D_K}{(d+1)(d+2)},\qquad \overline{\abs{\partial_wF_K}^2}\le\frac{4h^2}{d+1}\sum_i(\partial_w\lambda_i)^2D_K,\qquad D_K\le2(d+1)^2(d+2)\,\overline{q^2}. \]
+\end{theorem}
+\begin{proof}
+$(a_i-a_j)\cdot\nabla q=q(a_i)-q(a_j)$, and the terms with $i=j$ are zero. For the energy, $\partial_wF_K=\sum_j\lambda_jc_j$ with $c_j$ constant; the square of the norm is convex, $\overline{\lambda_j}=\frac1{d+1}$, and $\abs{c_j}^2\le4h^2\sum_i(\partial_w\lambda_i)^2\sum_i\chi_{ij}(q(a_i)-q(a_j))^2$ by the Cauchy--Schwarz inequality. For the last
+bound, $(x-y)^2\le2x^2+2y^2$ gives $D_K\le4(d+1)\sum_iq(a_i)^2$, and $\overline{q^2}\ge\frac1{(d+1)(d+2)}\sum_iq(a_i)^2$.
+\uses{affine_apply_eq_sum, simplexAverage_sum_mul_sq, simplexAverage_smul, simplexAverage_sum, simplexAverage_mono, simplexAverage_affine, simplexAverage_coord_mul_coord}
+\end{proof}
+\begin{lemma}[Conformity]\label{lem:edgeconf}\lean{IsLagrangeFamily.add_smul, isLagrangeFamily_quasiInterp, edgeBubbleFamily_eq_of_mem, isLagrangeFamily_edgeBubble}
+The combinations of two velocities, the quasi-interpolants and the family $(F_K)$ are velocities.
+\end{lemma}
+\begin{proof}
+On a face only the bubbles of its edges are not zero, and they depend only on the values of $q$ in the vertices of the face. On a face in $\mathcal B$ all these edges have $\chi_{ij}=0$.
+\uses{exists_perm_of_range_eq, affine_eqOn_convexHull, polySimplex_mono, quasiInterp_eq_of_face_eq, sum_coord_mem_polySimplex, quasiInterp_eq_zero_of_mem, coord_eq_zero_of_mem_meshFace, mul_mem_polySimplex, vertexAffine_apply, IsLagrangeFamily, innerEdge, edgeBubbleFamily}
+\end{proof}
+\begin{theorem}[Integration by parts]\label{thm:pressparts}\lean{sum_mul_divergence_eq}
+Let $v_K$ be of class $C^1$ on $K$, with equal values on the common faces and zero on the faces in $\mathcal B$. For every continuous affine pressure, $\sum_K\omega_K\overline{q_K\operatorname{div}v_K}_K=-\sum_K\omega_K\overline{v_K\cdot\nabla q_K}_K$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:meshparts}.
+\uses{sum_integral_mul_divergence}
+\end{proof}
+\begin{lemma}\label{lem:thmesh}\lean{sum_edgeBubble_energy_le, sq_sum_quasiInterp_error_le}
+On a regular mesh let $D=\sum_K\omega_KD_K$. Then $\abs{F}_{1,h}^2\le\frac{4\gamma}{d+1}D$. Suppose that in every simplex there is a vertex $a$ such that no other vertex of the simplex is with $a$ in a face of $\mathcal B$. If $u$ is piecewise $C^1$ and $P u$ is its quasi-interpolant,
+\[ \Bigl(\sum_K\omega_K\overline{(u-Pu)\cdot\nabla q_K}_K\Bigr)^2\le C_e\,\abs u_1^2\,\frac D2 . \]
+\end{lemma}
+\begin{proof}
+The first claim is Theorem~\ref{thm:edgebubble}, as $h_K^2\sum_{i}\abs{\nabla\lambda_i}^2\le\gamma$. For the second, $\nabla q_K=\sum_{i}(q(a_i)-q(a))\nabla\lambda_i$, thus $\abs{(u-Pu)\cdot\nabla q_K}^2\le\abs{u-Pu}^2\sum_i\abs{\nabla\lambda_i}^2\sum_i(q(a_i)-q(a))^2$. The last sum is at most $D_K/2$, because every edge from $a$ has $\chi=1$ and is counted twice in $D_K$.
+Then the Cauchy--Schwarz inequality on the mesh and Theorem~\ref{thm:quasi}.
+\uses{vertexAffine_vertex, mem_meshStar, simplexAverage_smul, affine_ext, hasLineDerivAt_edgeBubbleField, simplexAverage_mono, simplexAverage_const, norm_simplexAverage_sq_le, sum_norm_vertexAffine_linear_sq_le, simplexAverage_edgeBubbleDeriv_sq_le, sum_quasiInterp_error_sq_le, innerEdge_mem, innerEdge_comm}
+\end{proof}
+\begin{lemma}\lean{sum_lineDeriv_add_smul_sq_le}
+For $P$ affine and $F$ of class $C^1$ on $K$, $\overline{\norm{\nabla(rP+sF)}^2}\le2r^2\norm{\nabla P}^2+2s^2\,\overline{\norm{\nabla F}^2}$.
+\end{lemma}
+\begin{proof}
+$\norm{x+y}^2\le2\norm x^2+2\norm y^2$.
+\uses{simplexAverage_smul, simplexAverage_const, simplexAverage_norm_add_sq_le}
+\end{proof}
+\begin{theorem}[Discrete inf-sup condition]\label{thm:thinfsup}\lean{taylorHood_inf_sup}
+On a regular conforming mesh let the stars be connected through the faces, and suppose that in every simplex there is a vertex such that no other vertex of the simplex is with it in a face of $\mathcal B$. Let $q$ be a continuous affine pressure, and let $u$ be piecewise $C^1$, zero on the faces in $\mathcal B$, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\abs u_1\le\norm q$, $\beta>0$. Then there is a velocity $v$ of
+degree two with
+\[ (q,\operatorname{div}v)=\norm q^2,\qquad \beta^2\abs v_{1,h}\le\sqrt{C_{T}}\,\norm q . \]
+\end{theorem}
+\begin{proof}
+Let $c_0=(d+1)(d+2)$, $t=\frac{c_0C_e}{4\beta^2}$ and $w=Pu+tF$. By Theorems~\ref{thm:pressparts} and~\ref{thm:edgebubble}, $(q,\operatorname{div}w)=\norm q^2+e+\frac{tD}{c_0}$, with $e=\sum_K\omega_K\overline{(u-Pu)\cdot\nabla q_K}_K$. By Lemma~\ref{lem:thmesh},
+\[ e^2\le\frac{C_e}{\beta^2}\norm q^2\frac D2\le\frac14\Bigl(\norm q^2+\frac{C_eD}{2\beta^2}\Bigr)^2, \]
+and $\frac{tD}{c_0}=\frac{C_eD}{4\beta^2}$, thus $(q,\operatorname{div}w)\ge\frac12\norm q^2$. Take $v=rw$ with $r=\norm q^2/(q,\operatorname{div}w)\le2$. Then
+\[ \abs v_{1,h}^2\le4\Bigl(2C_s\abs u_1^2+2t^2\frac{4\gamma}{d+1}D\Bigr),\qquad D\le2(d+1)^2(d+2)\norm q^2, \]
+and the constants are collected in $C_{T}$.
+\uses{innerEdge_mem, poincareConstant_nonneg, simplexAverage_smul, simplexAverage_add, contDiff_affineMap, contDiff_edgeBubbleField, simplexAverage_sq_nonneg, IsLagrangeFamily.add_smul, simplexAverage_sub, exists_isNodal, sum_mul_divergence_eq, simplexAverage_edgeBubbleField, sq_sum_quasiInterp_error_le, isLagrangeFamily_quasiInterp, isLagrangeFamily_edgeBubble, sum_edgeBubble_energy_le, sum_quasiInterp_linear_sq_le, edgeSum_le, sum_lineDeriv_add_smul_sq_le}
+\end{proof}
+\begin{remark}
+The idea of comparing the pressure with the continuous problem and with its own gradient is Verf\"urth's \cite{Verfurth84}. The hypothesis on the mesh says that all the edges from one vertex of each simplex are inner, up to edges with the two ends on different faces of $\mathcal B$. For $d=2$ it is false only if a triangle has at least two edges in $\mathcal B$. It holds if every simplex has a vertex that is not on the boundary. For $d=3$ it is
+not enough to have three inner edges: if they form a face, they control only two components of $\nabla q$. The constant $\beta^2$ in place of $\beta$ comes from the choice of $t$.
+\end{remark}
+
 \subsection*{The Crouzeix--Raviart element for the Poisson problem}
 The mesh is conforming with boundary $\mathcal B$, $\omega_K$ is the volume of $K$ and $h_K$ bounds its edges. The space $V_h$ is the Crouzeix--Raviart one of Section~\ref{sec:cr}, with zero averages on the faces in $\mathcal B$, and $\nabla_h$ is the gradient on each simplex. For a weight $a_K\ge0$ let
 \[ \norm q_a^2=\sum_K\omega_Ka_K\,\overline{q^2}_K, \]
@@ -3509,7 +3589,7 @@ Let $w$ be affine on a simplex of dimension $d$ with edges of length at most $h$
 \end{theorem}
 \begin{proof}
 Let $c_i=w(b_i)-\bar w$. Then $\sum_ic_i=0$, as $\bar w$ is the mean of the values at the vertices, and $w-\bar w=\sum_ic_i\lambda_i$. From $\overline{\lambda_i\lambda_j}=\frac{1+\delta_{ij}}{(d+1)(d+2)}$ the left-hand side is $\frac1{(d+1)(d+2)}\sum_ic_i^2$. The $c_i$ are in an interval of length at most $h\abs{\nabla w}$, with middle point $r$, so $\sum_ic_i^2\le\sum_i(c_i-r)^2\le(d+1)\frac{h^2\abs{\nabla w}^2}4$.
-\uses{simplexAverage_affine, affine_apply_eq_sum, coord_simplexPoint, integral_bary_mul, simplexAverage_sum_mul_sq}
+\uses{simplexAverage_coord_mul_coord, simplexAverage_affine, affine_apply_eq_sum, simplexAverage_sum_mul_sq}
 \mathlib{Finite.exists_min, Finite.exists_max, ContinuousLinearMap.le_opNorm, AffineMap.linear_apply_vsub}
 \end{proof}
 For $d=2$ the constant is $\frac h4$, to be compared with the optimal one $h/j_{1,1}\approx0.261\,h$ for all functions on a triangle \cite{CGR12}.
@@ -4835,4 +4915,8 @@ Theorem 15.6.
 \bibitem{SZ90} L.~R.~Scott, S.~Zhang, Finite element interpolation of nonsmooth functions satisfying boundary conditions, \emph{Math. Comp.} 54 (1990), 483--493.
 \bibitem{Marini85} L.~D.~Marini, An inexpensive method for the evaluation of the solution of the lowest order Raviart--Thomas mixed method, \emph{SIAM J. Numer. Anal.} 22 (1985), no. 3, 493--496, doi:10.1137/0722029.
 \bibitem{CGR12} C.~Carstensen, J.~Gedicke, D.~Rim, Explicit error estimates for Courant, Crouzeix--Raviart and Raviart--Thomas finite element methods, \emph{J. Comput. Math.} 30 (2012), no. 4, 337--353, doi:10.4208/jcm.1108-m3677.
+\bibitem{TH73} C.~Taylor, P.~Hood, A numerical solution of the Navier--Stokes equations using the finite element technique, \emph{Comput. \& Fluids} 1 (1973), doi:10.1016/0045-7930(73)90027-3.
+\bibitem{BP79} M.~Bercovier, O.~Pironneau, Error estimates for finite element method solution of the Stokes problem in the primitive variables, \emph{Numer. Math.} 33 (1979), 211--224, doi:10.1007/BF01399555.
+\bibitem{Verfurth84} R.~Verf\"urth, Error estimates for a mixed finite element approximation of the Stokes equations, \emph{RAIRO Anal. Num\'er.} 18 (1984), no. 2, 175--182, doi:10.1051/m2an/1984180201751.
+\bibitem{Boffi97} D.~Boffi, Three-dimensional finite element methods for the Stokes problem, \emph{SIAM J. Numer. Anal.} 34 (1997), 664--670.
 \end{thebibliography}
