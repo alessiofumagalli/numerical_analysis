@@ -80,6 +80,8 @@ Interpolatory rule, $n$ nodes & $\frac M{n!}\int_a^b\abs{\omega}$ & $M\ge\abs{f^
 Linear finite elements in 1D, energy & $\frac{h^2}2\norm f_{L^2}^2$ & squared seminorm $\abs{u-u_h}_1^2$, $-u''=f$ \\
 Linear element on a simplex, values & $\frac M4\frac d{d+1}h^2$ & dimension $d$, diameter $h$, $M$ of $g'$ \\
 Linear element on a simplex, gradient & $\frac M2h^2\sum_i\abs{\partial_v\lambda_i}$ & $\abs{\partial_v\lambda_i}\le\norm v/\text{height}_i$ \\
+Positive schemes, any dimension & $n\frac M2\sum_iw_i\norm{p_i-z}^2$ & weights $w_i$, stencil $p_i$, barycentre $z$ \\
+Upwind, any dimension & $n\frac M2\bigl(\sum_i\nu_i\norm{h_i}^2-\norm{\sum_i\nu_ih_i}^2\bigr)$ & $\nu_i\ge0$, $\sum_i\nu_i\le1$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1616,6 +1618,42 @@ $1-\nu^2\ge0$.
 \begin{remark}
 On the mode $e^{ij\theta}$ the identities are the squares of the amplification factors of the von Neumann analysis: for Lax--Wendroff
 $\abs{g(\theta)}^2=1-\nu^2(1-\nu^2)(1-\cos\theta)^2$. The centred scheme is unstable for every fixed $\nu\ne0$.
+\end{remark}
+
+\subsection*{Positive schemes for transport in any dimension}
+Constant velocity in a normed space $X$; the displacement in a time step is $-z$.
+\begin{definition}\lean{positiveStep}
+One step replaces $u(x)$ with $\sum_iw_iu(x+p_i)$.
+\end{definition}
+\begin{theorem}[Stability]\lean{norm_positiveStep_le, norm_positiveStep_iterate_le}
+If $w_i\ge0$ and $\sum_iw_i=1$, the maximum norm does not increase.
+\end{theorem}
+\begin{proof}
+The new values are convex combinations of the old ones.
+\uses{norm_positiveStep_le, positiveStep}
+\mathlib{norm_sum_le}
+\end{proof}
+\begin{theorem}[Convergence]\lean{norm_positiveStep_iterate_sub_le}
+Let also $\sum_iw_ip_i=z$ and let $g'$ be Lipschitz of constant $M$. After $n$ steps from $g$ the distance from the exact solution $g(x+nz)$ is at most $n\frac M2\sum_iw_i\norm{p_i-z}^2$.
+\end{theorem}
+\begin{proof}
+The local error is that of a convex combination of values, Section~\ref{sec:convex}; stability adds up the errors.
+\uses{norm_positiveStep_le, norm_sum_smul_sub_le, positiveStep}
+\end{proof}
+\begin{definition}\lean{upwindWeight, upwindOffset}
+The upwind scheme with vectors $h_i$ between neighbours and Courant numbers $\nu_i$ has weights $1-\sum_i\nu_i$ at $0$ and $\nu_i$ at $-h_i$.
+\end{definition}
+\begin{theorem}[Upwind in any dimension]\lean{norm_upwind_iterate_sub_le}
+Let $X$ be an inner product space, $\nu_i\ge0$ and $\sum_i\nu_i\le1$. After $n$ steps the error is at most
+$n\frac M2\bigl(\sum_i\nu_i\norm{h_i}^2-\norm{\sum_i\nu_ih_i}^2\bigr)$.
+\end{theorem}
+\begin{proof}
+The variance of the stencil is the second moment minus the square of the mean.
+\uses{norm_positiveStep_iterate_sub_le, sum_mul_norm_sub_sq, positiveStep, upwindWeight, upwindOffset}
+\mathlib{Fintype.sum_option}
+\end{proof}
+\begin{remark}
+In one direction this is $n\frac M2\nu(1-\nu)h^2$, the bound found above. With several directions the condition is on the sum of the Courant numbers.
 \end{remark}
 
 \section{Galerkin methods}
