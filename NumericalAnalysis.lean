@@ -1,5 +1,6 @@
 module
 
+public import NumericalAnalysis.Analysis.ConvexCombination
 public import NumericalAnalysis.Analysis.Inequalities
 public import NumericalAnalysis.Analysis.InnerProductSpace.ConjugateGradient
 public import NumericalAnalysis.Analysis.InnerProductSpace.GMRES
@@ -15,6 +16,7 @@ public import NumericalAnalysis.FiniteDifference.EnergyIdentity
 public import NumericalAnalysis.FiniteDifference.Poisson
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.OneDimensional
+public import NumericalAnalysis.FiniteElement.Simplex
 public import NumericalAnalysis.FloatingPoint.Rounding
 public import NumericalAnalysis.LinearAlgebra.Conditioning
 public import NumericalAnalysis.LinearAlgebra.DiagonalDominance

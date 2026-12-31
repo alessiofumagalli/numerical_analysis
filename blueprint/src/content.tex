@@ -78,6 +78,8 @@ Secant method & $\frac M{2m}$ & $\abs{e_{k+1}}$ against $\abs{e_k}\abs{e_{k-1}}$
 Cubic Hermite interpolation & $\frac M{384}(b-a)^4$ & $M\ge\abs{f^{(4)}}$ \\
 Interpolatory rule, $n$ nodes & $\frac M{n!}\int_a^b\abs{\omega}$ & $M\ge\abs{f^{(n)}}$, $\omega$ nodal polynomial \\
 Linear finite elements in 1D, energy & $\frac{h^2}2\norm f_{L^2}^2$ & squared seminorm $\abs{u-u_h}_1^2$, $-u''=f$ \\
+Linear element on a simplex, values & $\frac M4\frac d{d+1}h^2$ & dimension $d$, diameter $h$, $M$ of $g'$ \\
+Linear element on a simplex, gradient & $\frac M2h^2\sum_i\abs{\partial_v\lambda_i}$ & $\abs{\partial_v\lambda_i}\le\norm v/\text{height}_i$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1489,6 +1491,35 @@ The error is $(1-\delta^p)^{-1}\bigl(R(\delta h)-\delta^pR(h)\bigr)$ with $R(s)=
 It is one column of the algorithm of \cite[Section 9.6]{QSS}, with the constant. With $\delta=\frac12$, $p=2$, $q=4$ the constant is $\frac5{12}C$.
 \end{remark}
 
+\section{Convex combinations of values}\label{sec:convex}
+$g:X\to E$ is differentiable on a convex set $s$ of a normed space $X$ of any dimension, and $g'$ is Lipschitz of constant $M$ on $s$.
+\begin{lemma}\lean{norm_sub_sub_fderiv_le}
+$\norm{g(y)-g(x)-g'(x)(y-x)}\le\frac M2\norm{y-x}^2$ for $x,y\in s$.
+\end{lemma}
+\begin{proof}
+The one-dimensional formula for $t\mapsto g(x+t(y-x))$ on $[0,1]$.
+\uses{norm_sub_sub_smul_deriv_le}
+\mathlib{HasFDerivAt.comp_hasDerivAt, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}\lean{norm_sum_smul_sub_le}
+Let $w_i\ge0$, $\sum_iw_i=1$, $p_i\in s$ and $z=\sum_iw_ip_i$. Then $\norm{\sum_iw_ig(p_i)-g(z)}\le\frac M2\sum_iw_i\norm{p_i-z}^2$.
+\end{theorem}
+\begin{proof}
+Apply the lemma at $z$: the linear terms add up to $g'(z)\bigl(\sum_iw_i(p_i-z)\bigr)=0$.
+\uses{norm_sub_sub_fderiv_le}
+\mathlib{Convex.sum_mem, norm_sum_le}
+\end{proof}
+\begin{lemma}[Variance]\lean{sum_mul_norm_sub_sq, sum_mul_norm_sub_sq_eq, sum_mul_norm_sub_sq_le}
+Let $X$ be an inner product space, $\sum_iw_i=1$ and $z=\sum_iw_ip_i$. Then
+\[\sum_iw_i\norm{p_i-z}^2=\sum_iw_i\norm{p_i}^2-\norm z^2=\frac12\sum_{i,j}w_iw_j\norm{p_i-p_j}^2.\]
+If moreover $w_i\ge0$, there are $n$ points and $\norm{p_i-p_j}\le h$, the variance is at most $\frac12\bigl(1-\frac1n\bigr)h^2$.
+\end{lemma}
+\begin{proof}
+Expand the squares. For the bound, $\sum_{i\ne j}w_iw_j=1-\sum_iw_i^2\le1-\frac1n$ by the Cauchy--Schwarz inequality.
+\uses{sum_mul_norm_sub_sq, sum_mul_norm_sub_sq_eq}
+\mathlib{norm_sub_sq_real, sq_sum_le_card_mul_sum_sq}
+\end{proof}
+
 \section{Finite differences}
 \subsection*{The Poisson problem in one dimension}
 \begin{lemma}[Truncation error]\lean{norm_second_difference_sub_le}
@@ -1690,6 +1721,32 @@ On each element $u-u_h$ vanishes at the endpoints and its second derivative is $
 \end{proof}
 \begin{remark}
 The interpolation estimate with the constant $\frac12$, and the identity between $u_h$ and the interpolant, are in \cite[Chapter 0]{BS}.
+\end{remark}
+
+\section{Linear finite elements on a simplex}
+The simplex has $n=d+1$ vertices $b_i$, an affine basis of a space of dimension $d$; $\lambda_i$ are the barycentric coordinates, $h$ bounds the lengths of the edges and $g'$ is
+Lipschitz of constant $M$ on the simplex.
+\begin{definition}\lean{p1Interp}
+The interpolant is $Ig(x)=\sum_i\lambda_i(x)g(b_i)$.
+\end{definition}
+\begin{theorem}[Interpolation error]\lean{p1Interp_vertex, norm_sub_p1Interp_le}
+$Ig(b_i)=g(b_i)$, and in the simplex $\norm{Ig-g}\le\frac M4\bigl(1-\frac1n\bigr)h^2=\frac M4\,\frac d{d+1}\,h^2$.
+\end{theorem}
+\begin{proof}
+$x=\sum_i\lambda_i(x)b_i$ is a convex combination of the vertices: apply Section~\ref{sec:convex}, with the bound of the variance.
+\uses{norm_sum_smul_sub_le, sum_mul_norm_sub_sq_le, p1Interp}
+\mathlib{AffineBasis.linear_combination_coord_eq_self, AffineBasis.sum_coord_apply_eq_one, AffineBasis.convexHull_eq_nonneg_coord, AffineBasis.coord_apply}
+\end{proof}
+\begin{theorem}[Error of the derivative]\lean{norm_fderiv_sub_p1Interp_le}
+For $x$ in the simplex and every $v$, $\norm{\partial_vIg-g'(x)v}\le\frac M2h^2\sum_i\abs{\partial_v\lambda_i}$.
+\end{theorem}
+\begin{proof}
+$\sum_i\partial_v\lambda_i=0$ and $\sum_i\partial_v\lambda_i\,(b_i-x)=v$, so the error is $\sum_i\partial_v\lambda_i\bigl(g(b_i)-g(x)-g'(x)(b_i-x)\bigr)$, and $\norm{b_i-x}\le h$.
+\uses{norm_sub_sub_fderiv_le}
+\mathlib{AffineBasis.sum_coord_apply_eq_one, AffineBasis.linear_combination_coord_eq_self, convexHull_min, convex_closedBall}
+\end{proof}
+\begin{remark}
+For $d=1$ the first constant is $\frac M8$, that of linear interpolation. The second estimate has the factor $h^2$ over the smallest height, that is $h$ on shape regular meshes.
 \end{remark}
 
 \section{Mixed problems}
