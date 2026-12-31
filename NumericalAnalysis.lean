@@ -7,6 +7,7 @@ public import NumericalAnalysis.Analysis.InnerProductSpace.GMRES
 public import NumericalAnalysis.Analysis.Matrix.Cholesky
 public import NumericalAnalysis.Analysis.Matrix.QR
 public import NumericalAnalysis.Analysis.RichardsonExtrapolation
+public import NumericalAnalysis.Analysis.SymmetricDerivative
 public import NumericalAnalysis.Analysis.Taylor
 public import NumericalAnalysis.Approximation.Hermite
 public import NumericalAnalysis.Approximation.LagrangeError
@@ -22,6 +23,7 @@ public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
+public import NumericalAnalysis.FiniteElement.Hermite
 public import NumericalAnalysis.FiniteElement.Lagrange
 public import NumericalAnalysis.FiniteElement.MimeticSimplex
 public import NumericalAnalysis.FiniteElement.Nedelec

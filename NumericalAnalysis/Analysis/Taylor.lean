@@ -12,7 +12,7 @@ public import Mathlib
 
 * `norm_sub_sub_smul_deriv_le`: first order, for a vector valued function with a Lipschitz
   derivative, with the sharp constant `L / 2`; no second derivative is needed.
-* `abs_sub_taylor_le`: any order in several variables, with the remainder
+* `abs_sub_taylorPoly_le`: any order in several variables, with the remainder
   `M ‖x - a‖ ^ (n + 1) / (n + 1)!`.
 -/
 
@@ -73,11 +73,20 @@ theorem iteratedDeriv_line {t : ℝ} (hf : ContDiffAt ℝ n f (a + t • v)) :
   have h4 := congrArg (fun m => m fun _ => (1 : ℝ)) h3
   simpa [iteratedDeriv_eq_iteratedFDeriv, g, Function.comp_def] using h4
 
+/-- The Taylor polynomial of degree `n` in the point `a`. -/
+noncomputable def taylorPoly (f : X → ℝ) (n : ℕ) (a x : X) : ℝ :=
+  ∑ j ∈ Finset.range (n + 1), (j ! : ℝ)⁻¹ * iteratedFDeriv ℝ j f a fun _ => x - a
+
+theorem taylorPoly_self (f : X → ℝ) (n : ℕ) (a : X) : taylorPoly f n a a = f a := by
+  rw [taylorPoly, Finset.sum_range_succ', Finset.sum_eq_zero fun j _ => by
+    rw [sub_self, ContinuousMultilinearMap.map_coord_zero _ 0 rfl, mul_zero]]
+  simp
+
 /-- **Taylor's formula in several variables**, with an explicit bound of the remainder. -/
-theorem abs_sub_taylor_le {M : ℝ} (hf : ∀ y ∈ segment ℝ a x, ContDiffAt ℝ (n + 1 : ℕ) f y)
+theorem abs_sub_taylorPoly_le {M : ℝ} (hf : ∀ y ∈ segment ℝ a x, ContDiffAt ℝ (n + 1 : ℕ) f y)
     (hM : ∀ y ∈ segment ℝ a x, ‖iteratedFDeriv ℝ (n + 1) f y‖ ≤ M) :
-    |f x - ∑ j ∈ Finset.range (n + 1), (j ! : ℝ)⁻¹ * iteratedFDeriv ℝ j f a fun _ => x - a| ≤
-      M * ‖x - a‖ ^ (n + 1) / (n + 1)! := by
+    |f x - taylorPoly f n a x| ≤ M * ‖x - a‖ ^ (n + 1) / (n + 1)! := by
+  rw [taylorPoly]
   have hs : ∀ t ∈ Set.Icc (0 : ℝ) 1, a + t • (x - a) ∈ segment ℝ a x := fun t ht => by
     rw [segment_eq_image']
     exact ⟨t, ht, rfl⟩

@@ -131,6 +131,8 @@ Lagrange element, Lebesgue constant & $\binom{2k-1}k$ & degree $k$, simplex of a
 Lagrange element, interpolation & $\binom{2k-1}k\frac M{(k+1)!}h^{k+1}$ & $M$ bounds the derivatives of order $k+1$ \\
 Crouzeix--Raviart, interpolation & $(2d-1)\frac M2h^2$, gradient $Mh$ & $M$ Lipschitz constant of the derivative, any shape \\
 Crouzeix--Raviart, inf-sup & $\beta_h\ge\beta$ & continuous inf-sup constant $\beta$, any mesh \\
+Hermite element, stability & $\frac72A+B+\frac92C$ & values at most $A$, derivatives along the edges $B$, barycentres $C$ \\
+Hermite element, interpolation & $\frac M2h^4$ & $M$ bounds the fourth derivative, any dimension \\
 \bottomrule
 \end{longtable}}}
 
@@ -2245,9 +2247,9 @@ For $d=1$ the first constant is $\frac M8$, that of linear interpolation. The se
 \section{Lagrange elements of any degree}\label{sec:lagrange}
 The simplex has vertices $b_i$, $i=1,\dots,n$, $n=d+1$, an affine basis of a space of any dimension $d$, and $\lambda_i$ are the barycentric coordinates. The multi-indices $\alpha=(\alpha_1,\dots,\alpha_n)$ have entries in
 $\mathbb N$ and sum $k$.
-\begin{theorem}[Taylor's formula in several variables]\label{thm:taylor}\lean{iteratedDeriv_line, abs_sub_taylor_le}
+\begin{theorem}[Taylor's formula in several variables]\label{thm:taylor}\lean{iteratedDeriv_line, taylorPoly, taylorPoly_self, abs_sub_taylorPoly_le}
 Let $f$ be of class $C^{m+1}$ near the segment $[a,x]$, with $\norm{D^{m+1}f}\le M$ on it. Then
-\[\Bigl|f(x)-\sum_{j=0}^m\frac1{j!}D^jf(a)(x-a,\dots,x-a)\Bigr|\le\frac{M}{(m+1)!}\norm{x-a}^{m+1}.\]
+\[\abs{f(x)-T_mf(x)}\le\frac{M}{(m+1)!}\norm{x-a}^{m+1},\qquad T_mf(x)=\sum_{j=0}^m\frac1{j!}D^jf(a)(x-a,\dots,x-a).\]
 \end{theorem}
 \begin{proof}
 Let $g(t)=f(a+tv)$ with $v=x-a$. The chain rule for the linear map $t\mapsto tv$ gives $g^{(j)}(t)=D^jf(a+tv)(v,\dots,v)$. Taylor's formula in one variable, with Lagrange's remainder, gives $t\in(0,1)$ such that the
@@ -2338,19 +2340,92 @@ By Vandermonde's identity the sum of the right-hand sides is $(-1)^k\binom{-k}k=
 \uses{sum_prod_choose, prod_sub_div_eq_choose}
 \mathlib{Nat.ascFactorial_eq_factorial_mul_choose', AffineBasis.sum_coord_apply_eq_one, AffineBasis.convexHull_eq_nonneg_coord}
 \end{proof}
-\begin{theorem}[Interpolation error]\lean{multilinear_mem_polySimplex, norm_sub_le_of_mem_convexHull, abs_lagrangeInterp_sub_le}
+\begin{theorem}[Interpolation error]\lean{multilinear_mem_polySimplex, taylorPoly_mem_polySimplex, norm_sub_le_of_mem_convexHull, abs_lagrangeInterp_sub_le}
 Let $f$ be of class $C^{k+1}$ near the simplex, $\norm{D^{k+1}f}\le M$ on it, and let $h$ bound the lengths of the edges. Then in the simplex
 \[\abs{I_kf-f}\le\binom{2k-1}k\,\frac{M}{(k+1)!}\,h^{k+1}.\]
 \end{theorem}
 \begin{proof}
 Fix $x$ and let $T$ be the Taylor polynomial of $f$ in $x$, of degree $k$. It is in $\mathbb P_k$: $y-x=\sum_i\lambda_i(y)(b_i-x)$, so that $D^jf(x)(y-x,\dots,y-x)$ is a combination of products of $j$ barycentric coordinates. Hence $I_kT=T$, and
 $T(x)=f(x)$ gives $I_kf(x)-f(x)=\sum_\alpha(f-T)(x_\alpha)\varphi_\alpha(x)$. Two points of the simplex have distance at most $h$, so Theorem~\ref{thm:taylor} bounds $\abs{(f-T)(x_\alpha)}$, and Theorem~\ref{thm:lebesguesimplex} gives the sum.
-\uses{sum_abs_lagrangeBasis_le, polySimplex_mono, lagrangeInterp_eq_self, sum_coord_mem_polySimplex, lagrangeNode_mem, prod_mem_polySimplex, abs_sub_taylor_le}
+\uses{taylorPoly_self, sum_abs_lagrangeBasis_le, polySimplex_mono, lagrangeInterp_eq_self, sum_coord_mem_polySimplex, lagrangeNode_mem, prod_mem_polySimplex, abs_sub_taylorPoly_le}
 \mathlib{convexHull_exists_dist_ge2, convex_convexHull}
 \end{proof}
 \begin{remark}
 The nodes and the basis are those of \cite{Nicolaides72}; see also \cite{CR72}, \cite[Chapter 3]{BS} and the page of the Lagrange element in \cite{DefElement}. The bound of the Lebesgue constant is that of \cite{Bos83}; the proof given here uses only
 Vandermonde's identity. For $k=1$ it is one, the exact value. The factor $M/(k+1)!$ is that of Taylor's formula: for $k=1$ the constant $\frac12$ is worse than that of the previous section.
+\end{remark}
+
+\section{The cubic Hermite element}\label{sec:hermite}
+\begin{theorem}[Symmetry of the derivatives]\lean{iteratedFDeriv_fderiv_apply, norm_iteratedFDeriv_fderiv_apply_le, iteratedFDeriv_comp_perm}
+Let $f$ be of class $C^m$ near $a$, with values in a normed space. Then $D^mf(a)(v_1,\dots,v_m)$ does not depend on the order of the vectors. For $f$ of class $C^{m+1}$ and $\partial_wf=Df(\cdot)w$,
+\[D^m(\partial_wf)(a)(v_1,\dots,v_m)=D^{m+1}f(a)(v_1,\dots,v_m,w),\qquad\norm{D^m(\partial_wf)(a)}\le\norm{D^{m+1}f(a)}\norm w.\]
+\end{theorem}
+\begin{proof}
+The adjacent transpositions generate the permutations. For $m=2$ it is Schwarz's theorem. For $m\ge3$ an adjacent transposition fixes the last vector or the first. In the first case apply the induction to $\partial_{v_m}f$. In the second case the
+function $y\mapsto D^{m-1}f(y)(v_2,\dots,v_m)$ is, by induction, the same for the two orders at the points near $a$, and so is its derivative in the direction $v_1$.
+\mathlib{ContDiffAt.isSymmSndFDerivAt, Equiv.Perm.mclosure_swap_castSucc_succ, iteratedFDeriv_succ_apply_left, iteratedFDeriv_succ_apply_right, ContinuousLinearMap.iteratedFDeriv_comp_left}
+\end{proof}
+\begin{theorem}[Derivative of the Taylor polynomial]\label{thm:taylorderiv}\lean{hasLineDerivAt_iteratedFDeriv, lineDeriv_taylorPoly, abs_fderiv_sub_taylorPoly_le}
+Let $T_mf$ be the Taylor polynomial of $f$ in $a$. If $f$ is of class $C^{m+1}$ near $a$, $\partial_w(T_{m+1}f)=T_m(\partial_wf)$. If $f$ is of class $C^{m+2}$ near the segment $[a,x]$ and $\norm{D^{m+2}f}\le M$ on it,
+\[\abs{\partial_wf(x)-\partial_w(T_{m+1}f)(x)}\le\frac M{(m+1)!}\,\norm w\,\norm{x-a}^{m+1}.\]
+\end{theorem}
+\begin{proof}
+The derivative of $x\mapsto A(x-a,\dots,x-a)$, with $A=D^{j+1}f(a)$, in the direction $w$ is the sum of the $j+1$ terms with $w$ in one of the places, and they are equal by symmetry: it is $(j+1)\,D^j(\partial_wf)(a)(x-a,\dots,x-a)$.
+The estimate is Taylor's formula for $\partial_wf$.
+\uses{abs_sub_taylorPoly_le, iteratedFDeriv_comp_perm, norm_iteratedFDeriv_fderiv_apply_le, iteratedFDeriv_fderiv_apply}
+\mathlib{ContinuousMultilinearMap.hasFDerivAt, ContinuousMultilinearMap.linearDeriv_apply}
+\end{proof}
+The simplex has vertices $b_i$ and barycentric coordinates $\lambda_i$, in any dimension $d$; $s$ denotes a set of three vertices, $\lambda_s=\prod_{i\in s}\lambda_i$, and $b_s=\frac13\sum_{i\in s}b_i$ is the barycentre of the triangle.
+\begin{definition}\lean{hermiteSimplex, faceBarycentre, hermiteInterp}
+The degrees of freedom of $p\in\mathbb P_3$ are the values $F_i=p(b_i)$, the derivatives $G_{ij}=\partial_{b_j-b_i}p(b_i)$ along the edges, that is the gradients in the vertices, and the values $H_s=p(b_s)$. For given data, with $G_{ii}=0$, let
+\[p_{F,G,H}=\sum_iF_i\lambda_i^2(3-2\lambda_i)+\sum_{i,j}G_{ij}\lambda_i^2\lambda_j+\sum_s\Bigl(27H_s-7\sum_{i\in s}F_i-\sum_{i,j\in s}G_{ij}\Bigr)\lambda_s.\]
+The interpolant $Iu$ has the degrees of freedom of $u$.
+\end{definition}
+\begin{lemma}\lean{hermiteSimplex_mem, hermiteSimplex_edge, hermiteSimplex_edge_eq_eval, hermiteSimplex_vertex, lineDeriv_hermiteSimplex, hermiteSimplex_barycentre, hermiteSimplex_add, hermiteSimplex_sub, hermiteSimplex_smul}
+$p_{F,G,H}\in\mathbb P_3$ is linear in the data and has the degrees of freedom $F,G,H$. On the edge from $b_i$ to $b_j$ it is the cubic Hermite interpolant in one variable: in $b_i+t(b_j-b_i)$ its value is
+\[F_i(1-t)^2(1+2t)+F_jt^2(3-2t)+G_{ij}(1-t)^2t+G_{ji}t^2(1-t).\]
+\end{lemma}
+\begin{proof}
+On the edge $\lambda_i=1-t$, $\lambda_j=t$ and the other coordinates vanish, so every $\lambda_s$ is zero. The values and the derivatives in the vertices follow. In $b_s$ the coordinates of the vertices in $s$ are $\frac13$, the other ones are zero, and
+$\frac19\bigl(3-\frac23\bigr)=\frac7{27}$, so the terms with $F$ and $G$ cancel.
+\uses{one_mem_polySimplex_one, sum_coord_mem_polySimplex, coord_linear_sub, affine_sum_smul, prod_mem_polySimplex, mul_mem_polySimplex}
+\mathlib{AffineBasis.coord_apply, HasDerivAt.deriv}
+\end{proof}
+\begin{theorem}[Unisolvence]\lean{HermiteData, hermiteMap, exists_eq_hermiteSimplex, eq_hermiteSimplex, existsUnique_hermite}
+In any dimension $d$, for every choice of $F$, $G$ and $H$ with $G_{ii}=0$ there is a unique $p\in\mathbb P_3$ with these degrees of freedom: it is $p_{F,G,H}$.
+\end{theorem}
+\begin{proof}
+The map from the data to $\mathbb P_3$ is linear and injective, because the data are recovered from the polynomial. With $n=d+1$ vertices the data have dimension $n+n(n-1)+\binom n3=\binom{n+2}3=\dim\mathbb P_3$, so the map is also surjective.
+\uses{hermiteSimplex_mem, hermiteSimplex_add, hermiteSimplex_vertex, lineDeriv_hermiteSimplex, finrank_polySimplex, hermiteSimplex_smul, hermiteSimplex_barycentre}
+\mathlib{LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Finset.offDiag_card, Fintype.card_finset_len, Module.finrank_prod}
+\end{proof}
+\begin{theorem}[Conformity]\lean{hermite_trace_eq}
+Let two simplices have the same vertices except the one of index $l$. If $p$ and $p'$ have the same degrees of freedom on the common face, that is $F_i$, $G_{ij}$ and $H_s$ with $i,j\ne l$ and $l\notin s$, then $p=p'$ on the hyperplane of the face.
+\end{theorem}
+\begin{proof}
+On $\lambda_l=0$ the barycentric coordinates of the two simplices are the same, and the terms with an index equal to $l$ vanish.
+\uses{eq_hermiteSimplex, coord_eq_of_common_face}
+\end{proof}
+\begin{theorem}[Stability]\label{thm:hermitestab}\lean{sum_hermite_eq_one, abs_hermiteSimplex_le}
+$\sum_i\lambda_i^2(3-2\lambda_i)+6\sum_s\lambda_s=1$. If $\abs{F_i}\le A$, $\abs{G_{ij}}\le B$ and $\abs{H_s}\le C$, then on the simplex $\abs{p_{F,G,H}}\le\frac72A+B+\frac92C$.
+\end{theorem}
+\begin{proof}
+The identity is the reproduction of the constant one. Let $P$ be the first sum and $e=\sum_s\lambda_s$, so that $P=1-6e$ and $0\le e\le\frac16$ on the simplex. The term with $G$ is at most $B\sum_i\lambda_i^2(1-\lambda_i)\le BP$, and the coefficients of the $\lambda_s$ are at most
+$27C+21A+6B$. The sum is $AP+BP+(27C+21A+6B)e=A+B+15Ae+27Ce$.
+\uses{one_mem_polySimplex_one, polySimplex_mono, eq_hermiteSimplex}
+\mathlib{AffineBasis.convexHull_eq_nonneg_coord, Finset.abs_sum_le_sum_abs}
+\end{proof}
+\begin{theorem}[Interpolation error]\lean{faceBarycentre_mem, abs_hermiteInterp_sub_le}
+Let $u$ be of class $C^4$ near the simplex, $\norm{D^4u}\le M$ on it, and let $h$ bound the lengths of the edges. Then on the simplex $\abs{Iu-u}\le\frac M2h^4$, in any dimension.
+\end{theorem}
+\begin{proof}
+Let $T$ be the Taylor polynomial of degree three of $u$ in $x$. Since $IT=T$ and $T(x)=u(x)$, the error in $x$ is the value of the cubic with the degrees of freedom of $u-T$. The values are at most $\frac M{24}h^4$, and the derivatives along the edges at most
+$\frac M6h^3\cdot h$, by Theorem~\ref{thm:taylorderiv}. By Theorem~\ref{thm:hermitestab} the error is at most $\bigl(\frac72\cdot\frac1{24}+\frac16+\frac92\cdot\frac1{24}\bigr)Mh^4=\frac M2h^4$.
+\uses{abs_sub_taylorPoly_le, norm_sub_le_of_mem_convexHull, taylorPoly_self, abs_hermiteSimplex_le, eq_hermiteSimplex, taylorPoly_mem_polySimplex, hermiteSimplex_sub, abs_fderiv_sub_taylorPoly_le}
+\end{proof}
+\begin{remark}
+The element is in \cite{CR72,CR72b}; see also \cite[Section 3.2]{BS}, where the unisolvence in the plane is proved with the restrictions to the edges, and the page in \cite{DefElement}. The derivatives along the edges give the gradient in the vertices, so the global functions are continuous with
+gradient continuous in the vertices, but they are not of class $C^1$ for $d\ge2$. The constant $\frac12$ has no second source: for $d=1$ the sharp one is $\frac1{384}$.
 \end{remark}
 
 \section{Integrals on simplices}\label{sec:simplexint}
@@ -4156,4 +4231,5 @@ Theorem 15.6.
 \bibitem{CR73} M.~Crouzeix, P.-A.~Raviart, Conforming and nonconforming finite element methods for solving the stationary Stokes equations I, \emph{RAIRO} 7 (1973), no. R3, 33--75, doi:10.1051/m2an/197307R300331.
 \bibitem{Brenner15} S.~C.~Brenner, Forty years of the Crouzeix--Raviart element, \emph{Numer. Methods Partial Differential Equations} 31 (2015), 367--396.
 \bibitem{AKLM} T.~Apel, V.~Kempf, A.~Linke, C.~Merdon, A nonconforming pressure-robust finite element method for the Stokes equations on anisotropic meshes, \emph{IMA J. Numer. Anal.}, doi:10.1093/imanum/draa097; arXiv:2002.12127.
+\bibitem{CR72b} P.~G.~Ciarlet, P.-A.~Raviart, Interpolation theory over curved elements, with applications to finite element methods, \emph{Comput. Methods Appl. Mech. Engrg.} 1 (1972), 217--249.
 \end{thebibliography}

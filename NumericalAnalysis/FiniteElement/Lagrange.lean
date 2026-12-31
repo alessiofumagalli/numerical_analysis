@@ -319,7 +319,7 @@ theorem sum_abs_lagrangeBasis_le {x : X} (hx : x ∈ convexHull ℝ (Set.range b
   rw [ascFactorial_eq_prod_range, ← prod_range_add_one_eq_factorial, ← two_mul, mul_comm] at h3
   exact_mod_cast h3
 
-/-- The Taylor polynomials belong to the space. -/
+/-- The homogeneous polynomials centred in any point. -/
 theorem multilinear_mem_polySimplex (m : ContinuousMultilinearMap ℝ (fun _ : Fin j => X) ℝ)
     (a : X) : (fun x => m fun _ => x - a) ∈ polySimplex b j := by
   classical
@@ -339,6 +339,15 @@ theorem multilinear_mem_polySimplex (m : ContinuousMultilinearMap ℝ (fun _ : F
       simpa [Pi.single_apply] using sum_coord_mem_polySimplex (b := b) (Pi.single (r l) 1)
   simpa using h2
 
+theorem taylorPoly_mem_polySimplex (f : X → ℝ) (k : ℕ) (a : X) :
+    taylorPoly f k a ∈ polySimplex b k := by
+  have h1 : taylorPoly f k a = ∑ j ∈ range (k + 1),
+      (j ! : ℝ)⁻¹ • fun y => iteratedFDeriv ℝ j f a fun _ => y - a := by
+    ext y; simp [taylorPoly, Finset.sum_apply]
+  rw [h1]
+  exact Submodule.sum_mem _ fun j hj => Submodule.smul_mem _ _
+    (polySimplex_mono (mem_range_succ_iff.1 hj) (multilinear_mem_polySimplex _ a))
+
 /-- **Interpolation error of degree `k`**: `M` bounds the derivative of order `k + 1` on the
 simplex, `h` bounds the edges. -/
 theorem abs_lagrangeInterp_sub_le (hk : k ≠ 0) {f : X → ℝ} {M h : ℝ}
@@ -347,20 +356,9 @@ theorem abs_lagrangeInterp_sub_le (hk : k ≠ 0) {f : X → ℝ} {M h : ℝ}
     (hh : ∀ i j, ‖b i - b j‖ ≤ h) {x : X} (hx : x ∈ convexHull ℝ (Set.range b)) :
     |lagrangeInterp b k f x - f x| ≤ (2 * k - 1).choose k * (M * h ^ (k + 1) / (k + 1)!) := by
   -- the Taylor polynomial in the point `x`
-  let T : X → ℝ := fun y => ∑ j ∈ range (k + 1),
-    (j ! : ℝ)⁻¹ * iteratedFDeriv ℝ j f x fun _ => y - x
-  have hT : T ∈ polySimplex b k := by
-    have h1 : T = ∑ j ∈ range (k + 1),
-        (j ! : ℝ)⁻¹ • fun y => iteratedFDeriv ℝ j f x fun _ => y - x := by
-      ext y; simp [T, Finset.sum_apply]
-    rw [h1]
-    exact Submodule.sum_mem _ fun j hj => Submodule.smul_mem _ _
-      (polySimplex_mono (mem_range_succ_iff.1 hj) (multilinear_mem_polySimplex _ x))
-  have hTx : T x = f x := by
-    simp only [T, sub_self]
-    rw [sum_range_succ', sum_eq_zero fun j _ => by
-      rw [ContinuousMultilinearMap.map_coord_zero _ 0 rfl, mul_zero]]
-    simp
+  let T : X → ℝ := taylorPoly f k x
+  have hT : T ∈ polySimplex b k := taylorPoly_mem_polySimplex f k x
+  have hTx : T x = f x := taylorPoly_self f k x
   have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM x hx)
   have hh0 : 0 ≤ h := by
     obtain ⟨i⟩ := b.nonempty
@@ -374,7 +372,7 @@ theorem abs_lagrangeInterp_sub_le (hk : k ≠ 0) {f : X → ℝ} {M h : ℝ}
   have h2 : ∀ α : MultiIndex ι k, |f (lagrangeNode b α) - T (lagrangeNode b α)| ≤
       M * h ^ (k + 1) / (k + 1)! := fun α => by
     have hs := (convex_convexHull ℝ (Set.range b)).segment_subset hx (lagrangeNode_mem hk α)
-    refine (abs_sub_taylor_le (fun y hy => hf y (hs hy)) fun y hy => hM y (hs hy)).trans ?_
+    refine (abs_sub_taylorPoly_le (fun y hy => hf y (hs hy)) fun y hy => hM y (hs hy)).trans ?_
     gcongr
     exact norm_sub_le_of_mem_convexHull hh (lagrangeNode_mem hk α) hx
   rw [h1, mul_comm]
