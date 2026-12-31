@@ -135,6 +135,9 @@ Hermite element, stability & $\frac72A+B+\frac92C$ & values at most $A$, derivat
 Hermite element, interpolation & $\frac M2h^4$ & $M$ bounds the fourth derivative, any dimension \\
 Bubble, average and energy & $\frac{d!}{(2d+1)!}$, $\ \frac{d!\,2^{d-1}}{(3d)!}\sum_ih_i^{-2}$ & $h_i$ heights of the simplex \\
 MINI element, energy of the correction & $\frac{2^{d-1}((2d+1)!)^2}{d!\,(3d)!}$ & times $\sum_ih_i^{-2}$ and the mean square of the field \\
+Trace inequality on a simplex, averages & $1+\frac1d$, $\ \frac{h^2}d$ & squares of the function and of the derivative \\
+Bubble of a face, average and energy & $\frac{(d-1)!}{(2d-1)!}$, $\ \frac{d!\,2^{d-2}}{(3d-2)!}\sum_ih_i^{-2}$ & $h_i$ heights of the simplex \\
+Bernardi--Raugel, energy of the correction & $\frac{(d+1)d!\,2^{d-2}}{(3d-2)!}\bigl(\frac{(2d-1)!}{(d-1)!}\bigr)^2$ & times $\sum_ih_i^{-2}$ and the mean squares on the faces \\
 \bottomrule
 \end{longtable}}}
 
@@ -2533,6 +2536,33 @@ Multiply the affine form by $\abs T=\frac{H_i\abs{F_i}}{n+1}$.
 \mathlib{Affine.Simplex.euclideanHausdorffMeasure_real_closedInterior, Affine.Simplex.volume_eq_volume_real_closedInterior}
 \end{proof}
 
+\begin{lemma}[Faces]\lean{coord_eq_zero_of_mem_face, finrank_eq_of_affineBasis}
+$\lambda_i=0$ on the face opposite to $b_i$. If $b$ has $n+2$ points the space has dimension $n+1$.
+\end{lemma}
+\begin{proof}
+The zeros of $\lambda_i$ are a convex set that contains the vertices of the face.
+\mathlib{convexHull_min, AffineBasis.card_eq_finrank_add_one}
+\end{proof}
+\begin{theorem}[Trace identity]\label{thm:traceid}\lean{simplexAverage_face_eq}
+Let $f$ be a real function of class $C^1$ on a simplex $K$ of dimension $d\ge1$, and let $F$ be the face opposite to the vertex $a$. With bars for the averages,
+\[ \bar f_F=\bar f_K+\frac1d\,\overline{\partial_{x-a}f}_K. \]
+\end{theorem}
+\begin{proof}
+Let $v(x)=f(x)(x-a)$, so $\operatorname{div}v=d\,f+\partial_{x-a}f$. On the face opposite to $b_k$, $\partial_v\lambda_k=f\,(\lambda_k(x)-\lambda_k(a))=-f\,\delta_{ka}$. Then use the divergence theorem.
+\uses{coord_eq_zero_of_mem_face, finrank_eq_of_affineBasis, simplexAverage_smul, simplexAverage_add, simplexAverage_trace_fderiv, coord_linear_sub, simplexAverage_const, simplexAverage_congr}
+\end{proof}
+\begin{theorem}[Trace inequality]\label{thm:traceineq}\lean{simplexAverage_face_norm_sq_le, simplexAverage_face_norm_sq_le'}
+Let $u$ be of class $C^1$ on $K$ with values in a Hilbert space, and let the edges from $a$ have length at most $h$. Then
+\[ \overline{\norm u^2}_F\le\overline{\norm u^2}_K+\frac{2h}d\,\overline{\norm u\norm{u'}}_K\le\Bigl(1+\frac1d\Bigr)\overline{\norm u^2}_K+\frac{h^2}d\,\overline{\norm{u'}^2}_K. \]
+\end{theorem}
+\begin{proof}
+The trace identity with $f=\norm u^2$: $\partial_{x-a}f=2(u,\partial_{x-a}u)$ and $\norm{x-a}\le h$ on $K$. Then $2h\norm u\norm{u'}\le\norm u^2+h^2\norm{u'}^2$.
+\uses{simplexAverage_smul, simplexAverage_add, simplexAverage_face_eq, simplexAverage_mono}
+\end{proof}
+\begin{remark}
+In terms of integrals the first constant is $\abs F/\abs K$. The identity and the inequality are the tools of \cite{VV09}.
+\end{remark}
+
 \section{Raviart--Thomas and Brezzi--Douglas--Marini elements}
 The elements of lowest order for fields with normal continuity; compare with \cite[Chapter 2]{BBF}, where the degrees of freedom are normalized differently.
 \subsection*{Simplices of any dimension}
@@ -2990,9 +3020,9 @@ The elements are in \cite{Nedelec80} and \cite{Nedelec86}; those of lowest order
 \section{The Crouzeix--Raviart element}\label{sec:cr}
 The simplex $K$ has dimension $d\ge1$ and vertices $b_i$, $i=0,\dots,d$; $F_i$ is the face opposite to $b_i$ and $\lambda_i$ are the barycentric coordinates. The bar denotes the average, $\bar u_{F_i}$ on a face and $\bar u_K$ on the simplex. In Lean
 $d=n+1$, and the values are in a Banach space.
-\begin{lemma}[Averages]\lean{simplexAverage_sub, simplexAverage_clm, simplexAverage_mono, simplexAverage_eq_of_range_eq, simplexAverage_affine, simplexAverage_norm_sub_sq}
+\begin{lemma}[Averages]\lean{simplexAverage_sub, simplexAverage_clm, simplexAverage_mono, simplexAverage_eq_of_range_eq, simplexAverage_affine, simplexAverage_norm_sub_sq, norm_simplexAverage_sq_le}
 The average is linear, monotone, commutes with the continuous linear maps and depends only on the set of the vertices. That of an affine function is the mean of the values in the vertices. For values in a Hilbert space and $c$ constant,
-\[\overline{\norm{f-c}^2}=\overline{\norm{f-\bar f}^2}+\norm{\bar f-c}^2.\]
+\[\overline{\norm{f-c}^2}=\overline{\norm{f-\bar f}^2}+\norm{\bar f-c}^2,\qquad\norm{\bar f}^2\le\overline{\norm f^2}.\]
 \end{lemma}
 \begin{proof}
 In barycentric coordinates $g(x)=\sum_i\lambda_ig(p_i)$ for $g$ affine, and the average of $\lambda_i$ is one over the number of the vertices. For the last formula expand $\norm{(f-\bar f)+(\bar f-c)}^2$: the average of $(f-\bar f,\bar f-c)$ is zero.
@@ -3054,9 +3084,10 @@ differentiability avoids Sobolev spaces; the constant $2d-1$ has no second sourc
 \section{Bubble functions and the MINI element}\label{sec:mini}
 The simplex $K$ has dimension $d$, vertices $b_0,\dots,b_d$ and barycentric coordinates $\lambda_i$. The bar denotes the average on $K$. In a Euclidean space $\abs{\nabla\lambda_i}$ is the inverse of the height $h_i$ of $K$ on the face opposite to $b_i$, and
 $\sum_k(\partial_{e_k}\lambda_i)^2=\abs{\nabla\lambda_i}^2$ for an orthonormal basis $e_k$.
-\begin{lemma}[Average of a monomial]\lean{coord_simplexPoint, simplexAverage_prod_coord}
+\begin{lemma}[Average of a monomial]\lean{coord_simplexPoint, simplexAverage_prod_coord, eraseExponent, prod_erase_mul_prod_erase, sum_eraseExponent, prod_factorial_eraseExponent}
 For all integers $\alpha_0,\dots,\alpha_d\ge0$,
 \[ \overline{\lambda_0^{\alpha_0}\cdots\lambda_d^{\alpha_d}}=\frac{d!\,\prod_i\alpha_i!}{(d+\sum_i\alpha_i)!}. \]
+The product of $\prod_{j\ne i}\lambda_j$ and $\prod_{j\ne k}\lambda_j$ is a monomial of degree $2d$ with $\prod_j\alpha_j!=2^{d-1}(1+\delta_{ik})$.
 \end{lemma}
 \begin{proof}
 $\lambda_i(P(y))=\beta_i(y)$; then Theorem~\ref{thm:monomial}.
@@ -3066,7 +3097,7 @@ $\lambda_i(P(y))=\beta_i(y)$; then Theorem~\ref{thm:monomial}.
 \begin{definition}\lean{bubble, bubbleDeriv}
 The bubble of $K$ is $b_K=\prod_{i=0}^d\lambda_i$, a polynomial of degree $d+1$. Its derivative is $\partial_wb_K=\sum_i\partial_w\lambda_i\prod_{j\ne i}\lambda_j$.
 \end{definition}
-\begin{theorem}[Properties of the bubble]\label{thm:bubble}\lean{bubble_eq_zero, continuous_bubble, simplexAverage_bubble, bubble_le, hasLineDerivAt_bubble, simplexAverage_prod_erase_mul, simplexAverage_bubbleDeriv_sq}
+\begin{theorem}[Properties of the bubble]\label{thm:bubble}\lean{bubble_eq_zero, continuous_bubble, simplexAverage_bubble, bubble_le, hasLineDerivAt_prod_coord, hasLineDerivAt_bubble, simplexAverage_prod_erase_mul, simplexAverage_sum_mul_sq, simplexAverage_bubbleDeriv_sq}
 The bubble is zero on the faces of $K$, and on $K$ it is $0\le b_K\le(d+1)^{-(d+1)}$, the value in the barycentre. Moreover
 \[ \overline{b_K}=\frac{d!}{(2d+1)!},\qquad \overline{(\partial_wb_K)^2}=\frac{d!\,2^{d-1}}{(3d)!}\sum_{i=0}^d(\partial_w\lambda_i)^2\quad(d\ge1). \]
 \end{theorem}
@@ -3074,7 +3105,7 @@ The bubble is zero on the faces of $K$, and on $K$ it is $0\le b_K\le(d+1)^{-(d+
 The bound is the inequality of the arithmetic and geometric means, with $\sum_i\lambda_i=1$. The average is that of a monomial with $\alpha_i=1$. For the energy let $\pi_i=\prod_{j\ne i}\lambda_j$. The product $\pi_i\pi_k$ has total degree $2d$. If $i=k$ the exponents are $0$ for $i$ and $2$ for the other
 $d$ indices; if $i\ne k$ they are $1$ for $i$ and $k$ and $2$ for the other $d-1$. So $\overline{\pi_i\pi_k}=\frac{d!\,2^{d-1}}{(3d)!}(1+\delta_{ik})$, and
 \[ \sum_{i,k}\partial_w\lambda_i\,\partial_w\lambda_k(1+\delta_{ik})=\Bigl(\sum_i\partial_w\lambda_i\Bigr)^2+\sum_i(\partial_w\lambda_i)^2=\sum_i(\partial_w\lambda_i)^2.\]
-\uses{simplexAverage_smul, simplexAverage_sum, sum_coord_linear, coord_linear_sub, simplexAverage_prod_coord}
+\uses{sum_eraseExponent, prod_factorial_eraseExponent, prod_erase_mul_prod_erase, simplexAverage_smul, simplexAverage_sum, sum_coord_linear, coord_linear_sub, simplexAverage_prod_coord}
 \end{proof}
 \begin{theorem}[Unisolvence of the MINI element]\lean{existsUnique_mini}
 Let $d\ge1$. For every choice of $c_0,\dots,c_d$ and $m$ in a Banach space there is a unique function $g+b_Ke$, with $g$ affine and $e$ constant, that has the values $c_i$ in the vertices and average $m$.
@@ -3100,7 +3131,7 @@ On a mesh of simplices $K$ of volumes $\omega_K$, if $r_K$ are continuous fields
 \end{theorem}
 \begin{proof}
 By Theorem~\ref{thm:bubble}, $\overline{\abs{\nabla R_Kv}^2}=\norm{\bar v}^2\,\overline{\abs{\nabla b_K}^2}/\overline{b_K}^2=C_d\bigl(\sum_ih_i^{-2}\bigr)\norm{\bar v}^2$, and $\norm{\bar v}^2\le\overline{\norm v^2}$. Then sum on $K$.
-\uses{simplexAverage_smul, hasLineDerivAt_miniCorrection, simplexAverage_bubble, simplexAverage_bubbleDeriv_sq, simplexAverage_mono, simplexAverage_norm_sub_sq, simplexAverage_const}
+\uses{norm_simplexAverage_sq_le, simplexAverage_smul, hasLineDerivAt_miniCorrection, simplexAverage_bubble, simplexAverage_bubbleDeriv_sq}
 \end{proof}
 \begin{theorem}[Fortin operator in two steps]\lean{isFortin_add_correction}
 Let $P$ and $R$ be continuous linear operators with values in $V_h$, such that $b(Rv,q)=b(v,q)$ for $q\in Q_h$, $\norm{Pv}\le c_1\norm v$ and $\norm{R(v-Pv)}\le c_2\norm v$. Then $\Pi=P+R(I-P)$ is a Fortin operator with constant $c_1+c_2$.
@@ -3113,6 +3144,73 @@ In the MINI element \cite{ABF84} the velocity is continuous and affine plus a mu
 satisfies the second hypothesis of the last theorem. For $P$ one takes a quasi-interpolation operator, with $\norm{v-Pv}_{L^2(K)}\le ch_K\abs v_1$ on a patch: Theorem~\ref{thm:minienergy} bounds $R(v-Pv)$, and the discrete inf-sup constant is at least
 $\beta/(c_1+c_2)$. This is the proof in \cite[Sections 8.4.1--8.4.2]{BBF}, with explicit constants for the correction. The operator $P$ is not constructed here. The formula of the monomials is proved also in \cite{VS18}; the elements are the bubble and the bubble enriched Lagrange element of \cite{DefElement}.
 The constant $C_d$ has no second source.
+\end{remark}
+
+\section{The Bernardi--Raugel element}\label{sec:br}
+The simplex $K$ has dimension $d\ge2$, vertices $b_0,\dots,b_d$ and barycentric coordinates $\lambda_i$, and $F_i$ is the face opposite to $b_i$. For each face are given a direction $\nu_i$ and a continuous linear form $\ell_i$ with $\ell_i(\nu_i)=1$: in the applications $\nu_i$ is a unit normal of $F_i$ and $\ell_i(v)=v\cdot\nu_i$.
+\begin{definition}\lean{faceBubble, faceBubbleDeriv}
+The bubble of $F_i$ is $\beta_i=\prod_{j\ne i}\lambda_j$, a polynomial of degree $d$, with derivative $\partial_w\beta_i=\sum_{k\ne i}\partial_w\lambda_k\prod_{j\ne i,k}\lambda_j$.
+\end{definition}
+\begin{theorem}[Bubble of a face]\label{thm:facebubble}\lean{faceBubble_eq_zero, contDiff_faceBubble, simplexAverage_faceBubble, hasLineDerivAt_faceBubble, simplexAverage_faceBubbleDeriv_sq}
+$\beta_i$ is zero on the faces $F_k$, $k\ne i$, and
+\[ \overline{\beta_i}_{F_i}=\frac{(d-1)!}{(2d-1)!},\qquad\overline{(\partial_w\beta_i)^2}_K=\frac{d!\,2^{d-2}}{(3d-2)!}\sum_{j=0}^d(\partial_w\lambda_j)^2. \]
+The energy is the same for all the faces.
+\end{theorem}
+\begin{proof}
+On $F_i$ the other coordinates are the barycentric coordinates of the face, of dimension $d-1$: use Theorem~\ref{thm:monomial}. As for the bubble of the simplex, the average on $K$ of the products of $\prod_{j\ne i,k}\lambda_j$ and $\prod_{j\ne i,l}\lambda_j$ is $C(1+\delta_{kl})$ with $C=\frac{d!\,2^{d-2}}{(3d-2)!}$, because the
+exponent of $\lambda_i$ is zero and the total degree is $2d-2$. Then
+\[ \overline{(\partial_w\beta_i)^2}=C\Bigl(\bigl(\textstyle\sum_{k\ne i}\partial_w\lambda_k\bigr)^2+\sum_{k\ne i}(\partial_w\lambda_k)^2\Bigr),\]
+and $\sum_{k\ne i}\partial_w\lambda_k=-\partial_w\lambda_i$.
+\uses{simplexAverage_sum_mul_sq, sum_bary, sum_coord_linear, sum_eraseExponent, simplexAverage_prod_coord, affine_sum_smul, integral_prod_bary_pow, prod_factorial_eraseExponent, prod_erase_mul_prod_erase, hasLineDerivAt_prod_coord}
+\mathlib{Fin.prod_univ_succAbove, Fin.sum_univ_succAbove}
+\end{proof}
+\begin{definition}\lean{brField}
+The fields of the element are $v=g+\sum_{i=0}^de_i\beta_i\nu_i$, with $g$ an affine field and $e_i\in\mathbb R$. The degrees of freedom are the values in the vertices and the fluxes $\overline{\ell_i(v)}_{F_i}$: they are $(d+1)^2$, that is $9$ for $d=2$ and $16$ for $d=3$.
+\end{definition}
+\begin{lemma}\lean{contDiff_brField, brField_face, brField_vertex, simplexAverage_brField}
+On $F_k$, $v=g+e_k\beta_k\nu_k$. In the vertices $v=g$, and $\overline{\ell_k(v)}_{F_k}=\overline{\ell_k(g)}_{F_k}+\frac{(d-1)!}{(2d-1)!}e_k$.
+\end{lemma}
+\begin{proof}
+Theorem~\ref{thm:facebubble}. For $d\ge2$ and every $i$, $k$ there is $j\ne i,k$, and $\lambda_j(b_k)=0$.
+\uses{coord_eq_zero_of_mem_face, faceBubble_eq_zero, simplexAverage_smul, simplexAverage_add, contDiff_faceBubble, simplexAverage_faceBubble, simplexAverage_congr}
+\end{proof}
+\begin{theorem}[Unisolvence]\lean{existsUnique_br}
+For every choice of the values in the vertices and of the fluxes there is a unique field of the element with these degrees of freedom.
+\end{theorem}
+\begin{proof}
+The values in the vertices give $g$, then the fluxes give the $e_k$ one by one.
+\uses{vertexAffine_vertex, brField_vertex, affine_ext, simplexAverage_brField}
+\end{proof}
+\begin{theorem}[Conformity]\lean{br_trace_eq}
+Let two simplices have a common face with the same $\nu$ and $\ell$. If two fields have there the same values in the vertices and the same flux, they are equal on the face.
+\end{theorem}
+\begin{proof}
+On the face the coordinates of the two simplices are equal, so $g$ and $\beta_k$ do not depend on the simplex. Then the flux gives the same $e_k$.
+\uses{affine_apply_eq_sum, coord_eq_zero_of_mem_face, brField_vertex, coord_eq_of_common_face, simplexAverage_brField, brField_face, simplexAverage_congr}
+\end{proof}
+\begin{theorem}[Divergence]\label{thm:brdiv}\lean{simplexAverage_trace_eq_of_flux_eq, br_divergence}
+Let $\nabla\lambda_i=s_i\ell_i$, that is let $\ell_i$ be normal to $F_i$. If $u$ is a field of class $C^1$ on $K$ and $v$ is a field of the element with the fluxes of $u$, then $\overline{\operatorname{div}v}_K=\overline{\operatorname{div}u}_K$.
+\end{theorem}
+\begin{proof}
+By the divergence theorem the average of the divergence depends only on the averages of $\partial_v\lambda_i=s_i\ell_i(v)$ on the faces.
+\uses{contDiff_brField, simplexAverage_smul, simplexAverage_trace_fderiv}
+\end{proof}
+\begin{definition}\lean{brCorrection, brConstant}
+The correction of a field $u$ is $R_Ku=\frac{(2d-1)!}{(d-1)!}\sum_i\overline{\ell_i(u)}_{F_i}\beta_i\nu_i$. The constant is $B_d=\dfrac{(d+1)\,d!\,2^{d-2}}{(3d-2)!}\Bigl(\dfrac{(2d-1)!}{(d-1)!}\Bigr)^2$; that is $B_2=9$ and $B_3=\frac{240}7$.
+\end{definition}
+\begin{theorem}[Correction of the fluxes]\label{thm:brcorr}\lean{simplexAverage_brCorrection, hasLineDerivAt_brField_zero, brField_energy_le, brCorrection_energy_le, brCorrection_energy_le'}
+$R_Ku$ is zero in the vertices and has the fluxes of $u$. Let the space be Euclidean, $\norm{\nu_i}\le1$, $\norm{\ell_i}\le1$, and let $h_i$ be the heights of $K$. If $u$ is continuous on $K$,
+\[ \overline{\abs{\nabla R_Ku}^2}_K\le B_d\Bigl(\sum_{i=0}^dh_i^{-2}\Bigr)\sum_{i=0}^d\overline{\norm u^2}_{F_i}. \]
+If $u$ is of class $C^1$ and the edges have length at most $h$, the last sum is at most $(d+1)\bigl((1+\frac1d)\overline{\norm u^2}_K+\frac{h^2}d\overline{\norm{u'}^2}_K\bigr)$.
+\end{theorem}
+\begin{proof}
+Let $R_Ku=\sum_ie_i\beta_i\nu_i$. By the Cauchy--Schwarz inequality $\norm{\partial_wR_Ku}^2\le(d+1)\sum_ie_i^2(\partial_w\beta_i)^2$: take the average with Theorem~\ref{thm:facebubble} and the sum on an orthonormal basis. Moreover $\bigl(\overline{\ell_i(u)}_{F_i}\bigr)^2\le\overline{\norm u^2}_{F_i}$. The last part is Theorem~\ref{thm:traceineq}.
+\uses{hasLineDerivAt_faceBubble, simplexAverage_smul, simplexAverage_sum, simplexAverage_face_norm_sq_le', simplexAverage_faceBubbleDeriv_sq, simplexAverage_brField, simplexAverage_mono, simplexAverage_const, norm_simplexAverage_sq_le}
+\mathlib{sq_sum_le_card_mul_sum_sq}
+\end{proof}
+\begin{remark}
+The element is in \cite{BR85}, with constant pressures; see the page in \cite{DefElement} for the degrees of freedom and \cite{GN18} for any dimension. By Theorem~\ref{thm:brdiv} the operator $R=(R_K)$ preserves $\int q\operatorname{div}u$ for $q$ constant on each simplex, so it is the second step of the construction in
+Section~\ref{sec:mini}: with a quasi-interpolation operator $P$, Theorem~\ref{thm:brcorr} for $u-Pu$ gives a Fortin operator, hence the discrete inf-sup condition. The operator $P$ is not constructed here. The constant $B_d$ has no second source.
 \end{remark}
 
 \section{Mixed problems}
@@ -4302,4 +4400,7 @@ Theorem 15.6.
 \bibitem{CR72b} P.~G.~Ciarlet, P.-A.~Raviart, Interpolation theory over curved elements, with applications to finite element methods, \emph{Comput. Methods Appl. Mech. Engrg.} 1 (1972), 217--249.
 \bibitem{ABF84} D.~N.~Arnold, F.~Brezzi, M.~Fortin, A stable finite element for the Stokes equations, \emph{Calcolo} 21 (1984), 337--344, doi:10.1007/BF02576171.
 \bibitem{VS18} F.~J.~Vermolen, A.~Segal, On an integration rule for products of barycentric coordinates over simplexes in $\mathbb R^n$, \emph{J. Comput. Appl. Math.} 330 (2018), 289--294.
+\bibitem{VV09} A.~Veeser, R.~Verf\"urth, Explicit upper bounds for dual norms of residuals, \emph{SIAM J. Numer. Anal.} 47 (2009), doi:10.1137/080738283.
+\bibitem{BR85} C.~Bernardi, G.~Raugel, Analysis of some finite elements for the Stokes problem, \emph{Math. Comp.} 44 (1985), 71--79, doi:10.1090/S0025-5718-1985-0771031-7.
+\bibitem{GN18} J.~Guzm\'an, M.~Neilan, Inf-sup stable finite elements on barycentric refinements producing divergence-free approximations in arbitrary dimensions, arXiv:1710.08044.
 \end{thebibliography}

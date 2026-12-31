@@ -390,6 +390,17 @@ theorem norm_simplexAverage_le {p : Fin (n + 1) → X} {f : X → E} {C : ℝ}
   calc _ ≤ (n ! : ℝ) * (C * (n ! : ℝ)⁻¹) := by gcongr
     _ = C := by field_simp
 
+/-- Jensen's inequality for the square of the norm. -/
+theorem norm_simplexAverage_sq_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] {p : Fin (n + 1) → X} {f : X → H}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p))) :
+    ‖simplexAverage p f‖ ^ 2 ≤ simplexAverage p fun x => ‖f x‖ ^ 2 := by
+  have h := simplexAverage_norm_sub_sq hf 0
+  simp only [sub_zero] at h
+  rw [h, le_add_iff_nonneg_left, ← simplexAverage_const p (0 : ℝ)]
+  exact simplexAverage_mono continuousOn_const ((hf.sub continuousOn_const).norm.pow 2)
+    fun x _ => by positivity
+
 /-- The average on a segment. -/
 theorem simplexAverage_segment [CompleteSpace E] (p : Fin 2 → X) {f : X → E}
     (hf : ContinuousOn f (convexHull ℝ (Set.range p))) :

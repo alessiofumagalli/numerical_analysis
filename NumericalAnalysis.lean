@@ -22,6 +22,7 @@ public import NumericalAnalysis.FiniteDifference.PoissonGrid
 public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
+public import NumericalAnalysis.FiniteElement.BernardiRaugel
 public import NumericalAnalysis.FiniteElement.Bubble
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
 public import NumericalAnalysis.FiniteElement.Hermite
@@ -56,6 +57,7 @@ public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.MeasureTheory.DivergenceSimplex
 public import NumericalAnalysis.MeasureTheory.SimplexIntegral
 public import NumericalAnalysis.MeasureTheory.StokesSimplex
+public import NumericalAnalysis.MeasureTheory.TraceInequality
 public import NumericalAnalysis.Nonlinear.FixedPoint
 public import NumericalAnalysis.Nonlinear.FixedStress
 public import NumericalAnalysis.Nonlinear.LScheme

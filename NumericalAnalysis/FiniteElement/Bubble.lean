@@ -84,91 +84,114 @@ theorem bubble_le {x : X} (hx : x ∈ convexHull ℝ (Set.range b)) :
 noncomputable def bubbleDeriv (b : AffineBasis (Fin (n + 1)) ℝ X) (w x : X) : ℝ :=
   ∑ i, (b.coord i).linear w * ∏ j ∈ univ.erase i, b.coord j x
 
-theorem hasLineDerivAt_bubble (x w : X) :
-    HasLineDerivAt ℝ (bubble b) (bubbleDeriv b w x) x w := by
+/-- The derivative of a product of barycentric coordinates. -/
+theorem hasLineDerivAt_prod_coord {ι κ : Type*} [Fintype κ] [DecidableEq κ]
+    (b : AffineBasis ι ℝ X) (s : κ → ι) (x w : X) :
+    HasLineDerivAt ℝ (fun x => ∏ k, b.coord (s k) x)
+      (∑ k, (b.coord (s k)).linear w * ∏ j ∈ univ.erase k, b.coord (s j) x) x w := by
   have h1 : ∀ i (t : ℝ), b.coord i (x + t • w) = b.coord i x + t * (b.coord i).linear w :=
     fun i t => by
       have h2 := coord_linear_sub b i (x + t • w) x
       rw [add_sub_cancel_left, map_smul, smul_eq_mul] at h2
       linarith
-  have h2 : ∀ i ∈ (univ : Finset (Fin (n + 1))),
-      HasDerivAt (fun t : ℝ => b.coord i (x + t • w)) ((b.coord i).linear w) 0 := fun i _ => by
-    simp only [h1]
-    simpa using ((hasDerivAt_id (0 : ℝ)).mul_const ((b.coord i).linear w)).const_add (b.coord i x)
-  have h3 := HasDerivAt.fun_finsetProd h2
-  refine h3.congr_deriv ?_
-  simp only [zero_smul, add_zero, smul_eq_mul, bubbleDeriv]
-  exact sum_congr rfl fun i _ => mul_comm _ _
+  have h2 : ∀ k ∈ (univ : Finset κ),
+      HasDerivAt (fun t : ℝ => b.coord (s k) (x + t • w)) ((b.coord (s k)).linear w) 0 :=
+    fun k _ => by
+      simp only [h1]
+      simpa using
+        ((hasDerivAt_id (0 : ℝ)).mul_const ((b.coord (s k)).linear w)).const_add (b.coord (s k) x)
+  refine (HasDerivAt.fun_finsetProd h2).congr_deriv ?_
+  simp only [zero_smul, add_zero, smul_eq_mul]
+  exact sum_congr rfl fun k _ => mul_comm _ _
+
+theorem hasLineDerivAt_bubble (x w : X) :
+    HasLineDerivAt ℝ (bubble b) (bubbleDeriv b w x) x w :=
+  hasLineDerivAt_prod_coord b id x w
+
+/-- The exponents of the product of `∏ j ≠ i, f j` and `∏ j ≠ k, f j`. -/
+def eraseExponent (i k j : Fin (n + 2)) : ℕ := (if j = i then 0 else 1) + if j = k then 0 else 1
+
+theorem prod_erase_mul_prod_erase (f : Fin (n + 2) → ℝ) (i k : Fin (n + 2)) :
+    (∏ j ∈ univ.erase i, f j) * ∏ j ∈ univ.erase k, f j = ∏ j, f j ^ eraseExponent i k j := by
+  have h1 : ∀ i : Fin (n + 2), ∏ j ∈ univ.erase i, f j = ∏ j, f j ^ (if j = i then 0 else 1) :=
+    fun i => by
+      rw [← mul_prod_erase univ (fun j => f j ^ (if j = i then 0 else 1)) (mem_univ i)]
+      simp only [ite_true, pow_zero, one_mul]
+      exact prod_congr rfl fun j hj => by rw [ite_eq_right (ne_of_mem_erase hj), pow_one]
+  simp only [h1, ← prod_mul_distrib, ← pow_add, eraseExponent]
+
+theorem sum_eraseExponent (i k : Fin (n + 2)) : ∑ j, eraseExponent i k j = 2 * (n + 1) := by
+  have h : ∀ i : Fin (n + 2), ∑ j, (if j = i then 0 else 1) = n + 1 := fun i => by
+    rw [sum_ite, sum_const_zero, zero_add, sum_const, filter_ne' univ i, card_erase_of_mem
+      (mem_univ i), card_univ, Fintype.card_fin]
+    simp
+  simp only [eraseExponent]
+  rw [sum_add_distrib, h, h, two_mul]
+
+theorem prod_factorial_eraseExponent (i k : Fin (n + 2)) :
+    ∏ j, ((eraseExponent i k j)! : ℝ) = 2 ^ n * (1 + if i = k then 1 else 0) := by
+  have h : ∀ j, ((eraseExponent i k j)! : ℝ) = if j ∈ (univ.erase i).erase k then 2 else 1 :=
+    fun j => by
+      by_cases hi : j = i <;> by_cases hk : j = k <;> simp [eraseExponent, hi, hk] <;>
+        split_ifs <;> simp
+  rw [prod_congr rfl fun j _ => h j, prod_ite_mem, univ_inter, prod_const]
+  split_ifs with hik
+  · subst hik
+    rw [erase_eq_of_notMem (notMem_erase i _), card_erase_of_mem (mem_univ i), card_univ,
+      Fintype.card_fin]
+    simp
+    ring
+  · rw [card_erase_of_mem (mem_erase.2 ⟨Ne.symm hik, mem_univ k⟩), card_erase_of_mem (mem_univ i),
+      card_univ, Fintype.card_fin]
+    simp
 
 /-- The averages of the products of the faces' bubbles, in dimension `d = n + 1`. -/
 theorem simplexAverage_prod_erase_mul (b : AffineBasis (Fin (n + 2)) ℝ X) (i k : Fin (n + 2)) :
     simplexAverage b (fun x =>
         (∏ j ∈ univ.erase i, b.coord j x) * ∏ j ∈ univ.erase k, b.coord j x) =
       (n + 1)! * 2 ^ n / (3 * (n + 1))! * (1 + if i = k then 1 else 0) := by
-  have h1 : ∀ (i : Fin (n + 2)) (f : Fin (n + 2) → ℝ),
-      ∏ j ∈ univ.erase i, f j = ∏ j, f j ^ (if j = i then 0 else 1) := fun i f => by
-    rw [← mul_prod_erase univ (fun j => f j ^ (if j = i then 0 else 1)) (mem_univ i)]
-    simp only [ite_true, pow_zero, one_mul]
-    exact prod_congr rfl fun j hj => by rw [ite_eq_right (ne_of_mem_erase hj), pow_one]
-  simp only [h1, ← prod_mul_distrib, ← pow_add]
-  rw [simplexAverage_prod_coord]
-  have h2 : ∀ i : Fin (n + 2), ∑ j, (if j = i then 0 else 1) = n + 1 := fun i => by
-    rw [sum_ite, sum_const_zero, zero_add, sum_const, filter_ne' univ i, card_erase_of_mem
-      (mem_univ i), card_univ, Fintype.card_fin]
-    simp
-  have h3 : ∏ j, (((if j = i then 0 else 1) + if j = k then 0 else 1)! : ℝ) =
-      2 ^ n * (1 + if i = k then 1 else 0) := by
-    have h4 : ∀ j, (((if j = i then 0 else 1) + if j = k then 0 else 1)! : ℝ) =
-        if j ∈ (univ.erase i).erase k then 2 else 1 := fun j => by
-      by_cases hi : j = i <;> by_cases hk : j = k <;> simp [hi, hk] <;> split_ifs <;> simp
-    rw [prod_congr rfl fun j _ => h4 j, prod_ite_mem, univ_inter, prod_const]
-    split_ifs with hik
-    · subst hik
-      rw [erase_eq_of_notMem (notMem_erase i _), card_erase_of_mem (mem_univ i), card_univ,
-        Fintype.card_fin]
-      simp
-      ring
-    · rw [card_erase_of_mem (mem_erase.2 ⟨Ne.symm hik, mem_univ k⟩), card_erase_of_mem (mem_univ i),
-        card_univ, Fintype.card_fin]
-      simp
-  rw [h3, sum_add_distrib, h2, h2, show n + 1 + (n + 1 + (n + 1)) = 3 * (n + 1) by ring]
+  simp only [prod_erase_mul_prod_erase]
+  rw [simplexAverage_prod_coord, prod_factorial_eraseExponent, sum_eraseExponent,
+    show n + 1 + 2 * (n + 1) = 3 * (n + 1) by ring]
   ring
+
+/-- The average of a square of a combination, when the products have averages `C (1 + δ)`. -/
+theorem simplexAverage_sum_mul_sq {κ : Type*} [Fintype κ] [DecidableEq κ] {p : Fin (n + 1) → X}
+    {P : κ → X → ℝ} (hP : ∀ i, Continuous (P i)) {C : ℝ}
+    (hC : ∀ i k, simplexAverage p (fun x => P i x * P k x) = C * (1 + if i = k then 1 else 0))
+    (a : κ → ℝ) :
+    simplexAverage p (fun x => (∑ i, a i * P i x) ^ 2) = C * ((∑ i, a i) ^ 2 + ∑ i, a i ^ 2) := by
+  have h1 : ∀ x, (∑ i, a i * P i x) ^ 2 = ∑ i, ∑ k, (a i * a k) • (P i x * P k x) := fun x => by
+    rw [sq, sum_mul_sum]
+    exact sum_congr rfl fun i _ => sum_congr rfl fun k _ => by rw [smul_eq_mul]; ring
+  have h2 : ∀ i k, Continuous fun x => (a i * a k) • (P i x * P k x) := fun i k =>
+    ((hP i).fun_mul (hP k)).fun_const_smul _
+  simp only [h1]
+  rw [simplexAverage_sum univ (f := fun i x => ∑ k, (a i * a k) • (P i x * P k x))
+    fun i _ => (continuous_finsetSum _ fun k _ => h2 i k).continuousOn]
+  have h3 : ∀ i, simplexAverage p (fun x => ∑ k, (a i * a k) • (P i x * P k x)) =
+      C * (a i * (∑ k, a k) + a i ^ 2) := fun i => by
+    rw [simplexAverage_sum univ fun k _ => (h2 i k).continuousOn]
+    simp only [simplexAverage_smul, hC]
+    simp only [smul_eq_mul]
+    have h4 : ∀ k, a i * a k * (C * (1 + if i = k then 1 else 0)) =
+        C * (a i * (a k + if i = k then a k else 0)) := fun k => by split_ifs <;> ring
+    simp only [h4]
+    rw [← mul_sum, ← mul_sum, sum_add_distrib, sum_ite_eq, ite_eq_left (mem_univ i)]
+    ring
+  simp only [h3]
+  rw [← mul_sum, sum_add_distrib, ← sum_mul, sq]
 
 /-- **The energy of the bubble**, in dimension `d = n + 1`. -/
 theorem simplexAverage_bubbleDeriv_sq (b : AffineBasis (Fin (n + 2)) ℝ X) (w : X) :
     simplexAverage b (fun x => bubbleDeriv b w x ^ 2) =
       (n + 1)! * 2 ^ n / (3 * (n + 1))! * ∑ i, (b.coord i).linear w ^ 2 := by
   have := b.finiteDimensional
-  have hc : ∀ i, Continuous (b.coord i) := fun i => (b.coord i).continuous_of_finiteDimensional
-  have hP : ∀ i, Continuous fun x => ∏ j ∈ univ.erase i, b.coord j x := fun i =>
-    continuous_finsetProd _ fun j _ => hc j
-  have h1 : ∀ x, bubbleDeriv b w x ^ 2 = ∑ i, ∑ k, ((b.coord i).linear w * (b.coord k).linear w) •
-      ((∏ j ∈ univ.erase i, b.coord j x) * ∏ j ∈ univ.erase k, b.coord j x) := fun x => by
-    rw [sq, bubbleDeriv, sum_mul_sum]
-    exact sum_congr rfl fun i _ => sum_congr rfl fun k _ => by rw [smul_eq_mul]; ring
-  have h2 : ∀ i k, Continuous fun x => ((b.coord i).linear w * (b.coord k).linear w) •
-      ((∏ j ∈ univ.erase i, b.coord j x) * ∏ j ∈ univ.erase k, b.coord j x) := fun i k => by
-    have h := hP i
-    have h' := hP k
-    fun_prop
-  simp only [h1]
-  rw [simplexAverage_sum univ (f := fun i x => ∑ k, ((b.coord i).linear w * (b.coord k).linear w) •
-      ((∏ j ∈ univ.erase i, b.coord j x) * ∏ j ∈ univ.erase k, b.coord j x))
-    fun i _ => (continuous_finsetSum _ fun k _ => h2 i k).continuousOn]
-  have h3 : ∀ i, simplexAverage b (fun x => ∑ k, ((b.coord i).linear w * (b.coord k).linear w) •
-      ((∏ j ∈ univ.erase i, b.coord j x) * ∏ j ∈ univ.erase k, b.coord j x)) =
-        (n + 1)! * 2 ^ n / (3 * (n + 1))! * (b.coord i).linear w ^ 2 := fun i => by
-    rw [simplexAverage_sum univ fun k _ => (h2 i k).continuousOn]
-    simp only [simplexAverage_smul, simplexAverage_prod_erase_mul]
-    simp only [smul_eq_mul]
-    have h4 : ∀ k, (b.coord i).linear w * (b.coord k).linear w *
-        ((n + 1)! * 2 ^ n / (3 * (n + 1))! * (1 + if i = k then 1 else 0)) =
-        (n + 1)! * 2 ^ n / (3 * (n + 1))! * (b.coord i).linear w * ((b.coord k).linear w +
-          if i = k then (b.coord k).linear w else 0) := fun k => by split_ifs <;> ring
-    simp only [h4]
-    rw [← mul_sum, sum_add_distrib, sum_coord_linear, sum_ite_eq, ite_eq_left (mem_univ i)]
-    ring
-  simp only [h3, ← mul_sum]
+  have h := simplexAverage_sum_mul_sq (P := fun i x => ∏ j ∈ univ.erase i, b.coord j x)
+    (fun i => continuous_finsetProd _ fun j _ => (b.coord j).continuous_of_finiteDimensional)
+    (simplexAverage_prod_erase_mul b) fun i => (b.coord i).linear w
+  rw [sum_coord_linear, zero_pow two_ne_zero, zero_add] at h
+  exact h
 
 /-! ### The MINI element -/
 
@@ -266,12 +289,7 @@ theorem miniCorrection_energy_le {V H κ : Type*} [NormedAddCommGroup V] [InnerP
       rw [(hasLineDerivAt_miniCorrection v x w).lineDeriv, norm_smul, mul_pow, Real.norm_eq_abs,
         sq_abs, div_pow, smul_eq_mul]
       ring
-  have h2 : ‖simplexAverage b v‖ ^ 2 ≤ simplexAverage b fun x => ‖v x‖ ^ 2 := by
-    have h3 := simplexAverage_norm_sub_sq hv 0
-    simp only [sub_zero] at h3
-    rw [h3, le_add_iff_nonneg_left, ← simplexAverage_const b (0 : ℝ)]
-    exact simplexAverage_mono continuousOn_const ((hv.sub continuousOn_const).norm.pow 2)
-      fun x _ => by positivity
+  have h2 := norm_simplexAverage_sq_le hv
   simp only [h1, simplexAverage_smul, simplexAverage_bubbleDeriv_sq]
   simp only [smul_eq_mul]
   rw [← mul_sum, ← mul_sum, sum_comm (γ := Fin (n + 2)), simplexAverage_bubble]
