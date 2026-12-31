@@ -50,12 +50,7 @@ theorem faceBubble_eq_zero {i k : Fin (n + 2)} (hik : k ≠ i) {x : X} (hx : b.c
 theorem contDiff_faceBubble {m : WithTop ℕ∞} (b : AffineBasis (Fin (n + 2)) ℝ X)
     (i : Fin (n + 2)) : ContDiff ℝ m (faceBubble b i) := by
   have := b.finiteDimensional
-  refine contDiff_prod fun j _ => ?_
-  have h : (b.coord (i.succAbove j) : X → ℝ) = fun x =>
-      (b.coord (i.succAbove j)).linear.toContinuousLinearMap x + b.coord (i.succAbove j) 0 :=
-    (b.coord (i.succAbove j)).decomp
-  rw [h]
-  exact (ContinuousLinearMap.contDiff _).add contDiff_const
+  exact contDiff_prod fun j _ => contDiff_affineMap _
 
 /-- The average on its face, in dimension `d = n + 1`. -/
 theorem simplexAverage_faceBubble (b : AffineBasis (Fin (n + 2)) ℝ X) (i : Fin (n + 2)) :
@@ -123,10 +118,7 @@ theorem contDiff_brField {m : WithTop ℕ∞} (b : AffineBasis (Fin (n + 2)) ℝ
     (ν : Fin (n + 2) → X) (g : X →ᵃ[ℝ] X) (e : Fin (n + 2) → ℝ) :
     ContDiff ℝ m (brField b ν g e) := by
   have := b.finiteDimensional
-  have h : (g : X → X) = fun x => g.linear.toContinuousLinearMap x + g 0 := g.decomp
-  unfold brField
-  rw [h]
-  exact ((ContinuousLinearMap.contDiff _).add contDiff_const).add (ContDiff.sum fun i _ =>
+  exact (contDiff_affineMap g).add (ContDiff.sum fun i _ =>
     (contDiff_const.mul (contDiff_faceBubble b i)).smul contDiff_const)
 
 /-- On a face only its bubble is not zero. -/

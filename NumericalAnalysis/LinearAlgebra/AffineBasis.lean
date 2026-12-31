@@ -80,6 +80,12 @@ theorem affine_ext [Finite ι] {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {f g 
   rw [affine_apply_eq_sum b f, affine_apply_eq_sum b g]
   exact sum_congr rfl fun i _ => by rw [h]
 
+theorem contDiff_affineMap [FiniteDimensional ℝ X] {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] {m : WithTop ℕ∞} (g : X →ᵃ[ℝ] Y) : ContDiff ℝ m g := by
+  have h : (g : X → Y) = fun x => g.linear.toContinuousLinearMap x + g 0 := g.decomp
+  rw [h]
+  exact (ContinuousLinearMap.contDiff _).add contDiff_const
+
 omit [Fintype ι] in
 /-- Two affine maps equal on a set are equal on its convex hull. -/
 theorem affine_eqOn_convexHull {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {f g : X →ᵃ[ℝ] Y}

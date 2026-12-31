@@ -142,6 +142,7 @@ Poincar\'e on convex sets & $P_d=\frac{2^{d-1}-1}{d-1}$, times $h^2$ & $d\ge2$ d
 Quasi-interpolation, stability & $\frac{4(d+1)\gamma\rho N^2}{d^2}$ & regular mesh with constants $N,\rho,\gamma$, squares of the norms \\
 Quasi-interpolation, error & $\gamma\bigl(2P_d+\frac{8\rho N^2}{d^2}\bigr)$ & weighted with the inverse squares of the heights \\
 Bernardi--Raugel, inf-sup & $\beta_h\ge\beta/\sqrt{C_{BR}}$ & $C_{BR}$ explicit in $d,N,\rho,\gamma$, see Section~\ref{sec:br} \\
+MINI element, inf-sup & $\beta_h\ge\beta/\sqrt{C_{M}}$ & $C_{M}$ explicit in $d,N,\rho,\gamma$, see Section~\ref{sec:br} \\
 \bottomrule
 \end{longtable}}}
 
@@ -3138,9 +3139,16 @@ differentiability avoids Sobolev spaces; the constant $2d-1$ has no second sourc
 
 \section{Quasi-interpolation}\label{sec:quasi}
 A mesh is a finite family of simplices $K$ of dimension $d\ge1$, given by their vertices. For $a\in X$ the star $\mathcal S_a$ is the set of the simplices with a vertex in $a$. The bar denotes the average on a simplex or on a face. The values are in a Hilbert space $H$.
-\begin{definition}\lean{IsPiecewiseC1, faceGraph, meshStar}
-A function $u$ is piecewise $C^1$ if it is of class $C^1$ on each simplex; it has one value at each point, so it is continuous across the faces. Two simplices are neighbours if they have a common face, that is if a face of the first and one of the second have the same vertices.
+\begin{definition}\lean{IsPiecewiseC1, meshFace, faceGraph, meshStar}
+A function $u$ is piecewise $C^1$ if it is of class $C^1$ on each simplex; it has one value at each point, so it is continuous across the faces. A face is the set of its vertices, and two simplices are neighbours if they have a common face.
 \end{definition}
+\begin{lemma}[Coordinates across a face]\label{lem:coordface}\lean{coord_eq_zero_of_mem_meshFace, coord_linear_eq_of_face_eq}
+Let $\lambda_i$ and $\mu_j$ be the coordinates of $K$ and $L$ opposite to a common face, and $b_i$ the vertex of $K$ opposite to it. Then $\lambda_i=0$ on the face, and $\partial_w\mu_j=\mu_j(b_i)\,\partial_w\lambda_i$ for every $w$.
+\end{lemma}
+\begin{proof}
+Let $a$ be a vertex of the face and $w=\sum_m\partial_w\lambda_m\,(b_m-a)$. The function $\mu_j$ is zero on the face, so only the term $m=i$ is left.
+\uses{coord_eq_zero_of_mem_face, sum_coord_linear_smul_sub, coord_linear_sub}
+\end{proof}
 \begin{theorem}[Averages on a chain]\label{thm:chain}\lean{mem_meshStar, norm_simplexAverage_sub_le_walk, norm_simplexAverage_sub_le_star}
 Let $K_0,\dots,K_m$ be a chain of neighbours with edges of length at most $h$, and $A_j=\overline{\norm{u'}}_{K_j}$. Then
 \[ \norm{\bar u_{K_0}-\bar u_{K_m}}\le\frac hd\Bigl(2\sum_{j=0}^mA_j-A_0-A_m\Bigr). \]
@@ -3155,6 +3163,13 @@ On a common face $F$ of $K_j$ and $K_{j+1}$, $\norm{\bar u_{K_j}-\bar u_{K_{j+1}
 Let $\Gamma$ be a set of nodes, and for each node $a\notin\Gamma$ choose a simplex $K_a\in\mathcal S_a$. The quasi-interpolant $Pu$ is affine on each simplex, with nodal values $0$ in $\Gamma$ and $\bar u_{K_a}$ in $a\notin\Gamma$. The hypotheses are: each star is connected through the faces, and each node of $\Gamma$ is in the star of a
 simplex with a face where $u$ has average zero.
 \end{definition}
+\begin{lemma}[Faces]\label{lem:quasiface}\lean{quasiInterp_vertex, quasiInterp_eq_of_face_eq, quasiInterp_eq_zero_of_mem}
+$Pu$ is equal on the two sides of a common face, and it is zero on the faces with all the vertices in $\Gamma$.
+\end{lemma}
+\begin{proof}
+On the vertices $Pu$ depends only on the node, and two affine functions equal in the vertices of a face are equal on the face.
+\uses{vertexAffine_vertex, affine_eqOn_convexHull}
+\end{proof}
 \begin{theorem}[Nodal values]\label{thm:nodal}\lean{norm_nodalAverage_sub_le, norm_nodalAverage_sub_sq_le}
 Let $a$ be a vertex of $K$, let $h$ bound the edges of the simplices in $\mathcal S_a$ and $N$ their number. Then
 \[ \norm{Pu(a)-\bar u_K}\le\frac{2h}d\sum_{L\in\mathcal S_a}\overline{\norm{u'}}_L,\qquad\norm{Pu(a)-\bar u_K}^2\le\frac{4Nh^2}{d^2}\sum_{L\in\mathcal S_a}\overline{\norm{u'}^2}_L. \]
@@ -3278,7 +3293,7 @@ On $F_i$ the other coordinates are the barycentric coordinates of the face, of d
 exponent of $\lambda_i$ is zero and the total degree is $2d-2$. Then
 \[ \overline{(\partial_w\beta_i)^2}=C\Bigl(\bigl(\textstyle\sum_{k\ne i}\partial_w\lambda_k\bigr)^2+\sum_{k\ne i}(\partial_w\lambda_k)^2\Bigr),\]
 and $\sum_{k\ne i}\partial_w\lambda_k=-\partial_w\lambda_i$.
-\uses{simplexAverage_sum_mul_sq, sum_bary, sum_coord_linear, sum_eraseExponent, simplexAverage_prod_coord, affine_sum_smul, integral_prod_bary_pow, prod_factorial_eraseExponent, prod_erase_mul_prod_erase, hasLineDerivAt_prod_coord}
+\uses{contDiff_affineMap, simplexAverage_sum_mul_sq, sum_bary, sum_coord_linear, sum_eraseExponent, simplexAverage_prod_coord, affine_sum_smul, integral_prod_bary_pow, prod_factorial_eraseExponent, prod_erase_mul_prod_erase, hasLineDerivAt_prod_coord}
 \mathlib{Fin.prod_univ_succAbove, Fin.sum_univ_succAbove}
 \end{proof}
 \begin{definition}\lean{brField}
@@ -3289,7 +3304,7 @@ On $F_k$, $v=g+e_k\beta_k\nu_k$. In the vertices $v=g$, and $\overline{\ell_k(v)
 \end{lemma}
 \begin{proof}
 Theorem~\ref{thm:facebubble}. For $d\ge2$ and every $i$, $k$ there is $j\ne i,k$, and $\lambda_j(b_k)=0$.
-\uses{coord_eq_zero_of_mem_face, faceBubble_eq_zero, simplexAverage_smul, simplexAverage_add, contDiff_faceBubble, simplexAverage_faceBubble, simplexAverage_congr}
+\uses{contDiff_affineMap, coord_eq_zero_of_mem_face, faceBubble_eq_zero, simplexAverage_smul, simplexAverage_add, contDiff_faceBubble, simplexAverage_faceBubble, simplexAverage_congr}
 \end{proof}
 \begin{theorem}[Unisolvence]\lean{existsUnique_br}
 For every choice of the values in the vertices and of the fluxes there is a unique field of the element with these degrees of freedom.
@@ -3333,16 +3348,15 @@ Section~\ref{sec:mini}: with a quasi-interpolation operator $P$, Theorem~\ref{th
 \subsection*{The Bernardi--Raugel element for the Stokes problem}
 The mesh is as in Section~\ref{sec:quasi}, in a Euclidean space of dimension $d\ge2$, with $e_k$ an orthonormal basis. The energy of a family $v=(v_K)$ is $\abs v_{1,h}^2=\sum_K\omega_K\sum_k\overline{\norm{\partial_{e_k}v_K}^2}_K$, and $\abs u_1^2=\sum_K\omega_K\overline{\norm{u'}^2}_K$ with the operator norm of $u'$, so that
 $\abs u_1\le\abs u_{1,h}$.
-\begin{definition}\lean{meshFace, IsFaceNormal}
-A face is the set of its vertices. A choice of normals gives to each face $F$ a unit vector $\nu_F$, such that, if $F$ is the face of $K$ opposite to the vertex $i$, $\partial_w\lambda_i=s\,(\nu_F,w)$ for all $w$ and some $s\in\mathbb R$.
+\begin{definition}\lean{IsFaceNormal}
+A choice of normals gives to each face $F$ a unit vector $\nu_F$, such that, if $F$ is the face of $K$ opposite to the vertex $i$, $\partial_w\lambda_i=s\,(\nu_F,w)$ for all $w$ and some $s\in\mathbb R$.
 \end{definition}
 \begin{theorem}[Normals]\lean{exists_faceNormal}
 Every mesh has a choice of normals.
 \end{theorem}
 \begin{proof}
-Let $F$ be a face of $K$, opposite to $i$, and $\nu_F=\nabla\lambda_i/\abs{\nabla\lambda_i}$; the gradient is not zero because $\lambda_i$ is not constant. If $F$ is also the face of $L$ opposite to $j$, with coordinates $\mu$, then $\mu_j=0$ on $F$. Let $a\in F$ be a vertex and $w=\sum_m\partial_w\lambda_m\,(b_m-a)$. Apply $\mu_j$: only the term $m=i$ is not zero, so
-$\partial_w\mu_j=\mu_j(b_i)\,\partial_w\lambda_i$.
-\uses{sum_coord_linear_smul_sub, coord_linear_sub}
+Let $F$ be a face of $K$, opposite to $i$, and $\nu_F=\nabla\lambda_i/\abs{\nabla\lambda_i}$; the gradient is not zero because $\lambda_i$ is not constant. If $F$ is also the face of $L$ opposite to $j$, with coordinates $\mu$, then $\nabla\mu_j$ is a multiple of $\nabla\lambda_i$ by Lemma~\ref{lem:coordface}.
+\uses{coord_linear_eq_of_face_eq, coord_linear_sub}
 \mathlib{InnerProductSpace.toDual_symm_apply, norm_smul_inv_norm}
 \end{proof}
 \begin{definition}\lean{brMeshField, IsBRFamily, brInterpCoeff, brStability}
@@ -3350,13 +3364,13 @@ Let $\mathcal B$ be a set of faces. The space of Bernardi and Raugel is made of 
 correction of the fluxes. With $C_s$ and $C_e$ as in Definition~\ref{def:regularmesh}, let
 \[ C_{BR}=2C_s+2(d+1)B_d\Bigl(\bigl(1+\tfrac1d\bigr)C_e+\frac{2\gamma}d(1+C_s)\Bigr). \]
 \end{definition}
-\begin{theorem}[Conformity]\label{thm:brconf}\lean{exists_perm_of_range_eq, affine_eqOn_convexHull, faceBubble_eq_of_face_eq, quasiInterp_vertex, quasiInterp_eq_of_face_eq, coord_eq_zero_of_mem_meshFace, isBRFamily_brInterp}
+\begin{theorem}[Conformity]\label{thm:brconf}\lean{exists_perm_of_range_eq, affine_eqOn_convexHull, faceBubble_eq_of_face_eq, isBRFamily_brInterp}
 If $u$ is zero on the faces in $\mathcal B$, then $Iu$ is in the space of Bernardi and Raugel.
 \end{theorem}
 \begin{proof}
-On a common face the affine parts are equal, since they are in the vertices. The coordinates of the two simplices with respect to the vertices of the face are affine and equal in the vertices, so they are equal on the face up to a permutation, and the product $\beta$ is the same. The coefficient $e$ is an average on the face of
+On a common face the affine parts are equal, by Lemma~\ref{lem:quasiface}. The coordinates of the two simplices with respect to the vertices of the face are affine and equal in the vertices, so they are equal on the face up to a permutation, and the product $\beta$ is the same. The coefficient $e$ is an average on the face of
 the same function. On a face in $\mathcal B$ both $Pu$ and $e$ are zero.
-\uses{vertexAffine_vertex, coord_eq_zero_of_mem_face, brField_face, simplexAverage_const, simplexAverage_eq_of_range_eq, simplexAverage_congr}
+\uses{quasiInterp_eq_of_face_eq, quasiInterp_eq_zero_of_mem, coord_eq_zero_of_mem_meshFace, brField_face, simplexAverage_const, simplexAverage_eq_of_range_eq, simplexAverage_congr}
 \mathlib{AffineMap.eqOn_affineSpan, convexHull_subset_affineSpan, Equiv.prod_comp}
 \end{proof}
 \begin{theorem}[Fortin operator]\label{thm:brfortin}\lean{norm_sq_le_sum_norm_sq, simplexAverage_brMeshField, br_fortin}
@@ -3366,7 +3380,7 @@ On a regular mesh, let $u$ be piecewise $C^1$ and let the hypotheses on the node
 The flux of $Iu$ on each face is that of $u$: use Theorem~\ref{thm:brdiv}. Let $r=u-Pu$, with $r'=u'-(Pu)'$. As the operator norm is at most that of Hilbert and Schmidt, $\overline{\norm{r'}^2}\le2\overline{\norm{u'}^2}+2\sum_k\norm{\partial_{e_k}Pu}^2$. By Theorem~\ref{thm:brcorr}, with $h_K^2\sum_ih_{K,i}^{-2}\le\gamma$,
 \[ \overline{\abs{\nabla R_Kr}^2}\le(d+1)B_d\Bigl(\bigl(1+\tfrac1d\bigr)\textstyle\sum_ih_{K,i}^{-2}\,\overline{\norm r^2}+\frac\gamma d\overline{\norm{r'}^2}\Bigr). \]
 Sum on the mesh with Theorem~\ref{thm:quasi}, and $\norm{x+y}^2\le2\norm x^2+2\norm y^2$ for the two parts of $Iu$.
-\uses{br_divergence, hasLineDerivAt_brField_zero, brCorrection_energy_le', mem_meshStar, simplexAverage_smul, simplexAverage_add, simplexAverage_brField, simplexAverage_mono, sum_quasiInterp_linear_sq_le, sum_quasiInterp_error_sq_le, simplexAverage_const, simplexAverage_sub}
+\uses{simplexAverage_norm_add_sq_le, br_divergence, hasLineDerivAt_brField_zero, brCorrection_energy_le', mem_meshStar, simplexAverage_smul, simplexAverage_add, simplexAverage_brField, simplexAverage_mono, sum_quasiInterp_linear_sq_le, sum_quasiInterp_error_sq_le, simplexAverage_const, simplexAverage_sub}
 \mathlib{Real.sum_mul_le_sqrt_mul_sqrt, OrthonormalBasis.sum_sq_norm_inner_right}
 \end{proof}
 \begin{theorem}[Discrete inf-sup condition]\label{thm:brinfsup}\lean{exists_isNodal, br_inf_sup}
@@ -3380,6 +3394,89 @@ Choose a simplex around each node; a node in $\mathcal B$ is a vertex of a face 
 \begin{remark}
 Since $(q,\operatorname{div}v)=\norm q^2$, the discrete inf-sup constant is at least $\beta/\sqrt{C_{BR}}$, where $C_{BR}$ depends on $d$ and on the constants $N$, $\rho$, $\gamma$ of the mesh and not on its size. This is the result of \cite{BR85}. The field $u$ is given by the continuous inf-sup condition, which is a hypothesis here; that $u$ is piecewise $C^1$
 avoids Sobolev spaces. The constant has no second source, and is not optimal.
+\end{remark}
+
+\section{Integration by parts on a mesh}\label{sec:meshint}
+The mesh is a finite family of simplices $K$ of a Euclidean space of dimension $d\ge1$, with coordinates $\lambda^K_i$ and volumes $\omega_K$, for a Haar measure. The face $F^K_i$ is opposite to the vertex $b^K_i$.
+\begin{lemma}[Opposite vertices]\lean{coord_mul_coord_of_face_eq}
+Let $F^K_i=F^L_j$. Then $\lambda^L_j(b^K_i)\,\lambda^K_i(b^L_j)=1$.
+\end{lemma}
+\begin{proof}
+Lemma~\ref{lem:coordface} with $w=b^L_j-b^K_i$.
+\uses{coord_linear_sub, coord_linear_eq_of_face_eq}
+\end{proof}
+\begin{theorem}[Ratio of the volumes]\label{thm:volratio}\lean{measureReal_convexHull_eq_of_face_eq}
+If $F^K_i=F^L_j$, then $\omega_L=\abs{\lambda^K_i(b^L_j)}\,\omega_K$.
+\end{theorem}
+\begin{proof}
+The affine map $x\mapsto x+\lambda^K_i(x)(b^L_j-b^K_i)$ is the identity on the face and sends $b^K_i$ to $b^L_j$, so it maps $K$ onto $L$. Its linear part is $I+(b^L_j-b^K_i)\otimes\nabla\lambda^K_i$, with determinant $1+\lambda^K_i(b^L_j)-\lambda^K_i(b^K_i)=\lambda^K_i(b^L_j)$.
+\uses{coord_linear_sub, coord_eq_zero_of_mem_meshFace}
+\mathlib{LinearMap.transvection.det, MeasureTheory.Measure.addHaar_image_linearMap, AffineMap.image_convexHull, MeasureTheory.measure_preimage_add_right}
+\end{proof}
+\begin{definition}\lean{IsConformingMesh}
+Let $\mathcal B$ be a set of faces, the boundary. The mesh is conforming if every face not in $\mathcal B$ belongs to exactly one other simplex, and two simplices $K\ne L$ with a common face $F^K_i=F^L_j$ are on opposite sides, that is $\lambda^K_i(b^L_j)<0$.
+\end{definition}
+\begin{theorem}[Cancellation of the fluxes]\label{thm:fluxcancel}\lean{IsConformingMesh.volume_mul_coord}
+On a conforming mesh, if $F^K_i=F^L_j$ and $K\ne L$, then $\omega_L\nabla\lambda^L_j=-\omega_K\nabla\lambda^K_i$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:coordface} and Theorem~\ref{thm:volratio}, $\omega_L\nabla\lambda^L_j=-\lambda^K_i(b^L_j)\,\lambda^L_j(b^K_i)\,\omega_K\nabla\lambda^K_i$, and the product of the two values is $1$.
+\uses{coord_linear_eq_of_face_eq, coord_mul_coord_of_face_eq, measureReal_convexHull_eq_of_face_eq}
+\end{proof}
+\begin{theorem}[Divergence theorem on a mesh]\label{thm:meshdiv}\lean{sum_divergence_eq_zero}
+Let $v_K$ be fields of class $C^1$ on the simplices of a conforming mesh. Let the averages on a common face $F^K_i=F^L_j$ of $\partial_{v_K}\lambda^K_i$ and $\partial_{v_L}\lambda^K_i$ be equal, and let that of $\partial_{v_K}\lambda^K_i$ be zero on the faces in $\mathcal B$. Then $\sum_K\omega_K\,\overline{\operatorname{div}v_K}_K=0$.
+\end{theorem}
+\begin{proof}
+By the divergence theorem on each simplex the sum is $-d\sum_{K,i}\omega_K\overline{\partial_{v_K}\lambda^K_i}_{F^K_i}$. The terms in $\mathcal B$ are zero, and the others cancel in pairs by Theorem~\ref{thm:fluxcancel}.
+\uses{simplexAverage_smul, simplexAverage_trace_fderiv, simplexAverage_eq_of_range_eq, IsConformingMesh.volume_mul_coord}
+\mathlib{Finset.sum_involution, Fintype.sum_prod_type}
+\end{proof}
+\begin{theorem}[Integration by parts]\label{thm:meshparts}\lean{sum_integral_mul_divergence}
+Let $v_K$ and $q_K$ be fields and functions of class $C^1$ on the simplices of a conforming mesh, equal on the common faces, with $v_K=0$ on the faces in $\mathcal B$. Then $\sum_K\omega_K\,\overline{q_K\operatorname{div}v_K}_K=-\sum_K\omega_K\,\overline{v_K\cdot\nabla q_K}_K$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:meshdiv} for $q_Kv_K$, as $\operatorname{div}(qv)=q\operatorname{div}v+v\cdot\nabla q$.
+\uses{sum_divergence_eq_zero, simplexAverage_add, simplexAverage_const, trace_eq_sum_coord, simplexAverage_congr}
+\mathlib{LinearMap.trace_smulRight}
+\end{proof}
+
+\subsection*{The MINI element for the Stokes problem}
+The mesh is as in Section~\ref{sec:quasi}, conforming with boundary $\mathcal B$, and $\omega_K$ is the volume of $K$. The norms $\abs\cdot_{1,h}$ and $\abs\cdot_1$ are as for the Bernardi--Raugel element.
+\begin{definition}\lean{miniMeshField, IsMiniFamily, IsContinuousFamily, miniInterpCoeff, miniStability}
+The velocities are the families $v_K=g_K+b_Ke_K$, with $g_K$ affine and $e_K$ constant, equal on the common faces and zero on the faces in $\mathcal B$. The pressures are the families of affine functions equal on the common faces. The interpolant of $u$ is $Iu=Pu+R(u-Pu)$, with $P$ the quasi-interpolation, zero in
+the vertices of $\mathcal B$, and $R$ the correction of the averages. Let $C_{M}=2C_s+2C_dC_e$, with $C_s$, $C_e$ as in Definition~\ref{def:regularmesh} and $C_d$ the constant of Theorem~\ref{thm:minienergy}.
+\end{definition}
+\begin{theorem}[Conformity]\lean{miniMeshField_eq_of_mem_face, miniMeshField_miniInterp, contDiff_affineMap, contDiff_miniMeshField, isMiniFamily_miniInterp}
+$Iu$ is a velocity of the MINI element.
+\end{theorem}
+\begin{proof}
+On the faces the bubble is zero, and for $Pu$ use Lemma~\ref{lem:quasiface}.
+\uses{bubble_eq_zero, quasiInterp_eq_of_face_eq, quasiInterp_eq_zero_of_mem, coord_eq_zero_of_mem_meshFace}
+\end{proof}
+\begin{theorem}[Divergence]\label{thm:minidiv}\lean{mini_divergence}
+Let $u$ be piecewise $C^1$ and zero on the faces in $\mathcal B$. For every pressure $q$ of the MINI element, $\sum_K\omega_K\overline{q_K\operatorname{div}Iu}_K=\sum_K\omega_K\overline{q_K\operatorname{div}u}_K$.
+\end{theorem}
+\begin{proof}
+Integrate by parts with $v=u-Iu$, by Theorem~\ref{thm:meshparts}: the difference is $-\sum_K\omega_K\overline{(r-R_Kr)\cdot\nabla q_K}_K$ with $r=u-Pu$, and it is zero by Theorem~\ref{thm:minicorr}.
+\uses{simplexAverage_clm_miniCorrection, contDiff_miniMeshField, isMiniFamily_miniInterp, sum_integral_mul_divergence, miniMeshField_miniInterp, trace_eq_sum_coord, simplexAverage_sub}
+\end{proof}
+\begin{theorem}[Stability]\label{thm:minifortin}\lean{simplexAverage_norm_add_sq_le, mini_fortin}
+On a regular mesh, let $u$ be piecewise $C^1$ and let the hypotheses on the nodes hold. Then $\abs{Iu}_{1,h}^2\le C_{M}\abs u_1^2$.
+\end{theorem}
+\begin{proof}
+$\norm{x+y}^2\le2\norm x^2+2\norm y^2$ for the two parts of $Iu$. Then Theorem~\ref{thm:quasi}, and Theorem~\ref{thm:minienergy} on the mesh.
+\uses{sum_miniCorrection_energy_le, simplexAverage_smul, simplexAverage_add, hasLineDerivAt_miniCorrection, simplexAverage_mono, sum_quasiInterp_linear_sq_le, miniMeshField_miniInterp, sum_quasiInterp_error_sq_le, simplexAverage_const}
+\end{proof}
+\begin{theorem}[Discrete inf-sup condition]\label{thm:miniinfsup}\lean{mini_inf_sup}
+On a regular conforming mesh let the stars be connected through the faces. Let $q$ be a pressure of the MINI element, and let $u$ be piecewise $C^1$, zero on the faces in $\mathcal B$, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\abs u_1\le\norm q$. Then there is a velocity $v$ of the MINI element with
+$(q,\operatorname{div}v)=\norm q^2$ and $\beta\abs v_{1,h}\le\sqrt{C_{M}}\,\norm q$. In Lean $\norm q^2$ is any number.
+\end{theorem}
+\begin{proof}
+Take $v=Iu$ in Theorems~\ref{thm:minidiv} and~\ref{thm:minifortin}.
+\uses{poincareConstant_nonneg, mini_fortin, mini_divergence, isMiniFamily_miniInterp, exists_isNodal}
+\end{proof}
+\begin{remark}
+The discrete inf-sup constant is at least $\beta/\sqrt{C_{M}}$, as in \cite{ABF84}. As for the Bernardi--Raugel element, the field $u$ is given by the continuous inf-sup condition, which is a hypothesis here, and that $u$ is piecewise $C^1$ avoids Sobolev spaces.
 \end{remark}
 
 \section{Mixed problems}

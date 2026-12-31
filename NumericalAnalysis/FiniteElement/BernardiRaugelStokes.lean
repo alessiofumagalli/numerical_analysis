@@ -31,10 +31,6 @@ namespace NumericalAnalysis
 
 variable {n : ℕ} {𝒯 V κ : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- The face of the simplex `K` opposite to the vertex `i`, as a set of vertices. -/
-def meshFace (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (K : 𝒯) (i : Fin (n + 2)) : Set V :=
-  Set.range (b K ∘ i.succAbove)
-
 /-- A choice of a unit normal for each face: the derivatives of the coordinates are multiples of the
 normal component. -/
 def IsFaceNormal (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (ν : Set V → V) : Prop :=
@@ -61,21 +57,8 @@ theorem exists_faceNormal (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) : ∃ �
         norm_num at h1
       have hgn : ‖g‖ ≠ 0 := norm_ne_zero_iff.2 hg0
       refine ⟨‖g‖⁻¹ • g, fun L j hLj => ⟨norm_smul_inv_norm hg0, ?_⟩⟩
-      -- the two coordinates are proportional
-      obtain ⟨m, hm⟩ := exists_ne i
-      have h2 : ∀ a ∈ meshFace b K i, (b L).coord j a = 0 := fun a ha => by
-        rw [← hLj] at ha
-        obtain ⟨l, rfl⟩ := ha
-        exact (b L).coord_apply_ne (Fin.succAbove_ne j l).symm
-      have h3 : ∀ k, k ≠ i → (b L).coord j (b K k) = 0 := fun k hk => by
-        obtain ⟨l, rfl⟩ := Fin.exists_succAbove_eq hk
-        exact h2 _ ⟨l, rfl⟩
       refine ⟨(b L).coord j (b K i) * ‖g‖, fun x => ?_⟩
-      have h4 := congrArg ((b L).coord j).linear (sum_coord_linear_smul_sub (b K) x (b K m))
-      rw [map_sum, sum_eq_single i (fun k _ hk => by
-        rw [map_smul, coord_linear_sub, h3 k hk, h3 m hm, sub_zero, smul_zero]) (by simp),
-        map_smul, coord_linear_sub, h3 m hm, sub_zero, smul_eq_mul, hg] at h4
-      rw [← h4, real_inner_smul_left]
+      rw [coord_linear_eq_of_face_eq hLj.symm, hg, real_inner_smul_left]
       field_simp
     · exact ⟨0, fun K i h' => (hF ⟨K, i, h'⟩).elim⟩
   choose ν hν using h
@@ -118,24 +101,6 @@ noncomputable def brInterpCoeff (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (
   (2 * n + 1).factorial / n.factorial * simplexAverage (b K ∘ i.succAbove) fun x =>
     innerSL ℝ (ν (meshFace b K i)) (u x - quasiInterp b Γ σ u K x)
 
-theorem quasiInterp_vertex {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {Γ : Set V} {σ : V → 𝒯}
-    {u : V → V} {K : 𝒯} {a : V} (ha : a ∈ Set.range (b K)) :
-    quasiInterp b Γ σ u K a = nodalAverage b Γ σ u a := by
-  obtain ⟨i, rfl⟩ := ha
-  rw [quasiInterp, vertexAffine_vertex]
-
-theorem quasiInterp_eq_of_face_eq {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {Γ : Set V}
-    {σ : V → 𝒯} {u : V → V} {K L : 𝒯} {i j : Fin (n + 2)} (h : meshFace b K i = meshFace b L j)
-    {x : V} (hx : x ∈ convexHull ℝ (meshFace b K i)) :
-    quasiInterp b Γ σ u K x = quasiInterp b Γ σ u L x := by
-  refine affine_eqOn_convexHull (fun a ha => ?_) hx
-  rw [quasiInterp_vertex (Set.range_comp_subset_range _ _ ha),
-    quasiInterp_vertex (Set.range_comp_subset_range _ _ (h ▸ ha : a ∈ meshFace b L j))]
-
-theorem coord_eq_zero_of_mem_meshFace {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {K : 𝒯}
-    {i : Fin (n + 2)} {x : V} (hx : x ∈ convexHull ℝ (meshFace b K i)) : (b K).coord i x = 0 :=
-  coord_eq_zero_of_mem_face (b K) hx
-
 /-- **Conformity of the interpolant.** -/
 theorem isBRFamily_brInterp {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} (ν : Set V → V)
     {𝓑 : Set (Set V)} (σ : V → 𝒯) {u : V → V} (hu : ∀ F ∈ 𝓑, ∀ x ∈ convexHull ℝ F, u x = 0) :
@@ -155,11 +120,7 @@ theorem isBRFamily_brInterp {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} (ν :
       faceBubble_eq_of_face_eq h hx, h1, h]
   trace_eq_zero K i h x hx := by
     have h1 : ∀ y ∈ convexHull ℝ (meshFace b K i), quasiInterp b (⋃₀ 𝓑) σ u K y = 0 :=
-      fun y hy => by
-        refine affine_eqOn_convexHull (g := 0) (fun a ha => ?_) hy
-        rw [quasiInterp_vertex (Set.range_comp_subset_range _ _ ha), nodalAverage,
-          ite_eq_left (Set.mem_sUnion.2 ⟨_, h, ha⟩)]
-        rfl
+      fun y hy => quasiInterp_eq_zero_of_mem h hy
     have h2 : brInterpCoeff b ν (⋃₀ 𝓑) σ u K i = 0 := by
       rw [brInterpCoeff, simplexAverage_congr (p := b K ∘ i.succAbove) (g := fun _ => (0 : ℝ))
         fun y hy => by rw [h1 y hy, hu _ h y hy, sub_zero, map_zero], simplexAverage_const,
@@ -315,19 +276,10 @@ theorem br_fortin (hν : IsFaceNormal b ν) (hr : IsRegularMesh b o ω h N ρ γ
         (brMeshField b ν P (brInterpCoeff b ν Γ σ u) K) x (o k)‖ ^ 2) ≤
         2 * ‖G (o k)‖ ^ 2 + 2 * simplexAverage (b K) fun x => ‖lineDeriv ℝ R x (o k)‖ ^ 2 :=
       fun k => by
-        have h5 : Continuous fun x => (2 : ℝ) • ‖lineDeriv ℝ R x (o k)‖ ^ 2 :=
-          ((hRc k).norm.fun_pow 2).fun_const_smul 2
-        have h6 : Continuous fun _ : V => 2 * ‖G (o k)‖ ^ 2 := continuous_const
         simp only [h3]
-        refine (simplexAverage_mono ((continuous_const.add (hRc k)).norm.pow 2).continuousOn
-          (h6.fun_add h5).continuousOn fun x _ => ?_).trans_eq ?_
-        · have h7 := pow_le_pow_left₀ (norm_nonneg _)
-            (norm_add_le (G (o k)) (lineDeriv ℝ R x (o k))) 2
-          change ‖G (o k) + lineDeriv ℝ R x (o k)‖ ^ 2 ≤ _
-          simp only [smul_eq_mul]
-          nlinarith [sq_nonneg (‖G (o k)‖ - ‖lineDeriv ℝ R x (o k)‖)]
-        · rw [simplexAverage_add h6.continuousOn h5.continuousOn, simplexAverage_smul,
-            simplexAverage_const, smul_eq_mul]
+        refine (simplexAverage_norm_add_sq_le (f := fun _ => G (o k)) continuousOn_const
+          (hRc k).continuousOn).trans_eq ?_
+        rw [simplexAverage_const]
     refine (sum_le_sum fun k _ => h4 k).trans ?_
     rw [sum_add_distrib, ← mul_sum, ← mul_sum]
     have h5 : ∑ k, simplexAverage (b K) (fun x => ‖lineDeriv ℝ R x (o k)‖ ^ 2) ≤

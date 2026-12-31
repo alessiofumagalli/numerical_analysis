@@ -28,7 +28,9 @@ public import NumericalAnalysis.FiniteElement.Bubble
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
 public import NumericalAnalysis.FiniteElement.Hermite
 public import NumericalAnalysis.FiniteElement.Lagrange
+public import NumericalAnalysis.FiniteElement.MeshIntegration
 public import NumericalAnalysis.FiniteElement.MimeticSimplex
+public import NumericalAnalysis.FiniteElement.MiniStokes
 public import NumericalAnalysis.FiniteElement.Nedelec
 public import NumericalAnalysis.FiniteElement.NedelecInterpolation
 public import NumericalAnalysis.FiniteElement.OneDimensional

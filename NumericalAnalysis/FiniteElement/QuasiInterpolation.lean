@@ -46,10 +46,13 @@ structure IsPiecewiseC1 (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X) (u : X �
     HasFDerivWithinAt u (u' K x) (convexHull ℝ (Set.range (b K))) x
   continuousOn : ∀ K, ContinuousOn (u' K) (convexHull ℝ (Set.range (b K)))
 
+/-- The face of the simplex `K` opposite to the vertex `i`, as a set of vertices. -/
+def meshFace (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X) (K : 𝒯) (i : Fin (n + 2)) : Set X :=
+  Set.range (b K ∘ i.succAbove)
+
 /-- Two simplices are neighbours if they have a common face. -/
 def faceGraph (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X) : SimpleGraph 𝒯 where
-  Adj K L := K ≠ L ∧ ∃ i j : Fin (n + 2),
-    Set.range (b K ∘ i.succAbove) = Set.range (b L ∘ j.succAbove)
+  Adj K L := K ≠ L ∧ ∃ i j : Fin (n + 2), meshFace b K i = meshFace b L j
   symm := ⟨fun _ _ ⟨h, i, j, hij⟩ => ⟨h.symm, j, i, hij.symm⟩⟩
   loopless := ⟨fun _ h => h.1 rfl⟩
 
@@ -62,6 +65,24 @@ noncomputable def meshStar [Fintype 𝒯] (b : 𝒯 → AffineBasis (Fin (n + 2)
 theorem mem_meshStar [Fintype 𝒯] {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X} {a : X} {K : 𝒯} :
     K ∈ meshStar b a ↔ a ∈ Set.range (b K) := by
   simp [meshStar]
+
+theorem coord_eq_zero_of_mem_meshFace {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X} {K : 𝒯}
+    {i : Fin (n + 2)} {x : X} (hx : x ∈ convexHull ℝ (meshFace b K i)) : (b K).coord i x = 0 :=
+  coord_eq_zero_of_mem_face (b K) hx
+
+/-- **The coordinates of two simplices with a common face** have proportional derivatives. -/
+theorem coord_linear_eq_of_face_eq {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X} {K L : 𝒯}
+    {i j : Fin (n + 2)} (h : meshFace b K i = meshFace b L j) (w : X) :
+    ((b L).coord j).linear w = (b L).coord j (b K i) * ((b K).coord i).linear w := by
+  obtain ⟨m, hm⟩ := exists_ne i
+  have h3 : ∀ k, k ≠ i → (b L).coord j (b K k) = 0 := fun k hk => by
+    obtain ⟨l, rfl⟩ := Fin.exists_succAbove_eq hk
+    exact coord_eq_zero_of_mem_meshFace (subset_convexHull ℝ _ (h ▸ ⟨l, rfl⟩))
+  have h4 := congrArg ((b L).coord j).linear (sum_coord_linear_smul_sub (b K) w (b K m))
+  rw [map_sum, sum_eq_single i (fun k _ hk => by
+    rw [map_smul, coord_linear_sub, h3 k hk, h3 m hm, sub_zero, smul_zero]) (by simp),
+    map_smul, coord_linear_sub, h3 m hm, sub_zero, smul_eq_mul] at h4
+  rw [← h4, mul_comm]
 
 /-! ### Averages on neighbours -/
 
@@ -137,6 +158,32 @@ nodes. -/
 noncomputable def quasiInterp (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X) (Γ : Set X) (σ : X → 𝒯)
     (u : X → E) (K : 𝒯) : X →ᵃ[ℝ] E :=
   vertexAffine (b K) fun i => nodalAverage b Γ σ u (b K i)
+
+omit [CompleteSpace E] in
+theorem quasiInterp_vertex {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X} {Γ : Set X} {σ : X → 𝒯}
+    {u : X → E} {K : 𝒯} {a : X} (ha : a ∈ Set.range (b K)) :
+    quasiInterp b Γ σ u K a = nodalAverage b Γ σ u a := by
+  obtain ⟨i, rfl⟩ := ha
+  rw [quasiInterp, vertexAffine_vertex]
+
+omit [CompleteSpace E] in
+theorem quasiInterp_eq_of_face_eq {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X} {Γ : Set X}
+    {σ : X → 𝒯} {u : X → E} {K L : 𝒯} {i j : Fin (n + 2)} (h : meshFace b K i = meshFace b L j)
+    {x : X} (hx : x ∈ convexHull ℝ (meshFace b K i)) :
+    quasiInterp b Γ σ u K x = quasiInterp b Γ σ u L x := by
+  refine affine_eqOn_convexHull (fun a ha => ?_) hx
+  rw [quasiInterp_vertex (Set.range_comp_subset_range _ _ ha),
+    quasiInterp_vertex (Set.range_comp_subset_range _ _ (h ▸ ha : a ∈ meshFace b L j))]
+
+omit [CompleteSpace E] in
+/-- The quasi-interpolant is zero on the faces whose nodes are in `Γ`. -/
+theorem quasiInterp_eq_zero_of_mem {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X} {𝓑 : Set (Set X)}
+    {σ : X → 𝒯} {u : X → E} {K : 𝒯} {i : Fin (n + 2)} (h : meshFace b K i ∈ 𝓑) {x : X}
+    (hx : x ∈ convexHull ℝ (meshFace b K i)) : quasiInterp b (⋃₀ 𝓑) σ u K x = 0 := by
+  refine affine_eqOn_convexHull (g := 0) (fun a ha => ?_) hx
+  rw [quasiInterp_vertex (Set.range_comp_subset_range _ _ ha), nodalAverage,
+    ite_eq_left (Set.mem_sUnion.2 ⟨_, h, ha⟩)]
+  rfl
 
 /-- The hypotheses on the nodes: a node not in `Γ` is a vertex of its simplex, the simplices around
 a node are connected through their faces, and a node in `Γ` is in a face where `u` has average

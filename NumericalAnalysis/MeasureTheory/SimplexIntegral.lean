@@ -390,6 +390,23 @@ theorem norm_simplexAverage_le {p : Fin (n + 1) → X} {f : X → E} {C : ℝ}
   calc _ ≤ (n ! : ℝ) * (C * (n ! : ℝ)⁻¹) := by gcongr
     _ = C := by field_simp
 
+omit [NormedSpace ℝ E] in
+theorem simplexAverage_norm_add_sq_le {p : Fin (n + 1) → X} {f g : X → E}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p)))
+    (hg : ContinuousOn g (convexHull ℝ (Set.range p))) :
+    simplexAverage p (fun x => ‖f x + g x‖ ^ 2) ≤
+      2 * simplexAverage p (fun x => ‖f x‖ ^ 2) + 2 * simplexAverage p fun x => ‖g x‖ ^ 2 := by
+  have h1 : ∀ {f : X → E}, ContinuousOn f (convexHull ℝ (Set.range p)) →
+      ContinuousOn (fun x => (2 : ℝ) • ‖f x‖ ^ 2) (convexHull ℝ (Set.range p)) := fun hf =>
+    (hf.norm.fun_pow 2).fun_const_smul 2
+  refine (simplexAverage_mono ((hf.fun_add hg).norm.fun_pow 2) ((h1 hf).fun_add (h1 hg))
+    fun x _ => ?_).trans_eq ?_
+  · have h2 := pow_le_pow_left₀ (norm_nonneg _) (norm_add_le (f x) (g x)) 2
+    simp only [smul_eq_mul]
+    nlinarith [sq_nonneg (‖f x‖ - ‖g x‖)]
+  · rw [simplexAverage_add (h1 hf) (h1 hg), simplexAverage_smul, simplexAverage_smul]
+    simp only [smul_eq_mul]
+
 theorem norm_simplexAverage_le_average (p : Fin (n + 1) → X) (f : X → E) :
     ‖simplexAverage p f‖ ≤ simplexAverage p fun x => ‖f x‖ := by
   rw [simplexAverage, norm_smul, Real.norm_of_nonneg (by positivity), simplexAverage, smul_eq_mul]
