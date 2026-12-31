@@ -82,6 +82,8 @@ Linear element on a simplex, values & $\frac M4\frac d{d+1}h^2$ & dimension $d$,
 Linear element on a simplex, gradient & $\frac M2h^2\sum_i\abs{\partial_v\lambda_i}$ & $\abs{\partial_v\lambda_i}\le\norm v/\text{height}_i$ \\
 Positive schemes, any dimension & $n\frac M2\sum_iw_i\norm{p_i-z}^2$ & weights $w_i$, stencil $p_i$, barycentre $z$ \\
 Upwind, any dimension & $n\frac M2\bigl(\sum_i\nu_i\norm{h_i}^2-\norm{\sum_i\nu_ih_i}^2\bigr)$ & $\nu_i\ge0$, $\sum_i\nu_i\le1$ \\
+Discrete Poisson, any dimension & $\frac{L^2}8$ & width $L$ of a slab that contains $\Omega$ \\
+Finite differences for $-\Delta u=f$ & $\frac{L^2}{96}\sum_iM_ih_i^2$ & $M_i$ of $\partial_i^3u$ in direction $i$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1655,6 +1657,35 @@ The variance of the stencil is the second moment minus the square of the mean.
 \begin{remark}
 In one direction this is $n\frac M2\nu(1-\nu)h^2$, the bound found above. With several directions the condition is on the sum of the Courant numbers.
 \end{remark}
+
+\subsection*{The Poisson problem in any dimension}
+The grid has spacing $h_i$ in the direction $i$, $1\le i\le d$. The interior nodes are a finite set $\Omega\subset\mathbb Z^d$ of any shape, contained in the slab $0<j_{i_0}<N$, and $L=Nh_{i_0}$.
+\begin{definition}\lean{gridLaplacian, slabParabola}
+$\Delta_hv(j)=\sum_ih_i^{-2}\bigl(v(j+e_i)-2v(j)+v(j-e_i)\bigr)$, and $\varphi(j)=\frac{h_{i_0}^2}2j_{i_0}(N-j_{i_0})$.
+\end{definition}
+\begin{lemma}\lean{nonpos_of_gridLaplacian_pos, gridLaplacian_slabParabola}
+If $\Delta_hw>0$ in $\Omega$ and $w\le0$ at the neighbours of $\Omega$ outside $\Omega$, then $w\le0$ in $\Omega$. Moreover $\Delta_h\varphi=-1$.
+\end{lemma}
+\begin{proof}
+At a positive maximum in $\Omega$ every term of $\Delta_hw$ is at most zero. Only the direction $i_0$ contributes to $\Delta_h\varphi$.
+\uses{gridLaplacian, slabParabola}
+\mathlib{Finset.exists_max_image, Finset.sum_nonpos}
+\end{proof}
+\begin{theorem}[Stability in the maximum norm]\lean{abs_le_of_abs_gridLaplacian_le}
+If $v=0$ outside $\Omega$ and $\abs{\Delta_hv}\le F$ in $\Omega$, then $\abs v\le\frac{L^2}8F$.
+\end{theorem}
+\begin{proof}
+For $\delta>0$ the lemma applies to $\pm v-(F+\delta)\varphi$, since $\varphi\ge0$ in the closed slab. Let $\delta\to0$ and use $\varphi\le\frac{L^2}8$.
+\uses{nonpos_of_gridLaplacian_pos, gridLaplacian_slabParabola, gridLaplacian, slabParabola}
+\end{proof}
+\begin{theorem}[Convergence]\lean{abs_poisson_grid_sub_le}
+Let $-\Delta u=f$ at the nodes of $\Omega$, let $\partial_i^3u$ be Lipschitz of constant $M_i$ in the direction $i$ on the segments between neighbours, and let $-\Delta_hU=f$ in $\Omega$ with $U=u$ outside.
+Then $\abs{u-U}\le\frac{L^2}{96}\sum_iM_ih_i^2$ at every node.
+\end{theorem}
+\begin{proof}
+The truncation error in the direction $i$ is at most $\frac{M_i}{12}h_i^2$; apply stability to $u-U$.
+\uses{abs_le_of_abs_gridLaplacian_le, norm_second_difference_sub_le, gridLaplacian}
+\end{proof}
 
 \section{Galerkin methods}
 $V,W$ are real normed spaces, $a$ is a bounded bilinear form with norm $\norm a$.
