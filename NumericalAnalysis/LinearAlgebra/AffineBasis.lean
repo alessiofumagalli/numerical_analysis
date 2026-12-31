@@ -58,6 +58,28 @@ theorem affine_apply_eq_sum {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (f : X �
     ← map_smul, ← map_sum, b.linear_combination_coord_eq_self]
   exact h x
 
+/-- The affine map with given values at the vertices. -/
+noncomputable def vertexAffine {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (c : ι → Y) : X →ᵃ[ℝ] Y :=
+  ∑ i, (LinearMap.toSpanSingleton ℝ Y (c i)).toAffineMap.comp (b.coord i)
+
+theorem vertexAffine_apply {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (c : ι → Y) (x : X) :
+    vertexAffine b c x = ∑ i, b.coord i x • c i := by
+  simp [vertexAffine]
+
+theorem vertexAffine_vertex {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (c : ι → Y) (i : ι) :
+    vertexAffine b c (b i) = c i := by
+  classical
+  simp [vertexAffine_apply, AffineBasis.coord_apply, ite_smul]
+
+omit [Fintype ι] in
+/-- An affine map is determined by its values at the vertices. -/
+theorem affine_ext [Finite ι] {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {f g : X →ᵃ[ℝ] Y}
+    (h : ∀ i, f (b i) = g (b i)) : f = g := by
+  cases nonempty_fintype ι
+  ext x
+  rw [affine_apply_eq_sum b f, affine_apply_eq_sum b g]
+  exact sum_congr rfl fun i _ => by rw [h]
+
 omit [Fintype ι] in
 /-- **Two simplices with a common face**, opposite to the vertex `k`, have the same barycentric
 coordinates on its hyperplane. -/

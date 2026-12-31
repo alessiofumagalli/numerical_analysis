@@ -22,6 +22,7 @@ public import NumericalAnalysis.FiniteDifference.PoissonGrid
 public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
+public import NumericalAnalysis.FiniteElement.Bubble
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
 public import NumericalAnalysis.FiniteElement.Hermite
 public import NumericalAnalysis.FiniteElement.Lagrange

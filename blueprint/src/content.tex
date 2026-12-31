@@ -133,6 +133,8 @@ Crouzeix--Raviart, interpolation & $(2d-1)\frac M2h^2$, gradient $Mh$ & $M$ Lips
 Crouzeix--Raviart, inf-sup & $\beta_h\ge\beta$ & continuous inf-sup constant $\beta$, any mesh \\
 Hermite element, stability & $\frac72A+B+\frac92C$ & values at most $A$, derivatives along the edges $B$, barycentres $C$ \\
 Hermite element, interpolation & $\frac M2h^4$ & $M$ bounds the fourth derivative, any dimension \\
+Bubble, average and energy & $\frac{d!}{(2d+1)!}$, $\ \frac{d!\,2^{d-1}}{(3d)!}\sum_ih_i^{-2}$ & $h_i$ heights of the simplex \\
+MINI element, energy of the correction & $\frac{2^{d-1}((2d+1)!)^2}{d!\,(3d)!}$ & times $\sum_ih_i^{-2}$ and the mean square of the field \\
 \bottomrule
 \end{longtable}}}
 
@@ -2430,7 +2432,7 @@ gradient continuous in the vertices, but they are not of class $C^1$ for $d\ge2$
 
 \section{Integrals on simplices}\label{sec:simplexint}
 A simplex of dimension $n$ has the vertices $p_0,\dots,p_n$ in a normed space $X$ of any dimension, and $\partial_ip$ is the list without $p_i$, the face opposite to $p_i$.
-\begin{lemma}[Barycentric coordinates]\lean{coord_linear_sub, sum_coord_linear, sum_coord_linear_smul_sub, affine_sum_smul, affine_apply_eq_sum}
+\begin{lemma}[Barycentric coordinates]\lean{coord_linear_sub, sum_coord_linear, sum_coord_linear_smul_sub, affine_sum_smul, affine_apply_eq_sum, vertexAffine, vertexAffine_apply, vertexAffine_vertex, affine_ext}
 Let $b$ be an affine basis with coordinates $\lambda_i$. Then
 $\partial_{x-y}\lambda_i=\lambda_i(x)-\lambda_i(y)$, $\sum_i\partial_w\lambda_i=0$, $\sum_i\partial_w\lambda_i\,(b_i-p)=w$ for every $p$, and $f=\sum_j\lambda_jf(b_j)$ for $f$ affine; more generally $f(\sum_it_ip_i)=\sum_it_if(p_i)$ if $\sum_it_i=1$.
 \end{lemma}
@@ -2450,16 +2452,18 @@ From the definitions.
 \uses{cornerSimplex, bary, simplexPoint, permCorner}
 \mathlib{Fin.sum_univ_succ, Convex.sum_mem, ContinuousOn.integrableOn_compact, Equiv.sum_comp}
 \end{proof}
-\begin{theorem}[Powers and volume]\lean{integral_cornerSimplex_succ, integral_one_sub_sum_pow, volume_real_cornerSimplex}
-$\int_{S_{n+1}}g=\int_{S_n}\int_0^{1-\sum y_i}g(t,y)\,dt\,dy$ for $g$ continuous. Hence $\int_{S_n}(1-\sum_iy_i)^k\,dy=\frac{k!}{(n+k)!}$, and the volume of $S_n$ is $\frac1{n!}$.
+\begin{theorem}[Integral of a monomial]\label{thm:monomial}\lean{integral_cornerSimplex_succ, integral_pow_mul_sub_pow, integral_prod_bary_pow, integral_one_sub_sum_pow, volume_real_cornerSimplex}
+$\int_{S_{n+1}}g=\int_{S_n}\int_0^{1-\sum y_i}g(t,y)\,dt\,dy$ for $g$ continuous. Hence, for all integers $\alpha_0,\dots,\alpha_n\ge0$,
+\[ \int_{S_n}\prod_{i=0}^n\beta_i^{\alpha_i}\,dy=\frac{\prod_i\alpha_i!}{(n+\sum_i\alpha_i)!}. \]
+In particular $\int_{S_n}(1-\sum_iy_i)^k\,dy=\frac{k!}{(n+k)!}$, and the volume of $S_n$ is $\frac1{n!}$.
 \end{theorem}
 \begin{proof}
-Fubini's theorem, then induction on $n$: the inner integral of $(1-\sum_iy_i-t)^k$ is $\frac1{k+1}(1-\sum_iy_i)^{k+1}$.
-\uses{cons_mem_cornerSimplex_iff, isCompact_cornerSimplex, cornerSimplex}
+Fubini's theorem, then induction on $n$. The inner integral is $\int_0^s t^a(s-t)^b\,dt=\frac{a!\,b!}{(a+b+1)!}s^{a+b+1}$, with $s=1-\sum_iy_i$, by induction on $b$ and integration by parts. It replaces the exponents $\alpha_0,\alpha_1$ by the single exponent $\alpha_0+\alpha_1+1$.
+\uses{continuous_bary, cons_mem_cornerSimplex_iff, isCompact_cornerSimplex, cornerSimplex}
 \mathlib{MeasureTheory.volume_preserving_piFinSuccAbove, MeasureTheory.integral_prod_symm, integral_pow}
 \end{proof}
-\begin{theorem}[Symmetry]\lean{measurePreserving_permCorner, simplexAverage_comp_perm, integral_bary_comp_perm}
-$A_\pi$ preserves the measure. Hence $\langle f\rangle_{p\circ\pi}=\langle f\rangle_p$, and $\int_{S_n}g(\beta\circ\pi)=\int_{S_n}g(\beta)$.
+\begin{theorem}[Symmetry]\lean{measurePreserving_permCorner, simplexAverage_comp_perm}
+$A_\pi$ preserves the measure. Hence $\langle f\rangle_{p\circ\pi}=\langle f\rangle_p$.
 \end{theorem}
 \begin{proof}
 $A_\pi$ is affine and invertible, so the image of the measure is $c\,dy$. As $A_\pi^{-1}(S_n)=S_n$ has positive and finite measure, $c=1$.
@@ -2470,8 +2474,8 @@ $A_\pi$ is affine and invertible, so the image of the measure is $c\,dy$. As $A_
 $n!\int_{S_n}\beta_i=\frac1{n+1}$ and $n!\int_{S_n}\beta_i\beta_j=\frac{1+\delta_{ij}}{(n+1)(n+2)}$.
 \end{theorem}
 \begin{proof}
-By symmetry it is enough to take $\beta_0$ and $\beta_0^2$, given by the powers. For $j\ne i$ the moments are equal, and $\sum_j\int\beta_i\beta_j=\int\beta_i$.
-\uses{integral_bary_comp_perm, integral_one_sub_sum_pow, sum_bary, continuous_bary, isCompact_cornerSimplex}
+Theorem~\ref{thm:monomial} with $\sum_i\alpha_i=1$ and $\sum_i\alpha_i=2$.
+\uses{integral_prod_bary_pow}
 \end{proof}
 \begin{lemma}[Properties of the average]\lean{simplexAverage_const, simplexAverage_congr, simplexAverage_add, simplexAverage_smul, simplexAverage_sum, ae_mem_map_simplexPoint, ae_mem_simplexMeasure, isProbabilityMeasure_simplexMeasure, integral_simplexMeasure}
 The average is linear on continuous functions, depends only on the values on the simplex, and is $c$ for the constant $c$. The uniform measure is a probability on the simplex, and its integral of a continuous function is the average.
@@ -3045,6 +3049,70 @@ The average on a common face does not depend on the simplex, and it is zero on t
 The last statement gives $(q,\operatorname{div}g)=\norm q^2\ge\beta\norm q\abs g_{1,h}$: the constant of the discrete inf-sup condition is at least that of the continuous one, on every mesh, without conditions on the shape of the simplices. With Brezzi's theorem it gives
 the stability of the method. The element is in \cite{CR73}; see also \cite[Section 10.3]{BS}, the survey \cite{Brenner15}, and the page in \cite{DefElement}, which uses the values in the barycentres. That the Fortin constant is one on arbitrary meshes is also in \cite{AKLM}. The hypothesis of
 differentiability avoids Sobolev spaces; the constant $2d-1$ has no second source.
+\end{remark}
+
+\section{Bubble functions and the MINI element}\label{sec:mini}
+The simplex $K$ has dimension $d$, vertices $b_0,\dots,b_d$ and barycentric coordinates $\lambda_i$. The bar denotes the average on $K$. In a Euclidean space $\abs{\nabla\lambda_i}$ is the inverse of the height $h_i$ of $K$ on the face opposite to $b_i$, and
+$\sum_k(\partial_{e_k}\lambda_i)^2=\abs{\nabla\lambda_i}^2$ for an orthonormal basis $e_k$.
+\begin{lemma}[Average of a monomial]\lean{coord_simplexPoint, simplexAverage_prod_coord}
+For all integers $\alpha_0,\dots,\alpha_d\ge0$,
+\[ \overline{\lambda_0^{\alpha_0}\cdots\lambda_d^{\alpha_d}}=\frac{d!\,\prod_i\alpha_i!}{(d+\sum_i\alpha_i)!}. \]
+\end{lemma}
+\begin{proof}
+$\lambda_i(P(y))=\beta_i(y)$; then Theorem~\ref{thm:monomial}.
+\uses{sum_bary, affine_sum_smul, integral_prod_bary_pow}
+\mathlib{AffineBasis.coord_apply}
+\end{proof}
+\begin{definition}\lean{bubble, bubbleDeriv}
+The bubble of $K$ is $b_K=\prod_{i=0}^d\lambda_i$, a polynomial of degree $d+1$. Its derivative is $\partial_wb_K=\sum_i\partial_w\lambda_i\prod_{j\ne i}\lambda_j$.
+\end{definition}
+\begin{theorem}[Properties of the bubble]\label{thm:bubble}\lean{bubble_eq_zero, continuous_bubble, simplexAverage_bubble, bubble_le, hasLineDerivAt_bubble, simplexAverage_prod_erase_mul, simplexAverage_bubbleDeriv_sq}
+The bubble is zero on the faces of $K$, and on $K$ it is $0\le b_K\le(d+1)^{-(d+1)}$, the value in the barycentre. Moreover
+\[ \overline{b_K}=\frac{d!}{(2d+1)!},\qquad \overline{(\partial_wb_K)^2}=\frac{d!\,2^{d-1}}{(3d)!}\sum_{i=0}^d(\partial_w\lambda_i)^2\quad(d\ge1). \]
+\end{theorem}
+\begin{proof}
+The bound is the inequality of the arithmetic and geometric means, with $\sum_i\lambda_i=1$. The average is that of a monomial with $\alpha_i=1$. For the energy let $\pi_i=\prod_{j\ne i}\lambda_j$. The product $\pi_i\pi_k$ has total degree $2d$. If $i=k$ the exponents are $0$ for $i$ and $2$ for the other
+$d$ indices; if $i\ne k$ they are $1$ for $i$ and $k$ and $2$ for the other $d-1$. So $\overline{\pi_i\pi_k}=\frac{d!\,2^{d-1}}{(3d)!}(1+\delta_{ik})$, and
+\[ \sum_{i,k}\partial_w\lambda_i\,\partial_w\lambda_k(1+\delta_{ik})=\Bigl(\sum_i\partial_w\lambda_i\Bigr)^2+\sum_i(\partial_w\lambda_i)^2=\sum_i(\partial_w\lambda_i)^2.\]
+\uses{simplexAverage_smul, simplexAverage_sum, sum_coord_linear, coord_linear_sub, simplexAverage_prod_coord}
+\end{proof}
+\begin{theorem}[Unisolvence of the MINI element]\lean{existsUnique_mini}
+Let $d\ge1$. For every choice of $c_0,\dots,c_d$ and $m$ in a Banach space there is a unique function $g+b_Ke$, with $g$ affine and $e$ constant, that has the values $c_i$ in the vertices and average $m$.
+\end{theorem}
+\begin{proof}
+The bubble is zero in the vertices, so $g=\sum_i\lambda_ic_i$. Then $\bar g+\overline{b_K}\,e=m$, and $\overline{b_K}\ne0$.
+\uses{vertexAffine_vertex, bubble_eq_zero, affine_ext, simplexAverage_add, continuous_bubble, simplexAverage_bubble, simplexAverage_clm}
+\end{proof}
+\begin{definition}\lean{miniCorrection, miniConstant}
+The correction of a field $v$ is $R_Kv=\dfrac{b_K}{\overline{b_K}}\,\bar v$. The constant is $C_d=\dfrac{2^{d-1}\,((2d+1)!)^2}{d!\,(3d)!}$; that is $C_1=6$, $C_2=20$, $C_3=\frac{140}3$.
+\end{definition}
+\begin{theorem}[Correction of the average]\label{thm:minicorr}\lean{miniCorrection_eq_zero, simplexAverage_miniCorrection, simplexAverage_clm_miniCorrection, hasLineDerivAt_miniCorrection}
+$R_Kv$ is zero on the boundary of $K$, so the corrections on the simplices of a mesh give a continuous function. If $v$ is continuous on $K$, $\overline{R_Kv}=\bar v$, and $\overline{(v-R_Kv)\cdot\nabla q}=0$ for $q$ affine.
+\end{theorem}
+\begin{proof}
+The definition, and $\nabla q$ is constant.
+\uses{bubble_eq_zero, simplexAverage_smul, continuous_bubble, simplexAverage_bubble, simplexAverage_clm, hasLineDerivAt_bubble, simplexAverage_sub}
+\end{proof}
+\begin{theorem}[Energy of the correction]\label{thm:minienergy}\lean{miniCorrection_energy_le, sum_miniCorrection_energy_le}
+Let $v$ be continuous on $K$, with values in a Hilbert space. Then
+\[ \overline{\abs{\nabla R_Kv}^2}\le C_d\Bigl(\sum_{i=0}^dh_i^{-2}\Bigr)\overline{\norm v^2}. \]
+On a mesh of simplices $K$ of volumes $\omega_K$, if $r_K$ are continuous fields with $\sum_K\omega_K\bigl(\sum_ih_{K,i}^{-2}\bigr)\overline{\norm{r_K}^2}\le c^2A$, then $\sum_K\omega_K\overline{\abs{\nabla R_Kr_K}^2}\le C_dc^2A$.
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:bubble}, $\overline{\abs{\nabla R_Kv}^2}=\norm{\bar v}^2\,\overline{\abs{\nabla b_K}^2}/\overline{b_K}^2=C_d\bigl(\sum_ih_i^{-2}\bigr)\norm{\bar v}^2$, and $\norm{\bar v}^2\le\overline{\norm v^2}$. Then sum on $K$.
+\uses{simplexAverage_smul, hasLineDerivAt_miniCorrection, simplexAverage_bubble, simplexAverage_bubbleDeriv_sq, simplexAverage_mono, simplexAverage_norm_sub_sq, simplexAverage_const}
+\end{proof}
+\begin{theorem}[Fortin operator in two steps]\lean{isFortin_add_correction}
+Let $P$ and $R$ be continuous linear operators with values in $V_h$, such that $b(Rv,q)=b(v,q)$ for $q\in Q_h$, $\norm{Pv}\le c_1\norm v$ and $\norm{R(v-Pv)}\le c_2\norm v$. Then $\Pi=P+R(I-P)$ is a Fortin operator with constant $c_1+c_2$.
+\end{theorem}
+\begin{proof}
+$b(\Pi v,q)=b(Pv,q)+b(v-Pv,q)=b(v,q)$, and the triangle inequality.
+\end{proof}
+\begin{remark}
+In the MINI element \cite{ABF84} the velocity is continuous and affine plus a multiple of the bubble on each simplex, and the pressure is continuous and affine. As $\int_\Omega q\operatorname{div}v=-\int_\Omega v\cdot\nabla q$ for $v$ zero on the boundary, by Theorem~\ref{thm:minicorr} the operator $R=(R_K)$
+satisfies the second hypothesis of the last theorem. For $P$ one takes a quasi-interpolation operator, with $\norm{v-Pv}_{L^2(K)}\le ch_K\abs v_1$ on a patch: Theorem~\ref{thm:minienergy} bounds $R(v-Pv)$, and the discrete inf-sup constant is at least
+$\beta/(c_1+c_2)$. This is the proof in \cite[Sections 8.4.1--8.4.2]{BBF}, with explicit constants for the correction. The operator $P$ is not constructed here. The formula of the monomials is proved also in \cite{VS18}; the elements are the bubble and the bubble enriched Lagrange element of \cite{DefElement}.
+The constant $C_d$ has no second source.
 \end{remark}
 
 \section{Mixed problems}
@@ -4232,4 +4300,6 @@ Theorem 15.6.
 \bibitem{Brenner15} S.~C.~Brenner, Forty years of the Crouzeix--Raviart element, \emph{Numer. Methods Partial Differential Equations} 31 (2015), 367--396.
 \bibitem{AKLM} T.~Apel, V.~Kempf, A.~Linke, C.~Merdon, A nonconforming pressure-robust finite element method for the Stokes equations on anisotropic meshes, \emph{IMA J. Numer. Anal.}, doi:10.1093/imanum/draa097; arXiv:2002.12127.
 \bibitem{CR72b} P.~G.~Ciarlet, P.-A.~Raviart, Interpolation theory over curved elements, with applications to finite element methods, \emph{Comput. Methods Appl. Mech. Engrg.} 1 (1972), 217--249.
+\bibitem{ABF84} D.~N.~Arnold, F.~Brezzi, M.~Fortin, A stable finite element for the Stokes equations, \emph{Calcolo} 21 (1984), 337--344, doi:10.1007/BF02576171.
+\bibitem{VS18} F.~J.~Vermolen, A.~Segal, On an integration rule for products of barycentric coordinates over simplexes in $\mathbb R^n$, \emph{J. Comput. Appl. Math.} 330 (2018), 289--294.
 \end{thebibliography}

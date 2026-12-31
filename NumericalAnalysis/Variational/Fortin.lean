@@ -49,4 +49,19 @@ theorem uniformInfSup_of_isFortin {ι : Type*} {b : V →L[ℝ] Q →L[ℝ] ℝ}
     UniformInfSup b Vh Qh :=
   ⟨β / C, div_pos hβ hC, fun i => (h i).inf_sup hC fun q _ => hb q⟩
 
+/-- **Construction in two steps**: a stable operator `P`, corrected by an operator `R` that
+preserves the form `b` and is stable on the error of `P`. -/
+theorem isFortin_add_correction {b : V →L[ℝ] Q →L[ℝ] ℝ} {Vh : Submodule ℝ V}
+    {Qh : Submodule ℝ Q} {P R : V →L[ℝ] V} {c₁ c₂ : ℝ} (hP : ∀ v, P v ∈ Vh) (hR : ∀ v, R v ∈ Vh)
+    (hb : ∀ v, ∀ q ∈ Qh, b (R v) q = b v q) (h₁ : ∀ v, ‖P v‖ ≤ c₁ * ‖v‖)
+    (h₂ : ∀ v, ‖R (v - P v)‖ ≤ c₂ * ‖v‖) :
+    IsFortin b Vh Qh (P + R.comp (ContinuousLinearMap.id ℝ V - P)) (c₁ + c₂) where
+  mem v := Vh.add_mem (hP v) (hR _)
+  commute v q hq := by
+    change b (P v + R (v - P v)) q = b v q
+    rw [map_add, add_apply, hb _ q hq, ← add_apply, ← map_add, add_sub_cancel]
+  bound v := by
+    rw [add_mul]
+    exact (norm_add_le _ _).trans (add_le_add (h₁ v) (h₂ v))
+
 end NumericalAnalysis

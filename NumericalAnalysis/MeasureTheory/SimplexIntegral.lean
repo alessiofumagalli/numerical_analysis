@@ -114,31 +114,82 @@ theorem integral_cornerSimplex_succ {g : (Fin (n + 1) → ℝ) → E}
 
 end Integrals
 
+/-- The integral of Euler's Beta function for integer exponents. -/
+theorem integral_pow_mul_sub_pow (a b : ℕ) (S : ℝ) :
+    ∫ t in (0 : ℝ)..S, t ^ a * (S - t) ^ b = (a ! * b ! : ℝ) / (a + b + 1)! * S ^ (a + b + 1) := by
+  induction b generalizing a with
+  | zero =>
+    have h1 : (a ! : ℝ) ≠ 0 := by positivity
+    simp only [pow_zero, mul_one, integral_pow, Nat.factorial_zero, add_zero, Nat.factorial_succ]
+    push_cast
+    field_simp
+    ring
+  | succ b ih =>
+    -- integration by parts
+    have h1 : ∀ t ∈ Set.uIcc 0 S, HasDerivAt (fun t : ℝ => t ^ (a + 1) * (S - t) ^ (b + 1))
+        ((a + 1) * (t ^ a * (S - t) ^ (b + 1)) - (b + 1) * (t ^ (a + 1) * (S - t) ^ b)) t :=
+      fun t _ => by
+        refine ((hasDerivAt_pow (a + 1) t).mul
+          (((hasDerivAt_id t).const_sub S).pow (b + 1))).congr_deriv ?_
+        simp
+        ring
+    have h2 := intervalIntegral.integral_eq_sub_of_hasDerivAt h1
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
+    rw [intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul, ih, show a + 1 + b + 1 = a + (b + 1) + 1 by ring] at h2
+    simp only [sub_self, ne_eq, Nat.add_eq_zero_iff, one_ne_zero, and_false, not_false_eq_true,
+      zero_pow, mul_zero, zero_mul] at h2
+    have h3 : (a + 1 : ℝ) ≠ 0 := by positivity
+    rw [sub_eq_zero] at h2
+    refine mul_left_cancel₀ h3 (h2.trans ?_)
+    rw [Nat.factorial_succ a, Nat.factorial_succ b]
+    push_cast
+    ring
+
+/-- **The integral of a monomial in the barycentric coordinates.** -/
+theorem integral_prod_bary_pow (α : Fin (n + 1) → ℕ) :
+    ∫ y in cornerSimplex n, ∏ i, bary y i ^ α i = (∏ i, ((α i)! : ℝ)) / (n + ∑ i, α i)! := by
+  induction n with
+  | zero =>
+    have h : cornerSimplex 0 = Set.univ := by ext y; simp [cornerSimplex]
+    have h1 : ((α 0)! : ℝ) ≠ 0 := by positivity
+    simp [h, bary, h1, Measure.volume_pi_eq_dirac 0]
+  | succ n ih =>
+    have hc : ∀ i, Continuous fun y : Fin (n + 1) → ℝ => bary y i := fun i =>
+      (continuous_apply i).comp continuous_bary
+    have hcp : Continuous fun y : Fin (n + 1) → ℝ => ∏ i, bary y i ^ α i :=
+      continuous_finsetProd _ fun i _ => (hc i).pow _
+    rw [integral_cornerSimplex_succ hcp.continuousOn]
+    have h1 : ∀ y : Fin n → ℝ, ∫ t in (0 : ℝ)..(1 - ∑ i, y i),
+        ∏ i, bary (Fin.cons t y : Fin (n + 1) → ℝ) i ^ α i = ((α 1)! * (α 0)! : ℝ) /
+          (α 1 + α 0 + 1)! * ∏ i, bary y i ^ (Fin.cons (α 1 + α 0 + 1) fun i => α i.succ.succ :
+            Fin (n + 1) → ℕ) i := fun y => by
+      have h2 : ∀ t : ℝ, ∏ i, bary (Fin.cons t y : Fin (n + 1) → ℝ) i ^ α i =
+          t ^ α 1 * ((1 - ∑ i, y i) - t) ^ α 0 * ∏ i, y i ^ α i.succ.succ := fun t => by
+        rw [Fin.prod_univ_succ, Fin.prod_univ_succ]
+        simp only [bary, Fin.cons_zero, Fin.cons_succ, Fin.sum_univ_succ]
+        simp only [Fin.succ_zero_eq_one]
+        ring
+      simp only [h2]
+      rw [intervalIntegral.integral_mul_const, integral_pow_mul_sub_pow, Fin.prod_univ_succ]
+      simp only [bary, Fin.cons_zero, Fin.cons_succ]
+      ring
+    simp only [h1]
+    rw [integral_const_mul, ih, Fin.prod_univ_succ (n := n), Fin.sum_univ_succ (n := n),
+      Fin.prod_univ_succ (n := n + 1), Fin.prod_univ_succ (n := n), Fin.sum_univ_succ (n := n + 1),
+      Fin.sum_univ_succ (n := n)]
+    simp only [Fin.cons_zero, Fin.cons_succ, Fin.succ_zero_eq_one]
+    rw [show n + 1 + (α 0 + (α 1 + ∑ i : Fin n, α i.succ.succ)) =
+      n + (α 1 + α 0 + 1 + ∑ i : Fin n, α i.succ.succ) by ring]
+    have h3 : ((α 1 + α 0 + 1)! : ℝ) ≠ 0 := by positivity
+    field_simp
+
 /-- Powers of the first barycentric coordinate. -/
 theorem integral_one_sub_sum_pow (n k : ℕ) :
     ∫ y in cornerSimplex n, (1 - ∑ i, y i) ^ k = (k ! : ℝ) / (n + k)! := by
-  induction n generalizing k with
-  | zero =>
-    have h : cornerSimplex 0 = Set.univ := by ext y; simp [cornerSimplex]
-    have h1 : (k ! : ℝ) ≠ 0 := by positivity
-    simp [h, h1, Measure.volume_pi_eq_dirac 0]
-  | succ n ih =>
-    rw [integral_cornerSimplex_succ (Continuous.continuousOn (by fun_prop))]
-    have h : ∀ y : Fin n → ℝ, ∫ t in (0 : ℝ)..(1 - ∑ i, y i),
-        (1 - ∑ i, (Fin.cons t y : Fin (n + 1) → ℝ) i) ^ k = (1 - ∑ i, y i) ^ (k + 1) / (k + 1) := by
-      intro y
-      have h1 : ∀ t : ℝ, (1 - ∑ i, (Fin.cons t y : Fin (n + 1) → ℝ) i) ^ k =
-          ((1 - ∑ i, y i) - t) ^ k := fun t => by
-        rw [Fin.sum_univ_succ]; simp only [Fin.cons_zero, Fin.cons_succ]; ring
-      simp only [h1]
-      rw [intervalIntegral.integral_comp_sub_left (fun t => t ^ k), sub_self, sub_zero,
-        integral_pow]
-      simp
-    simp only [h]
-    rw [integral_div, ih, Nat.factorial_succ, show n + (k + 1) = n + 1 + k by ring]
-    push_cast
-    have h1 : (k : ℝ) + 1 ≠ 0 := by positivity
-    field_simp
+  have h1 := integral_prod_bary_pow (Fin.cons k fun _ => 0 : Fin (n + 1) → ℕ)
+  simpa [Fin.prod_univ_succ, Fin.sum_univ_succ, bary] using h1
 
 /-- The volume of the corner simplex is `1 / n !`. -/
 theorem volume_real_cornerSimplex (n : ℕ) : volume.real (cornerSimplex n) = (n ! : ℝ)⁻¹ := by
@@ -440,36 +491,21 @@ end Measure
 
 /-! ### Moments -/
 
-/-- The integrals of functions of the barycentric coordinates are symmetric. -/
-theorem integral_bary_comp_perm (π : Equiv.Perm (Fin (n + 1))) (g : (Fin (n + 1) → ℝ) → ℝ) :
-    ∫ y in cornerSimplex n, g (bary y ∘ π) = ∫ y in cornerSimplex n, g (bary y) := by
-  have h := simplexAverage_comp_perm (fun i => Pi.single i (1 : ℝ)) π.symm g
-  have h1 : ∀ (π : Equiv.Perm (Fin (n + 1))) y,
-      simplexPoint ((fun i => (Pi.single i (1 : ℝ) : Fin (n + 1) → ℝ)) ∘ π.symm) y =
-        bary y ∘ π := fun π y => by
-    ext k
-    simp only [simplexPoint, Function.comp_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-    rw [← Equiv.sum_comp π]
-    simp [Pi.single_apply]
-  have h2 := h1 1
-  simp only [Equiv.Perm.coe_one, Function.comp_id, ← Equiv.Perm.inv_def, inv_one] at h2
-  simp only [simplexAverage, h1, h2] at h
-  exact smul_right_injective ℝ (by positivity : (n ! : ℝ) ≠ 0) h
-
 /-- First moments: `n ! ∫ λ i = 1 / (n + 1)`. -/
 theorem integral_bary (i : Fin (n + 1)) :
     (n ! : ℝ) * ∫ y in cornerSimplex n, bary y i = 1 / (n + 1) := by
-  have h := integral_bary_comp_perm (Equiv.swap 0 i) fun z => z 0
-  simp only [Function.comp_apply, Equiv.swap_apply_left] at h
-  have h1 := integral_one_sub_sum_pow n 1
-  simp only [pow_one] at h1
-  have h2 : ∀ y : Fin n → ℝ, bary y 0 = 1 - ∑ i, y i := fun y => rfl
-  simp only [h, h2, h1, Nat.factorial_succ]
-  push_cast
+  have h1 := integral_prod_bary_pow (Pi.single i 1 : Fin (n + 1) → ℕ)
+  have h2 : ∀ y : Fin n → ℝ, ∏ j, bary y j ^ (Pi.single i 1 : Fin (n + 1) → ℕ) j = bary y i :=
+    fun y => by
+      rw [prod_eq_single i (fun j _ hj => by simp [hj]) (by simp)]
+      simp
+  have h3 : ∏ j, (((Pi.single i 1 : Fin (n + 1) → ℕ) j)! : ℝ) = 1 :=
+    prod_eq_one fun j _ => by rcases eq_or_ne j i with rfl | hj <;> simp [*]
+  simp only [h2, h3, sum_pi_single', mem_univ, ite_true, Nat.factorial_succ] at h1
+  rw [h1]
   have : (n ! : ℝ) ≠ 0 := by positivity
-  simp only [Nat.factorial_zero]
+  push_cast
   field_simp
-  norm_num
 
 /-- **The average of an affine function** is its value in the barycentre. -/
 theorem simplexAverage_affine [CompleteSpace E] (p : Fin (n + 1) → X)
@@ -490,51 +526,28 @@ theorem simplexAverage_affine [CompleteSpace E] (p : Fin (n + 1) → X)
 theorem integral_bary_mul (i j : Fin (n + 1)) :
     (n ! : ℝ) * ∫ y in cornerSimplex n, bary y i * bary y j =
       (if i = j then 2 else 1) / ((n + 1) * (n + 2)) := by
-  have hf : (n ! : ℝ) ≠ 0 := by positivity
-  have hdiag : ∀ i : Fin (n + 1), (n ! : ℝ) * ∫ y in cornerSimplex n, bary y i * bary y i =
-      2 / ((n + 1) * (n + 2)) := fun i => by
-    have h := integral_bary_comp_perm (Equiv.swap 0 i) fun z => z 0 * z 0
-    simp only [Function.comp_apply, Equiv.swap_apply_left] at h
-    have h1 := integral_one_sub_sum_pow n 2
-    have h2 : ∀ y : Fin n → ℝ, bary y 0 * bary y 0 = (1 - ∑ i, y i) ^ 2 := fun y => by
-      rw [sq]; rfl
-    simp only [h, h2, h1, Nat.factorial_succ]
-    push_cast
-    simp only [Nat.factorial_zero]
-    field_simp
-    ring
-  rcases eq_or_ne i j with rfl | hij
-  · rw [hdiag]; simp
-  -- the moments with `k ≠ i` are equal, and the sum on `k` is the first moment
-  have hsymm : ∀ k ≠ i, ∫ y in cornerSimplex n, bary y i * bary y k =
-      ∫ y in cornerSimplex n, bary y i * bary y j := fun k hk => by
-    have h := integral_bary_comp_perm (Equiv.swap j k) fun z => z i * z j
-    simpa [Equiv.swap_apply_of_ne_of_ne hij hk.symm] using h
-  have hint : ∀ k, IntegrableOn (fun y : Fin n → ℝ => bary y i * bary y k) (cornerSimplex n) :=
-    fun k => (((continuous_apply i).comp continuous_bary).mul
-      ((continuous_apply k).comp continuous_bary)).continuousOn.integrableOn_compact
-        (isCompact_cornerSimplex n)
-  have hsum : ∑ k, ∫ y in cornerSimplex n, bary y i * bary y k =
-      ∫ y in cornerSimplex n, bary y i := by
-    rw [← integral_finsetSum _ fun k _ => hint k]
-    simp only [← mul_sum, sum_bary, mul_one]
-  rw [← add_sum_erase _ _ (mem_univ i), sum_congr rfl fun k hk => hsymm k (ne_of_mem_erase hk),
-    sum_const, card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin, Nat.add_sub_cancel,
-    nsmul_eq_mul] at hsum
-  have h1 := congrArg (fun x => (n ! : ℝ) * x) hsum
-  rw [mul_add, hdiag, integral_bary] at h1
-  have hn : (n : ℝ) ≠ 0 := by
-    have : n ≠ 0 := fun h => by
-      subst h
-      exact hij (Subsingleton.elim (α := Fin 1) i j)
-    exact_mod_cast this
-  rw [ite_eq_right hij]
-  have h2 : (n : ℝ) * ((n ! : ℝ) * ∫ y in cornerSimplex n, bary y i * bary y j) =
-      n * (1 / ((n + 1) * (n + 2))) := by
-    have h3 : (n : ℝ) * (1 / ((n + 1) * (n + 2))) = 1 / (n + 1) - 2 / ((n + 1) * (n + 2)) := by
-      field_simp; ring
-    rw [h3, ← h1]; ring
-  exact mul_left_cancel₀ hn h2
+  have hs : ∀ (g : Fin (n + 1) → ℝ) (i : Fin (n + 1)),
+      ∏ m, g m ^ (Pi.single i 1 : Fin (n + 1) → ℕ) m = g i := fun g i => by
+    rw [prod_eq_single i (fun m _ hm => by simp [hm]) (by simp)]
+    simp
+  have h1 := integral_prod_bary_pow (Pi.single i 1 + Pi.single j 1 : Fin (n + 1) → ℕ)
+  have h3 : ∏ m, (((Pi.single i 1 + Pi.single j 1 : Fin (n + 1) → ℕ) m)! : ℝ) =
+      if i = j then 2 else 1 := by
+    split_ifs with hij
+    · subst hij
+      rw [prod_eq_single i (fun m _ hm => by simp [hm]) (by simp)]
+      simp
+    · refine prod_eq_one fun m _ => ?_
+      rcases eq_or_ne m i with rfl | hi
+      · simp [hij]
+      · rcases eq_or_ne m j with rfl | hj <;> simp [*]
+  simp only [Pi.add_apply, pow_add, prod_mul_distrib, hs, sum_add_distrib, sum_pi_single',
+    mem_univ, ite_true] at h1 h3
+  rw [h1, h3, show n + (1 + 1) = n + 1 + 1 by ring, Nat.factorial_succ, Nat.factorial_succ]
+  have : (n ! : ℝ) ≠ 0 := by positivity
+  push_cast
+  field_simp
+  ring
 
 /-! ### The fundamental theorem of calculus along an edge -/
 
