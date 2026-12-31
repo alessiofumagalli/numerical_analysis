@@ -84,6 +84,7 @@ Positive schemes, any dimension & $n\frac M2\sum_iw_i\norm{p_i-z}^2$ & weights $
 Upwind, any dimension & $n\frac M2\bigl(\sum_i\nu_i\norm{h_i}^2-\norm{\sum_i\nu_ih_i}^2\bigr)$ & $\nu_i\ge0$, $\sum_i\nu_i\le1$ \\
 Discrete Poisson, any dimension & $\frac{L^2}8$ & width $L$ of a slab that contains $\Omega$ \\
 Finite differences for $-\Delta u=f$ & $\frac{L^2}{96}\sum_iM_ih_i^2$ & $M_i$ of $\partial_i^3u$ in direction $i$ \\
+Lax--Wendroff, one step & $\frac M6(\abs\nu+\abs\nu^3)$ & third derivative at most $M$, unit $h$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1686,6 +1687,43 @@ Then $\abs{u-U}\le\frac{L^2}{96}\sum_iM_ih_i^2$ at every node.
 The truncation error in the direction $i$ is at most $\frac{M_i}{12}h_i^2$; apply stability to $u-U$.
 \uses{abs_le_of_abs_gridLaplacian_le, norm_second_difference_sub_le, gridLaplacian}
 \end{proof}
+
+\subsection*{Convergence of the Lax--Wendroff scheme}
+\begin{lemma}\lean{norm_taylor_two_le, norm_laxWendroff_local_error_le}
+Let $\gamma:\mathbb R\to E$ with $\norm{\gamma''(t)-\gamma''(0)}\le M\abs t$. Then $\norm{\gamma(r)-\gamma(0)-r\gamma'(0)-\frac{r^2}2\gamma''(0)}\le\frac M6\abs r^3$, and for $\abs\nu\le1$
+\[\norm{\tfrac{\nu^2+\nu}2\gamma(-1)+(1-\nu^2)\gamma(0)+\tfrac{\nu^2-\nu}2\gamma(1)-\gamma(-\nu)}\le\frac M6(\abs\nu+\abs\nu^3).\]
+\end{lemma}
+\begin{proof}
+Integrate the first order formula for $\gamma'$. The scheme is exact on polynomials of degree two, so only the remainders are left, and $\frac{\abs{\nu^2+\nu}+\abs{\nu^2-\nu}}2=\abs\nu$.
+\uses{norm_sub_sub_smul_deriv_le, norm_taylor_two_le}
+\mathlib{image_norm_le_of_norm_deriv_right_le_deriv_boundary}
+\end{proof}
+\begin{definition}\lean{gridNorm, splitLaxWendroff}
+$\norm u_G=\bigl(\sum_{j\in G}\norm{u_j}^2\bigr)^{1/2}$ on a finite commutative group $G$, for instance $(\mathbb Z/N)^d$. The split scheme applies the Lax--Wendroff step with Courant number $\nu_i$
+and shift $s_i$ in the directions of a list, one after the other.
+\end{definition}
+\begin{lemma}\lean{gridNorm_eq, gridNorm_add_le, gridNorm_le, laxWendroff_sub, splitLaxWendroff_sub, gridNorm_laxWendroff_le, gridNorm_splitLaxWendroff_le}
+$\norm\cdot_G$ satisfies the triangle inequality, and $\norm u_G\le\sqrt{\abs G}\,C$ if $\norm{u_j}\le C$ for all $j$. The split scheme is linear and, if $\abs{\nu_i}\le1$ for all $i$, it does not increase
+the norm.
+\end{lemma}
+\begin{proof}
+The norm is that of $\ell^2(G;E)$. The energy identity bounds each factor.
+\uses{gridNorm_eq, laxWendroff_sub, gridNorm_laxWendroff_le, laxWendroff_energy_le, gridNorm, splitLaxWendroff}
+\mathlib{PiLp.norm_sq_eq_of_L2, norm_add_le, Real.sqrt_le_sqrt}
+\end{proof}
+\begin{theorem}[Convergence in any dimension]\lean{gridNorm_splitLaxWendroff_sub_le, gridNorm_split_iterate_sub_le}
+Let $\varphi:G\to X$ be the coordinates of the nodes, $h_i$ the vector between neighbours in the direction $i$, and let $g:X\to E$ be periodic, $g(\varphi(j+s_i)+y)=g(\varphi(j)+h_i+y)$. Let the
+second derivative of $g$ along $h_i$ satisfy $\norm{\partial^2_{h_i}g(x+th_i)-\partial^2_{h_i}g(x)}\le M_i\abs t$, and $\abs{\nu_i}\le1$. After $n$ steps from $g$ the distance in $\norm\cdot_G$ from the
+exact solution $g\bigl(\varphi(j)-n\sum_i\nu_ih_i\bigr)$ is at most
+\[n\sqrt{\abs G}\,\sum_i\frac{M_i}6\bigl(\abs{\nu_i}+\abs{\nu_i}^3\bigr).\]
+\end{theorem}
+\begin{proof}
+The translation by $\sum_i\nu_ih_i$ is the composition of those in each direction, so the splitting adds no error. In each direction use the lemma; stability adds up the errors.
+\uses{norm_laxWendroff_local_error_le, gridNorm_splitLaxWendroff_sub_le, gridNorm_splitLaxWendroff_le, gridNorm_laxWendroff_le, gridNorm_add_le, gridNorm_le, laxWendroff_sub, splitLaxWendroff_sub, gridNorm, splitLaxWendroff}
+\end{proof}
+\begin{remark}
+$M_i$ contains the factor $\norm{h_i}^3$. With $\norm\cdot_G$ divided by $\sqrt{\abs G}$ and $n$ of the order of $\norm{h_i}^{-1}$, the order is two.
+\end{remark}
 
 \section{Galerkin methods}
 $V,W$ are real normed spaces, $a$ is a bounded bilinear form with norm $\norm a$.
