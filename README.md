@@ -23,7 +23,7 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/FiniteElement` | linear elements: 1D problem, interpolation on simplices of any dimension; RT0 on simplices and boxes, BDM1 on simplices (any dimension) and quadrilaterals; Whitney forms (lowest order finite element exterior calculus) |
 | `NumericalAnalysis/FiniteVolume` | on general meshes: monotone schemes for conservation laws, two-point flux for diffusion |
 | `NumericalAnalysis/Stability` | well-posedness, consistency, stability, convergence |
-| `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Aubin-Nitsche, Strang, interior penalty discontinuous Galerkin, virtual elements (abstract), Babuška, Xu-Zikatanov, Fortin's criterion and its converse, saddle point problems (Brezzi's conditions, minimization, perturbation and penalty, mixed Galerkin error, Uzawa), fully discrete parabolic problems |
+| `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Aubin-Nitsche, Strang, interior penalty discontinuous Galerkin, virtual elements (abstract), Babuška, Xu-Zikatanov, Fortin's criterion and its converse, saddle point problems (Brezzi's conditions, minimization, perturbation and penalty, mixed Galerkin error, stabilization, Uzawa), Oseen and Navier-Stokes for small data, fully discrete parabolic problems |
 | `blueprint` | LaTeX statements and proofs, each linked to its Lean declaration |
 
 ## Build

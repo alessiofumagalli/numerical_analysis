@@ -71,8 +71,10 @@ public import NumericalAnalysis.Variational.InfSup
 public import NumericalAnalysis.Variational.InteriorPenalty
 public import NumericalAnalysis.Variational.LaxMilgram
 public import NumericalAnalysis.Variational.MixedApproximation
+public import NumericalAnalysis.Variational.NavierStokes
 public import NumericalAnalysis.Variational.PerturbedSaddlePoint
 public import NumericalAnalysis.Variational.SaddlePoint
+public import NumericalAnalysis.Variational.StabilizedSaddlePoint
 public import NumericalAnalysis.Variational.Strang
 public import NumericalAnalysis.Variational.Uzawa
 public import NumericalAnalysis.Variational.VirtualElement

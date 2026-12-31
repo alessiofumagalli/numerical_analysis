@@ -106,6 +106,9 @@ Uzawa, squared, per step & $1-\rho(2\alpha-\rho\norm b^2)\beta^2/\norm a^2$ & $\
 Third Strang lemma & $1/\gamma$ & discrete inf-sup; dual norm of the consistency error \\
 Interior penalty, coercivity & $\frac{\eta-\beta^2}{1+\eta}$, $\beta=\frac{(1+\theta)C}2$ & penalty $\eta>\beta^2$, trace constant $C$ \\
 Virtual elements & $1+\frac{\alpha^*}{\alpha_*}$, $\frac{1+\alpha^*}{\alpha_*}$, $\frac1{\alpha_*}$ & stability constants of the discrete form \\
+Navier--Stokes, small data & $\kappa=\norm c\norm f/\alpha^2<1$ & coercivity, norm of the convective form \\
+Picard iteration & $\kappa$ per step & same \\
+Navier--Stokes, Galerkin & $1+\frac{\norm a/\alpha+2\kappa}{1-\kappa}$ & same, $\kappa<1$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -2916,6 +2919,103 @@ The inf-sup condition gives $\beta\norm e\le\norm a\norm w$. For $u$ use $\alpha
 For the nonsymmetric case see \cite{BPV}, where the analysis allows preconditioners. We did not find the factor $\kappa$ in this form elsewhere; it is not optimal for a symmetric $a$.
 \end{remark}
 
+\subsection*{Stabilized problems}
+Here $a(v,v)\ge\alpha\norm v^2$ on the whole $V$, $\alpha>0$, and $c(q,q)\ge0$ on $Q$; neither form has to be symmetric, and $V,Q$ are normed spaces. In place of the inf-sup condition we have the weak one
+\[ \beta\norm q\le\norm{b(\cdot,q)}_{V'}+\delta\,c(q,q)^{1/2}\qquad(q\in Q),\qquad \beta>0,\ \delta\ge0. \]
+\begin{lemma}[Weak inf-sup condition]\lean{weak_inf_sup}
+Let $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ for $q\in Q_h$, and let $\Pi:V\to V_h$ satisfy $\norm{\Pi v}\le C\norm v$ and $\abs{b(v-\Pi v,q)}\le s(q)\norm v$ for $q\in Q_h$, with $C,s\ge0$. Then $\beta\norm q\le C\norm{b(\cdot,q)}_{V_h'}+s(q)$ on $Q_h$.
+\end{lemma}
+\begin{proof}
+$b(v,q)=b(v-\Pi v,q)+b(\Pi v,q)$.
+\mathlib{ContinuousLinearMap.opNorm_le_bound, ContinuousLinearMap.le_opNorm_of_le, norm_add_le}
+\end{proof}
+For the Stokes problem with continuous pressures, $\Pi$ is an interpolant with $\norm{v-\Pi v}_{L^2(T)}\le Ch_T\norm v_{H^1}$, and $s(q)^2$ is proportional to $\sum_Th_T^2\norm{\nabla q}^2_{L^2(T)}$.
+\begin{definition}\lean{stabilizedBound}
+$\displaystyle E_s(F,G)=\frac1\alpha\Bigl(F+\frac{\norm aG}\beta\Bigr)^2+\frac{2FG}\beta+\frac{\delta^2G^2}{\beta^2}$.
+\end{definition}
+\begin{theorem}[Stability]\lean{stabilized_norm_le}
+Let $(u,p)$ solve $a(u,v)+b(v,p)=f(v)$, $b(u,q)-c(p,q)=g(q)$, and let $E=E_s(\norm f,\norm g)$. Then $\alpha\norm u^2+c(p,p)\le E$, $\norm u\le\sqrt{E/\alpha}$ and
+\[ \norm p\le\frac1\beta\bigl(\norm f+\norm a\sqrt{E/\alpha}+\delta\sqrt E\bigr). \]
+\end{theorem}
+\begin{proof}
+From the first equation and the weak condition $\beta\norm p\le\norm f+\norm a\norm u+\delta c(p,p)^{1/2}$. Insert it in $a(u,u)+c(p,p)=f(u)-g(p)$ and absorb $\norm u$ and $c(p,p)^{1/2}$ with Young's inequality.
+\uses{young_eps, IsPerturbedSaddlePoint, stabilizedBound}
+\mathlib{ContinuousLinearMap.le_opNorm, norm_sub_le, Real.le_sqrt_of_sq_le, Real.sqrt_le_sqrt}
+\end{proof}
+\begin{theorem}\lean{existsUnique_stabilized}
+If $V$ and $Q$ have finite dimension, the problem has exactly one solution for all $f,g$.
+\end{theorem}
+\begin{proof}
+It is a square linear system, injective by the stability.
+\uses{stabilized_norm_le, IsPerturbedSaddlePoint, stabilizedBound}
+\mathlib{LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Subspace.dual_finrank_eq}
+\end{proof}
+\begin{theorem}[Error estimate]\lean{stabilized_galerkin_error}
+Let the hypotheses hold on $V_h\subset V$ and $Q_h\subset Q$, and let $u_h\in V_h$, $p_h\in Q_h$ satisfy
+$a(u-u_h,v)+b(v,p-p_h)=0$ on $V_h$ and $b(u-u_h,q)+c(p_h,q)=0$ on $Q_h$. For $v_h\in V_h$, $q_h\in Q_h$ let
+\[ F=\norm a\norm{u-v_h}+\norm b\norm{p-q_h},\qquad G=\norm b\norm{u-v_h}+\norm{c(q_h,\cdot)}_{Q_h'},\qquad E=E_s(F,G). \]
+Then
+\[ \norm{u-u_h}\le\norm{u-v_h}+\sqrt{E/\alpha},\qquad \norm{p-p_h}\le\norm{p-q_h}+\frac1\beta\bigl(F+\norm a\sqrt{E/\alpha}+\delta\sqrt E\bigr). \]
+\end{theorem}
+\begin{proof}
+$(u_h-v_h,p_h-q_h)$ solves the stabilized problem on $V_h\times Q_h$, with data $a(u-v_h,\cdot)+b(\cdot,p-q_h)$ and $b(u-v_h,\cdot)+c(q_h,\cdot)$.
+\uses{stabilized_norm_le, norm_bilinearComp_le, norm_comp_subtypeL_le, IsPerturbedSaddlePoint, stabilizedBound}
+\mathlib{norm_add_le, ContinuousLinearMap.opNorm_flip, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{remark}
+The stabilization with $\sum_Th_T^2(\nabla p,\nabla q)_T$ is in \cite{BP84}. We did not find these constants elsewhere.
+\end{remark}
+
+\subsection*{Oseen and Navier--Stokes problems}
+$V$ is a Hilbert space, the fields without divergence, $a(v,v)\ge\alpha\norm v^2$ with $\alpha>0$, and $c$ is a bounded trilinear form with $c(w;v,v)=0$. For the Navier--Stokes equations $\alpha$ is proportional to the viscosity and $c(w;u,v)=\int(w\cdot\nabla)u\cdot v$. Let
+\[ \kappa=\frac{\norm c\norm f}{\alpha^2}. \]
+\begin{theorem}[Oseen]\lean{abs_trilinear_le, oseen_existsUnique, norm_oseen_sub_le}
+For every $w\in V$ there is exactly one $u$ with $a(u,v)+c(w;u,v)=f(v)$ for all $v$, and $\norm u\le\norm f/\alpha$. If $u,u'$ are the solutions for $w,w'$, then $\norm{u-u'}\le\kappa\norm{w-w'}$.
+\end{theorem}
+\begin{proof}
+$a+c(w;\cdot,\cdot)$ is coercive with the constant of $a$. For $d=u-u'$ we have $a(d,d)=-c(w-w';u',d)$, so $\alpha\norm d\le\norm c\norm{w-w'}\norm{u'}$.
+\uses{lax_milgram, mul_le_of_mul_sq_le, abs_trilinear_le}
+\mathlib{ContinuousLinearMap.le_opNorm₂}
+\end{proof}
+\begin{theorem}[Navier--Stokes, small data]\lean{navierStokes_norm_le, navierStokes_unique, navierStokes_exists}
+Every solution of $a(u,v)+c(u;u,v)=f(v)$, $v\in V$, satisfies $\norm u\le\norm f/\alpha$. If $\kappa<1$ there is exactly one solution.
+\end{theorem}
+\begin{proof}
+Take $v=u$ for the bound. The map from $w$ to the solution of the Oseen problem is a contraction with constant $\kappa$, and its fixed points are the solutions.
+\uses{oseen_existsUnique, norm_oseen_sub_le, navierStokes_norm_le, navierStokes_unique, mul_le_of_mul_sq_le}
+\mathlib{ContractingWith.fixedPoint_isFixedPt, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}[Picard iteration]\lean{navierStokes_picard}
+If $a(u_{k+1},v)+c(u_k;u_{k+1},v)=f(v)$ for all $k$ and $v$, then $\norm{u_k-u}\le\kappa^k\norm{u_0-u}$ for every solution $u$.
+\end{theorem}
+\begin{proof}
+$u$ solves the Oseen problem with $w=u$.
+\uses{norm_oseen_sub_le, navierStokes_norm_le}
+\end{proof}
+\begin{theorem}[Velocity and pressure]\lean{navierStokes_mixed}
+Let $V,Q$ be Hilbert spaces, $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ with $\beta>0$, and let $a$ and $c$ have the properties above on the kernel $K$ of $b$. If $\kappa<1$ there is exactly one $(u,p)\in V\times Q$ with $a(u,v)+c(u;u,v)+b(v,p)=f(v)$ and $b(u,q)=0$ for all $v\in V$, $q\in Q$.
+\end{theorem}
+\begin{proof}
+Solve the problem on $K$. Then $f-a(u,\cdot)-c(u;u,\cdot)$ vanishes on $K$, and the inf-sup lemma gives $p$; the inf-sup condition gives its uniqueness.
+\uses{navierStokes_exists, inf_sup_solve, mem_ker_iff_forall, norm_bilinearComp_le, norm_comp_subtypeL_le}
+\mathlib{ContinuousLinearMap.isClosed_ker, LinearMap.mkContinuous_norm_le}
+\end{proof}
+\begin{theorem}[Galerkin error]\lean{navierStokes_galerkin_error}
+Let $V_h\subset V$, with $c(w;v,v)=0$ for $w,v\in V_h$, and $\kappa<1$. Let $\norm u\le\norm f/\alpha$ and $\abs{a(u,v)+c(u;u,v)-f(v)}\le R\norm v$ on $V_h$, and let $u_h\in V_h$ solve the problem on $V_h$. For all $v_h\in V_h$
+\[ \norm{u-u_h}\le\Bigl(1+\frac{\norm a/\alpha+2\kappa}{1-\kappa}\Bigr)\norm{u-v_h}+\frac R{\alpha(1-\kappa)}. \]
+\end{theorem}
+\begin{proof}
+Let $d=u_h-v_h$, $e=u-v_h$ and $r(v)=a(u,v)+c(u;u,v)-f(v)$. As $c(u_h;d,d)=0$,
+\[ a(d,d)=a(e,d)+c(e;u,d)-c(d;u,d)+c(u_h;e,d)-r(d). \]
+Both $\norm u$ and $\norm{u_h}$ are at most $\norm f/\alpha$, so $(1-\kappa)\norm d\le(\norm a/\alpha+2\kappa)\norm e+R/\alpha$.
+\uses{mul_le_of_mul_sq_le, abs_trilinear_le}
+\mathlib{ContinuousLinearMap.le_opNorm₂, norm_sub_le}
+\end{proof}
+Here $V_h$ is the discrete kernel, and $r(v)=-b(v,p)=-b(v,p-q_h)$ for $q_h\in Q_h$: one can take $R=\norm b\norm{p-q_h}$, and $R=0$ if the discrete fields have no divergence.
+\begin{remark}
+The condition $\kappa<1$ and the convergence of the Picard iteration from any initial field are recalled in \cite{PRX}. The condition is sufficient, not necessary, for uniqueness.
+\end{remark}
+
 \section{Elementary inequalities}
 \begin{lemma}[Young]\lean{young_eps}
 For $\varepsilon>0$, $\displaystyle ab\le\frac\varepsilon2a^2+\frac1{2\varepsilon}b^2$.
@@ -2965,4 +3065,6 @@ Theorem 15.6.
 \bibitem{EGdg} A.~Ern, J.-L.~Guermond, \emph{Finite Elements II}, Springer, 2021. Chapter 38.
 \bibitem{VEM13} L.~Beir\~ao da Veiga, F.~Brezzi, A.~Cangiani, G.~Manzini, L.~D.~Marini, A.~Russo, Basic principles of virtual element methods, \emph{Math. Models Methods Appl. Sci.} 23 (2013), 199--214.
 \bibitem{VEM23} L.~Beir\~ao da Veiga, F.~Brezzi, L.~D.~Marini, A.~Russo, The virtual element method, \emph{Acta Numer.} 32 (2023).
+\bibitem{BP84} F.~Brezzi, J.~Pitk\"aranta, On the stabilization of finite element approximations of the Stokes equations, in \emph{Efficient Solutions of Elliptic Systems}, Notes Numer. Fluid Mech. 10, Vieweg, 1984.
+\bibitem{PRX} S.~Pollock, L.~G.~Rebholz, M.~Xiao, Anderson-accelerated convergence of Picard iterations for incompressible Navier--Stokes equations, \emph{SIAM J. Numer. Anal.} 57 (2019); arXiv:1810.08494.
 \end{thebibliography}
