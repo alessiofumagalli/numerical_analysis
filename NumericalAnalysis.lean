@@ -19,6 +19,8 @@ public import NumericalAnalysis.FiniteDifference.PoissonGrid
 public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.OneDimensional
+public import NumericalAnalysis.FiniteElement.RaviartThomas
+public import NumericalAnalysis.FiniteElement.RaviartThomasBox
 public import NumericalAnalysis.FiniteElement.Simplex
 public import NumericalAnalysis.FiniteVolume.Monotone
 public import NumericalAnalysis.FiniteVolume.TwoPointFlux

@@ -89,6 +89,9 @@ Monotone finite volumes, CFL & $k\sum_L\Lambda_{KL}\le m_K$ & $\Lambda_{KL}$ of 
 Two-point flux, squared energy norm & $R^2\bigl(\sum_\sigma m_\sigma d_\sigma\bigr)$ & $R$ error of the fluxes per unit area \\
 Aubin--Nitsche & $\norm a\,\varepsilon$ & approximation $\varepsilon$ of the dual solution \\
 Linear finite elements in 1D, $L^2$ & $\frac{h^4}4\norm f_{L^2}^2$ & squared norm $\norm{u-u_h}_{L^2}^2$ \\
+RT0 on a simplex, any $d$ & $Lh^2\sum_i\frac1{H_i}$ & Lipschitz $L$, diameter $h$, heights $H_i$ \\
+BDM1 on a simplex, any $d$ & $\frac{d^2M}2h^3\sum_i\frac1{H_i}$ & Lipschitz $M$ of the derivative \\
+RT0 on a box, each component & $Lh$ & $L$ in the maximum norm, longest side $h$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1993,6 +1996,136 @@ $\sum_i\partial_v\lambda_i=0$ and $\sum_i\partial_v\lambda_i\,(b_i-x)=v$, so the
 For $d=1$ the first constant is $\frac M8$, that of linear interpolation. The second estimate has the factor $h^2$ over the smallest height, that is $h$ on shape regular meshes.
 \end{remark}
 
+\section{Raviart--Thomas and Brezzi--Douglas--Marini elements}
+The elements of lowest order for fields with normal continuity; compare with \cite{BBF}, where the degrees of freedom are normalized differently.
+\subsection*{Simplices of any dimension}
+The simplex $T$ has $d+1$ vertices $b_i$, an affine basis of $X$, with barycentric coordinates $\lambda_i$, and $F_i=\{\lambda_i=0\}$ is the face opposite to $b_i$. The gradient $\nabla\lambda_i$ is
+normal to $F_i$, points inwards and has length $1/H_i$, with $H_i$ the height. So
+\[ \nu_i(w)=-\partial_w\lambda_i=\frac{w\cdot n_i}{H_i},\qquad d\,\abs T\,\nu_i(w)=\abs{F_i}\,w\cdot n_i . \]
+In Lean only $\nu_i$ appears, which does not need a scalar product; the relation with $n_i$, $\abs{F_i}$ and $\abs T$ is a comment and not a verified statement.
+\begin{lemma}\lean{coord_linear_sub, sum_coord_linear, sum_coord_linear_smul_sub, affine_apply_eq_sum}
+$\partial_{x-y}\lambda_i=\lambda_i(x)-\lambda_i(y)$, $\sum_i\partial_w\lambda_i=0$, $\sum_i\partial_w\lambda_i\,(b_i-p)=w$ for every $p$, and $f=\sum_j\lambda_jf(b_j)$ for $f$ affine.
+\end{lemma}
+\begin{proof}
+$\lambda_i$ is affine, $\sum_i\lambda_i=1$ and $\sum_i\lambda_i(x)b_i=x$.
+\mathlib{AffineMap.linear_apply_vsub, AffineBasis.sum_coord_apply_eq_one, AffineBasis.linear_combination_coord_eq_self, AffineMap.decomp}
+\end{proof}
+\begin{definition}\lean{rt0, rt0Field, bdm1Field}
+RT0 is the space of the fields $x\mapsto a+cx$, $a\in X$, $c\in\mathbb R$; BDM1 is the space of affine fields. For given data,
+\[ R_\sigma(x)=\sum_i\sigma_i(x-b_i),\qquad B_\tau(x)=\sum_j\lambda_j(x)\sum_i\tau_{ij}(b_j-b_i). \]
+\end{definition}
+\begin{theorem}[Normal components]\lean{rt0Field_mem, rt0_normal_eq, bdm1Field_vertex, bdm1_normal_eq}
+$R_\sigma$ is in RT0, and $\nu_i(R_\sigma)=\sigma_i$ on $F_i$. Moreover $B_\tau(b_j)=\sum_i\tau_{ij}(b_j-b_i)$, and $\nu_i(B_\tau)=\sum_j\lambda_j\tau_{ij}$ on $F_i$. Hence the normal component on a face depends only on
+the data of that face.
+\end{theorem}
+\begin{proof}
+$\nu_i(b_j-b_k)=\delta_{ik}-\delta_{ij}$, and $\lambda_i=0$ on $F_i$.
+\uses{coord_linear_sub, rt0, rt0Field, bdm1Field}
+\mathlib{AffineBasis.coord_apply}
+\end{proof}
+\begin{theorem}[Unisolvence]\lean{eq_rt0Field, existsUnique_rt0, eq_bdm1Field, existsUnique_bdm1}
+Let $d\ge1$. For every $\sigma\in\mathbb R^{d+1}$ there is one field $v$ in RT0 with $\nu_i(v)=\sigma_i$ on $F_i$ for every $i$, and it is $R_\sigma$. For every $(\tau_{ij})_{i\ne j}$, that is $d(d+1)$ numbers, there is one affine field $v$ with
+$\nu_i(v(b_j))=\tau_{ij}$ for $i\ne j$, and it is $B_\tau$.
+\end{theorem}
+\begin{proof}
+Let $v=a+cx$ and $y_i\in F_i$. Then $\partial_{v(y_i)}\lambda_i=\partial_{v(x)}\lambda_i-c\lambda_i(x)$, so $\sum_i\nu_i(v(y_i))(x-b_i)=v(x)-c\sum_i\lambda_i(x)(b_i-x)=v(x)$. For $v$ affine expand $v(b_j)$ with $p=b_j$ and then $v=\sum_j\lambda_jv(b_j)$.
+\uses{coord_linear_sub, sum_coord_linear_smul_sub, affine_apply_eq_sum, rt0Field_mem, rt0_normal_eq, bdm1_normal_eq, rt0, rt0Field, bdm1Field}
+\mathlib{AffineBasis.sum_coord_apply_eq_one, AffineBasis.linear_combination_coord_eq_self, AffineBasis.coord_apply_ne}
+\end{proof}
+\begin{theorem}[Divergence]\lean{trace_fderiv_rt0Field, trace_fderiv_bdm1Field}
+$\operatorname{div}R_\sigma=d\sum_i\sigma_i$ and $\operatorname{div}B_\tau=\sum_i\sum_{j\ne i}\tau_{ij}$, both constant.
+\end{theorem}
+\begin{proof}
+The derivative of $R_\sigma$ is $\sum_i\sigma_i$ times the identity. That of $B_\tau$ is a sum of maps of rank one, with trace $\sum_i\tau_{ij}\,\partial_{b_j-b_i}\lambda_j=\sum_{i\ne j}\tau_{ij}$.
+\uses{coord_linear_sub, rt0Field, bdm1Field}
+\mathlib{LinearMap.trace_smulRight, LinearMap.trace_id, AffineBasis.coord_apply}
+\end{proof}
+\begin{definition}\lean{IsFaceMeasure, rt0Dof, bdm1Dof, rt0Interp, bdm1Interp}
+A face measure $\mu_i$ is a probability on $T\cap F_i$ with $\int\lambda_j\lambda_k\,d\mu_i=\frac{1+\delta_{jk}}{d(d+1)}$ for $j,k\ne i$, as the normalized surface measure. The interpolants of $v$ are $\Pi_0v=R_\sigma$ and $\Pi_1v=B_\tau$ with
+\[ \sigma_i=\int\nu_i(v)\,d\mu_i,\qquad \tau_{ij}=\int\psi_{ij}\,\nu_i(v)\,d\mu_i,\qquad \psi_{ij}=d\bigl((d+1)\lambda_j-1\bigr). \]
+\end{definition}
+\begin{lemma}[Triangles]\lean{isFaceMeasure_segment}
+For $d=2$ the uniform measure on the edge $F_i$ is a face measure.
+\end{lemma}
+\begin{proof}
+On the edge $\lambda_j=1-t$, $\lambda_k=t$, and $\int_0^1t^2\,dt=\frac13$, $\int_0^1t(1-t)\,dt=\frac16$.
+\uses{IsFaceMeasure}
+\mathlib{MeasureTheory.integral_map, integral_id, integral_pow}
+\end{proof}
+\begin{remark}
+For $d\ge3$ the moments of the surface measure are the hypothesis in \texttt{IsFaceMeasure}: they are classical and are not proved here.
+\end{remark}
+\begin{lemma}\lean{continuous_coord_linear, continuous_coord, IsFaceMeasure.integrable, IsFaceMeasure.integral_dual_mul}
+Continuous functions on $T$ are integrable for $\mu_i$, and $\int\psi_{ij}\sum_k\lambda_kc_k\,d\mu_i=c_j$ for $j\ne i$.
+\end{lemma}
+\begin{proof}
+On $F_i$ $\sum_{l\ne i}\lambda_l=1$, so the integral is $\sum_{k\ne i}d\,c_k\bigl((d+1)\int\lambda_j\lambda_k-\sum_{l\ne i}\int\lambda_l\lambda_k\bigr)$, and $\sum_{l\ne i}\int\lambda_l\lambda_k=\frac1d$.
+\uses{IsFaceMeasure}
+\mathlib{Set.Finite.isCompact_convexHull, ContinuousOn.integrableOn_compact, LinearMap.continuous_of_finiteDimensional, AffineMap.continuous_of_finiteDimensional, AffineBasis.sum_coord_apply_eq_one}
+\end{proof}
+\begin{theorem}[Projections]\lean{rt0Interp_eq_self, bdm1Interp_eq_self}
+$\Pi_0v=v$ for $v$ in RT0 and $\Pi_1v=v$ for $v$ affine.
+\end{theorem}
+\begin{proof}
+For $v$ in RT0 $\nu_i(v)$ is constant on $F_i$. For $v$ affine $\nu_i(v)=\sum_k\lambda_k\nu_i(v(b_k))$; use the lemma.
+\uses{eq_rt0Field, rt0_normal_eq, eq_bdm1Field, affine_apply_eq_sum, IsFaceMeasure.integral_dual_mul, rt0Interp, bdm1Interp}
+\mathlib{AffineBasis.coord_apply_ne}
+\end{proof}
+\begin{theorem}[Divergence of the interpolants]\lean{trace_fderiv_rt0Interp, trace_fderiv_bdm1Interp}
+For $v$ continuous on $T$, $\operatorname{div}\Pi_1v=\operatorname{div}\Pi_0v=d\sum_i\int\nu_i(v)\,d\mu_i$.
+\end{theorem}
+\begin{proof}
+$\sum_{j\ne i}\psi_{ij}=d\bigl((d+1)-d\bigr)=d$ on $F_i$.
+\uses{trace_fderiv_rt0Field, trace_fderiv_bdm1Field, IsFaceMeasure.integrable, continuous_coord_linear, continuous_coord, rt0Interp, bdm1Interp}
+\mathlib{AffineBasis.card_eq_finrank_add_one, AffineBasis.sum_coord_apply_eq_one}
+\end{proof}
+\begin{remark}
+Multiplied by $\abs T$ the right-hand side is $\sum_i\abs{F_i}\int v\cdot n_i\,d\mu_i$, the flux of $v$ through $\partial T$. By the divergence theorem it is $\int_T\operatorname{div}v$, the commuting property. mathlib has the divergence theorem on boxes and not on simplices, so
+this last step is not verified; on boxes it is, see below.
+\end{remark}
+\begin{theorem}[Interpolation error]\lean{norm_sub_le_of_mem_convexHull, norm_rt0Interp_sub_le, norm_bdm1Interp_le, norm_bdm1Interp_sub_le}
+Let $h$ bound the lengths of the edges and let $\norm{\nabla\lambda_i}=1/H_i$. On $T$, whose diameter is at most $h$:
+if $v$ is Lipschitz of constant $L$, then $\norm{\Pi_0v-v}\le Lh^2\sum_i\frac1{H_i}$; if $\norm v\le C$, then $\norm{\Pi_1v}\le d^2Ch\sum_i\frac1{H_i}$;
+if $v'$ is Lipschitz of constant $M$, then $\norm{\Pi_1v-v}\le\frac{d^2M}2h^3\sum_i\frac1{H_i}$.
+\end{theorem}
+\begin{proof}
+$\Pi_0v(x)-v(x)=\sum_i\int\nu_i(v(y)-v(x))\,d\mu_i(y)\,(x-b_i)$ by the first lemma. For the second bound $\abs{\psi_{ij}}\le d^2$ since $0\le\lambda_j\le1$. For the third let $t$ be the Taylor polynomial of $v$ at $x$: $\Pi_1t=t$ and $t(x)=v(x)$, so
+the error is $\Pi_1(v-t)(x)$, with $\norm{v-t}\le\frac M2h^2$.
+\uses{sum_coord_linear_smul_sub, continuous_coord_linear, continuous_coord, IsFaceMeasure.integrable, bdm1Interp_eq_self, norm_sub_sub_fderiv_le, rt0Interp, bdm1Interp}
+\mathlib{convexHull_min, convex_closedBall, MeasureTheory.norm_integral_le_of_norm_le_const, AffineBasis.convexHull_eq_nonneg_coord}
+\end{proof}
+\begin{remark}
+On shape regular meshes $\sum_i1/H_i\le C/h$, and the orders are one and two.
+\end{remark}
+\subsection*{RT0 on a box of any dimension}
+\begin{definition}\lean{boxRT0, faceMean, boxRT0Interp}
+On $\prod_k[a_k,b_k]$, $d\ge1$, the component $k$ of a field of RT0 is $\alpha_k+\beta_kx_k$. With the values $m_k$ for $x_k=a_k$ and $p_k$ for $x_k=b_k$ it is $\frac{(b_k-x_k)m_k+(x_k-a_k)p_k}{b_k-a_k}$. The interpolant $\Pi v$ has as $m_k$, $p_k$ the
+means of $v_k$ on the two faces.
+\end{definition}
+\begin{theorem}[Unisolvence]\lean{existsUnique_boxRT0}
+For every $m,p\in\mathbb R^d$ there is one field of RT0 with these normal components on the $2d$ faces.
+\end{theorem}
+\begin{proof}
+Each component is an affine function of one variable, given at two points.
+\uses{boxRT0}
+\end{proof}
+\begin{theorem}[Commuting property]\lean{hasFDerivAt_boxRT0, integral_divergence_boxRT0}
+$\operatorname{div}\Pi v$ is constant and $\prod_k(b_k-a_k)\operatorname{div}\Pi v=\int\operatorname{div}v$, for $v$ continuous on the box, differentiable inside, with integrable divergence.
+\end{theorem}
+\begin{proof}
+$\partial_k(\Pi v)_k=\frac{p_k-m_k}{b_k-a_k}$, and $p_k-m_k$ is the difference of the integrals of $v_k$ on opposite faces over the measure of the face. Conclude with the divergence theorem.
+\uses{boxRT0, boxRT0Interp, faceMean}
+\mathlib{MeasureTheory.integral_divergence_of_hasFDerivAt_off_countable', Fin.prod_univ_succAbove}
+\end{proof}
+\begin{theorem}[Interpolation error]\lean{abs_faceMean_sub_le, abs_boxRT0_interp_sub_le}
+If $v_k$ is Lipschitz of constant $L$ in the maximum norm and the sides are at most $h$, then $\abs{(\Pi v)_k-v_k}\le Lh$ in the box.
+\end{theorem}
+\begin{proof}
+The means of $v_k$ differ from $v_k(x)$ by at most $Lh$, and $(\Pi v)_k(x)$ is a convex combination of the two means.
+\uses{faceMean, boxRT0Interp}
+\mathlib{MeasureTheory.norm_setIntegral_le_of_norm_le_const, Real.volume_Icc_pi_toReal}
+\end{proof}
+
 \section{Mixed problems}
 $V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
 $f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
@@ -2124,4 +2257,5 @@ Theorem 15.6.
 \bibitem{CHQZ} C.~Canuto, M.~Y.~Hussaini, A.~Quarteroni, T.~A.~Zang, \emph{Spectral Methods. Fundamentals in Single Domains}, Springer, 2006. Appendix C.3.
 \bibitem{BS} S.~C.~Brenner, L.~R.~Scott, \emph{The Mathematical Theory of Finite Element Methods}, Springer. Chapter 0.
 \bibitem{EGH} R.~Eymard, T.~Gallou\"et, R.~Herbin, \emph{Finite Volume Methods}, Handbook of Numerical Analysis VII, 713--1020, update of 2003.
+\bibitem{BBF} D.~Boffi, F.~Brezzi, M.~Fortin, \emph{Mixed Finite Element Methods and Applications}, Springer, 2013. Chapter 2.
 \end{thebibliography}
