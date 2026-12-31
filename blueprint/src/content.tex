@@ -2363,6 +2363,108 @@ $J=(b+ye)\times(c+xe)$ is affine in each variable, because $e\times e=0$.
 There is no error estimate on general quadrilaterals here: when $F$ is not affine the spaces may lose accuracy, see \cite{ABF}. BDM1 on hexahedra is not included.
 \end{remark}
 
+\section{Stokes' theorem and Whitney forms}\label{sec:whitney}
+$X$ is a real normed space, and a $k$-form is a map $\omega$ from $X$ to the continuous alternating $k$-linear maps on $X$, with values in a normed space $F$. The exterior derivative $d\omega$ is the one of mathlib:
+$d\omega(x)(v_0,\dots,v_k)=\sum_i(-1)^i\,\omega'(x)(v_i)(v_0,\dots,\widehat{v_i},\dots,v_k)$.
+
+\subsection*{Stokes' theorem}
+\begin{definition}\lean{formIntegral}
+The integral of a $k$-form on the oriented simplex with vertices $p_0,\dots,p_k$ is
+\[ \int_p\omega=\frac1{k!}\bigl\langle\omega(\cdot)(p_1-p_0,\dots,p_k-p_0)\bigr\rangle_p, \]
+with the average of Section~\ref{sec:simplexint}. The dimension of $X$ can be larger than $k$, and the simplex can be degenerate.
+\end{definition}
+\begin{lemma}\lean{map_cons_sub, coneMap, coneMap_apply, coneMap_eq_map_sub}
+Let $A$ be alternating. Then $A(u,w_1-u,\dots,w_k-u)=A(u,w_1,\dots,w_k)$, and for $k+1$ vectors $e_0,\dots,e_k$
+\[ A(e_1-e_0,\dots,e_k-e_0)=\sum_{i=0}^k(-1)^iA(e_0,\dots,\widehat{e_i},\dots,e_k). \]
+\end{lemma}
+\begin{proof}
+Expand by linearity: every term with $u$ in two places is zero. For the second part apply the first one to the alternating map $((v_i,t_i))_i\mapsto\sum_i(-1)^it_iA(\dots,\widehat{v_i},\dots)$ on $X\times\mathbb R$ at the vectors $(e_i,1)$: after the subtraction only $t_0$ is not zero.
+\uses{map_cons_sub, coneMap, coneMap_apply}
+\mathlib{MultilinearMap.map_add_univ, AlternatingMap.map_eq_zero_of_eq, AlternatingMap.alternatizeUncurryFin_apply}
+\end{proof}
+\begin{lemma}[Orientation]\lean{formIntegral_comp_perm}
+$\int_{p\circ\pi}\omega=\operatorname{sign}(\pi)\int_p\omega$ for every permutation $\pi$ of the vertices.
+\end{lemma}
+\begin{proof}
+The average does not change. By the previous lemma the value on the edges is an alternating function of the vectors $(p_i,1)$.
+\uses{coneMap_eq_map_sub, simplexAverage_comp_perm, simplexAverage_smul, formIntegral, coneMap}
+\mathlib{AlternatingMap.map_perm}
+\end{proof}
+\begin{theorem}[Stokes]\lean{formIntegral_alternatizeUncurryFin, formIntegral_extDeriv}
+Let $F$ be complete, let $p$ have $k+2$ vertices and let $\omega$ be a $k$-form of class $C^1$ on the simplex. Then
+\[ \int_pd\omega=\sum_{i=0}^{k+1}(-1)^i\int_{\partial_ip}\omega. \]
+\end{theorem}
+\begin{proof}
+Let $e_i=p_{i+1}-p_0$, $i=0,\dots,k$, and let $\omega_i(x)=\omega(x)(e_0,\dots,\widehat{e_i},\dots,e_k)$. By definition the left side is $\frac1{(k+1)!}\sum_i(-1)^i\langle\partial_{e_i}\omega_i\rangle_p$, and by the fundamental theorem of calculus on the simplex
+$\langle\partial_{e_i}\omega_i\rangle_p=(k+1)\bigl(\langle\omega_i\rangle_{\partial_0p}-\langle\omega_i\rangle_{\partial_{i+1}p}\bigr)$. The vectors in $\omega_i$ are the edges of $\partial_{i+1}p$, which gives the faces $1,\dots,k+1$. By the lemma on alternating maps $\sum_i(-1)^i\omega_i$ is the value of $\omega$ on the edges of $\partial_0p$.
+\uses{simplexAverage_fderiv_sub, coneMap_eq_map_sub, coneMap_apply, coneMap, simplexAverage_sum, simplexAverage_smul, simplexAverage, formIntegral, formIntegral_alternatizeUncurryFin}
+\mathlib{HasFDerivAt.comp_hasFDerivWithinAt, ContinuousAlternatingMap.alternatizeUncurryFin_apply}
+\end{proof}
+
+\subsection*{Whitney forms}
+Let $T$ be a simplex of $X$ with vertices $b_i$ (an affine basis), and $\lambda_i$ its barycentric coordinates. $\sigma=(\sigma_0,\dots,\sigma_k)$ is a list of vertices, possibly with repetitions.
+\begin{definition}\lean{detForm, detForm_apply, coordDeriv, whitneyForm, whitneyForm_apply}
+The Whitney form of $\sigma$ is
+\[ W_\sigma=k!\sum_{i=0}^k(-1)^i\lambda_{\sigma_i}\,d\lambda_{\sigma_0}\wedge\dots\wedge\widehat{d\lambda_{\sigma_i}}\wedge\dots\wedge d\lambda_{\sigma_k}. \]
+In Lean it is a determinant: $W_\sigma(x)(v_1,\dots,v_k)=k!\det M$, where the first row of $M$ is $(\lambda_{\sigma_i}(x))_i$ and the others are $(d\lambda_{\sigma_i}(v_j))_i$.
+\end{definition}
+For $k=0$ it is $\lambda_i$; for $k=1$ it is $\lambda_id\lambda_j-\lambda_jd\lambda_i$, the lowest order N\'ed\'elec element; for $k=n-1$ it is the lowest order Raviart--Thomas element.
+\begin{theorem}[Exterior derivative]\lean{whitneyFormDeriv, hasFDerivAt_whitneyForm, contDiff_whitneyForm, extDeriv_whitneyForm_eq, extDeriv_whitneyForm}
+$W_\sigma$ is affine, and
+\[ dW_\sigma=(k+1)!\,d\lambda_{\sigma_0}\wedge\dots\wedge d\lambda_{\sigma_k}=\sum_jW_{(j,\sigma_0,\dots,\sigma_k)}. \]
+\end{theorem}
+\begin{proof}
+$\lambda_i$ is affine and the determinant is linear in the first row. For the second equality expand the determinants along the column of $j$. The minors do not depend on $j$, $\sum_j\lambda_j=1$ and $\sum_jd\lambda_j=0$: only the first minor is left.
+\uses{whitneyForm, whitneyFormDeriv, hasFDerivAt_whitneyForm, extDeriv_whitneyForm_eq, sum_coord_linear, coordDeriv, detForm}
+\mathlib{ContinuousAlternatingMap.curryLeft_compContinuousLinearMap, ContinuousAlternatingMap.alternatizeUncurryFin_curryLeft, Matrix.det_succ_column_zero, AffineBasis.sum_coord_apply_eq_one}
+\end{proof}
+\begin{theorem}[Degrees of freedom]\lean{map_cons_sum_smul, formIntegral_whitneyForm}
+$\int_{b\circ\tau}W_\sigma=\det(\delta_{\sigma_i\tau_j})_{ji}$. If $\sigma$ and $\tau$ have no repetitions, this is $\pm1$ when they are the same face, with the sign of the permutation, and zero otherwise.
+\end{theorem}
+\begin{proof}
+Let $u_j=(\delta_{\sigma_i\tau_j})_i$. At a point of the face with coordinates $\beta$ the rows of $M$ are $\sum_j\beta_ju_j$ and $u_j-u_0$. As $\sum_j\beta_j=1$, the determinant is that of $u_0,\dots,u_k$ at every point: $\sum_j\beta_j(u_j-u_0)$ is a combination of the other rows. The factor $k!$ cancels the one in the integral.
+\uses{map_cons_sub, map_cons_sum_smul, whitneyForm_apply, affine_sum_smul, sum_bary, coord_linear_sub, simplexAverage_const, formIntegral, simplexAverage, simplexPoint, bary, detForm, whitneyForm}
+\mathlib{AffineBasis.coord_apply, AlternatingMap.map_eq_zero_of_eq}
+\end{proof}
+\begin{lemma}[Alternating cochains]\lean{sum_det_smul, whitneyForm_comp_perm}
+If $G(\sigma\circ\pi)=\operatorname{sign}(\pi)G(\sigma)$ for all $\sigma,\pi$, then $\sum_\tau\det(\delta_{\sigma_i\tau_j})_{ji}\,G(\tau)=(k+1)!\,G(\sigma)$, where the sum is on all the lists. $W$ has this property.
+\end{lemma}
+\begin{proof}
+By the formula of Leibniz the determinant is $\sum_\pi\operatorname{sign}(\pi)\,[\tau=\sigma\circ\pi]$. A permutation of $\sigma$ permutes the columns of $M$.
+\uses{whitneyForm_apply, whitneyForm}
+\mathlib{Matrix.det_apply', Matrix.det_transpose, Matrix.det_permute'}
+\end{proof}
+\begin{definition}\lean{whitneySpace, whitneyField, whitneyInterp}
+$\mathcal W^k$ is the span of the $W_\sigma$. For numbers $c(\tau)$ let $W[c]=\frac1{(k+1)!}\sum_\tau c(\tau)W_\tau$. The interpolant of $\omega$ is $I\omega=W[c]$ with $c(\tau)=\int_{b\circ\tau}\omega$. The factor is there because each face appears $(k+1)!$ times.
+\end{definition}
+\begin{theorem}[Unisolvence]\lean{whitneyField_mem, contDiff_of_mem_whitneySpace, formIntegral_add, formIntegral_smul, whitneyInterp_eq_self, formIntegral_whitneyField, existsUnique_whitneyForm, formIntegral_whitneyInterp}
+If $c(\sigma\circ\pi)=\operatorname{sign}(\pi)c(\sigma)$, there is exactly one $\omega\in\mathcal W^k$ with $\int_{b\circ\sigma}\omega=c(\sigma)$ for all $\sigma$, and it is $W[c]$. In particular $I\omega=\omega$ on $\mathcal W^k$, and $I\omega$ and $\omega$ have the same integrals on the faces of dimension $k$.
+\end{theorem}
+\begin{proof}
+The integral is linear on continuous forms. The degrees of freedom and the lemma on cochains, with $G=W$, give $IW_\sigma=W_\sigma$, so $I=1$ on $\mathcal W^k$ and the solution is unique. With $G=c$ they give $\int_{b\circ\sigma}W[c]=c(\sigma)$. The integrals of any form are an alternating cochain.
+\uses{sum_det_smul, whitneyForm_comp_perm, formIntegral_whitneyForm, contDiff_whitneyForm, simplexAverage_add, simplexAverage_smul, formIntegral_comp_perm, whitneySpace, whitneyField, whitneyInterp, whitneyField_mem, contDiff_of_mem_whitneySpace, formIntegral_add, formIntegral_smul, whitneyInterp_eq_self, formIntegral_whitneyField, formIntegral, whitneyForm}
+\mathlib{Submodule.span_induction, Submodule.subset_span}
+\end{proof}
+\begin{theorem}[Commuting interpolant]\lean{extDeriv_mem_whitneySpace, extDeriv_whitneyInterp}
+$d\mathcal W^k\subset\mathcal W^{k+1}$, and $d(I\omega)=I(d\omega)$ for every $\omega$ of class $C^1$ on $T$.
+\end{theorem}
+\begin{proof}
+The first part is the formula for $dW_\sigma$. By unisolvence it is enough to compare the integrals of $dI\omega$ and $d\omega$ on the faces of dimension $k+1$. By Stokes' theorem both are sums of integrals of $I\omega$ and $\omega$ on faces of dimension $k$, which are equal.
+\uses{extDeriv_whitneyForm, extDeriv_mem_whitneySpace, whitneyInterp_eq_self, whitneyField_mem, contDiff_of_mem_whitneySpace, formIntegral_extDeriv, formIntegral_alternatizeUncurryFin, formIntegral_whitneyInterp, whitneySpace, whitneyInterp, whitneyForm, formIntegral}
+\mathlib{Submodule.span_induction, convexHull_mono}
+\end{proof}
+\begin{theorem}[The space]\lean{eq_zero_of_formIntegral_eq_zero, mem_whitneySpace_iff}
+$\omega\in\mathcal W^k$ if and only if $\omega(x)=\alpha+\beta(x,\cdot)$ with $\alpha$ a constant $k$-form and $\beta$ a constant $(k+1)$-form. Hence $\mathcal W^k$ does not depend on the simplex.
+\end{theorem}
+\begin{proof}
+$W_\sigma$ has this form with $\alpha=W_\sigma(0)$, because $\lambda_i-\lambda_i(0)=d\lambda_i$. Conversely, given $\omega=\alpha+\beta(x,\cdot)$, the form $\zeta=\omega-I\omega$ is of the same kind and has zero integrals on the faces of dimension $k$. On a face with first vertex $b_i$ the value of $\zeta$ on the edges is constant, so $\zeta(b_i)(b_{j_1}-b_i,\dots,b_{j_k}-b_i)=0$ for all $j_1,\dots,j_k$. These vectors span $X$, so $\zeta(b_i)=0$ at every vertex, and $\zeta$ is affine: $\zeta=0$.
+\uses{map_cons_sum_smul, map_cons_sub, sum_bary, sum_coord_linear_smul_sub, simplexAverage_const, whitneyField_mem, contDiff_of_mem_whitneySpace, formIntegral_add, formIntegral_smul, formIntegral_whitneyInterp, eq_zero_of_formIntegral_eq_zero, whitneySpace, whitneyInterp, whitneyForm, coordDeriv, detForm, formIntegral, simplexAverage, simplexPoint}
+\mathlib{Submodule.span_induction, ContinuousAlternatingMap.map_smul_univ, AffineBasis.linear_combination_coord_eq_self, ContinuousAlternatingMap.curryLeft_compContinuousLinearMap}
+\end{proof}
+\begin{remark}
+These forms are in \cite{Whitney}, before their use as finite elements; the identification of the mixed elements of lowest order with them is in \cite{Bossavit}. In \cite{Arnold} the space is $\mathcal P_1^-\Lambda^k$, defined by the last theorem, and the degrees of freedom are the same.
+\end{remark}
+
 \section{Mixed problems}
 $V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
 $f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
@@ -2496,4 +2598,7 @@ Theorem 15.6.
 \bibitem{EGH} R.~Eymard, T.~Gallou\"et, R.~Herbin, \emph{Finite Volume Methods}, Handbook of Numerical Analysis VII, 713--1020, update of 2003.
 \bibitem{BBF} D.~Boffi, F.~Brezzi, M.~Fortin, \emph{Mixed Finite Element Methods and Applications}, Springer, 2013. Chapter 2.
 \bibitem{ABF} D.~N.~Arnold, D.~Boffi, R.~S.~Falk, Quadrilateral $H(\mathrm{div})$ finite elements, \emph{SIAM J. Numer. Anal.} 42 (2005), 2429--2451.
+\bibitem{Arnold} D.~N.~Arnold, \emph{Finite Element Exterior Calculus}, CBMS-NSF Regional Conference Series in Applied Mathematics 93, SIAM, 2018.
+\bibitem{Whitney} H.~Whitney, \emph{Geometric Integration Theory}, Princeton University Press, 1957.
+\bibitem{Bossavit} A.~Bossavit, Whitney forms: a class of finite elements for three-dimensional computations in electromagnetism, \emph{IEE Proc. A} 135 (1988), 493--500.
 \end{thebibliography}

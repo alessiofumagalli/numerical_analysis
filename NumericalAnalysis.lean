@@ -24,6 +24,7 @@ public import NumericalAnalysis.FiniteElement.OneDimensional
 public import NumericalAnalysis.FiniteElement.RaviartThomas
 public import NumericalAnalysis.FiniteElement.RaviartThomasBox
 public import NumericalAnalysis.FiniteElement.Simplex
+public import NumericalAnalysis.FiniteElement.WhitneyForms
 public import NumericalAnalysis.FiniteVolume.Monotone
 public import NumericalAnalysis.FiniteVolume.TwoPointFlux
 public import NumericalAnalysis.FloatingPoint.Rounding
@@ -42,6 +43,7 @@ public import NumericalAnalysis.LinearAlgebra.PowerMethod
 public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.MeasureTheory.DivergenceSimplex
 public import NumericalAnalysis.MeasureTheory.SimplexIntegral
+public import NumericalAnalysis.MeasureTheory.StokesSimplex
 public import NumericalAnalysis.Nonlinear.FixedPoint
 public import NumericalAnalysis.Nonlinear.Newton
 public import NumericalAnalysis.Nonlinear.Secant
