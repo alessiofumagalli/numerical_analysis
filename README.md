@@ -8,7 +8,7 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 
 | Folder | Content |
 | --- | --- |
-| `NumericalAnalysis/Analysis` | general inequalities, convex combinations of values, Richardson extrapolation |
+| `NumericalAnalysis/Analysis` | general inequalities, Taylor's formula in several variables, convex combinations of values, Richardson extrapolation |
 | `NumericalAnalysis/Analysis/InnerProductSpace` | conjugate gradient, GMRES |
 | `NumericalAnalysis/Analysis/Matrix` | Cholesky, QR, least squares |
 | `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, power method, eigenvalue perturbation, mimetic inner products |
@@ -17,10 +17,10 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/FloatingPoint` | roundoff unit, accumulation of rounding errors |
 | `NumericalAnalysis/Nonlinear` | bisection, fixed point iterations, Newton, secant, L-scheme (Richards' equation), fixed-stress splitting (Biot's equations) |
 | `NumericalAnalysis/ODE` | one-step methods, Euler, theta method, Heun, explicit Runge-Kutta, Adams-Bashforth, zero-stability, leapfrog scheme for Maxwell's equations |
-| `NumericalAnalysis/Approximation` | Taylor's formula in several variables, projections, Lebesgue constant, Lagrange, Hermite and piecewise linear interpolation |
+| `NumericalAnalysis/Approximation` | projections, Lebesgue constant, Lagrange, Hermite and piecewise linear interpolation |
 | `NumericalAnalysis/Quadrature` | midpoint, trapezoidal, Simpson, composite, interpolatory and Gauss rules |
 | `NumericalAnalysis/FiniteDifference` | Poisson problem, heat equation (theta method) and transport equation (upwind, Lax-Friedrichs, Lax-Wendroff), in any dimension; mimetic finite differences on polyhedral meshes |
-| `NumericalAnalysis/FiniteElement` | linear elements: 1D problem, interpolation on simplices of any dimension; Lagrange elements of any degree on simplices of any dimension; RT0 on simplices and boxes, BDM1 on simplices (any dimension) and quadrilaterals; Nédélec's edge elements of both kinds on simplices (any dimension); Whitney forms (lowest order finite element exterior calculus) with interpolation error in every degree |
+| `NumericalAnalysis/FiniteElement` | linear elements: 1D problem, interpolation on simplices of any dimension; Lagrange elements of any degree and Crouzeix-Raviart element on simplices of any dimension; RT0 on simplices and boxes, BDM1 on simplices (any dimension) and quadrilaterals; Nédélec's edge elements of both kinds on simplices (any dimension); Whitney forms (lowest order finite element exterior calculus) with interpolation error in every degree |
 | `NumericalAnalysis/FiniteVolume` | on general meshes: monotone schemes for conservation laws, two-point flux for diffusion |
 | `NumericalAnalysis/Stability` | well-posedness, consistency, stability, convergence |
 | `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Aubin-Nitsche, Strang, interior penalty discontinuous Galerkin, virtual elements (abstract), Babuška, Xu-Zikatanov, Fortin's criterion and its converse, saddle point problems (Brezzi's conditions, minimization, perturbation and penalty, mixed Galerkin error, stabilization, Uzawa), Oseen and Navier-Stokes for small data, Hilbert complexes and the mixed Hodge Laplacian, the curl-curl problem and Maxwell's eigenvalues, fully discrete parabolic problems |

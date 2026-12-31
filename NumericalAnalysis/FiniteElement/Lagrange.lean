@@ -5,7 +5,7 @@ Authors: Alessio Fumagalli
 -/
 module
 
-public import NumericalAnalysis.Approximation.Taylor
+public import NumericalAnalysis.Analysis.Taylor
 public import NumericalAnalysis.LinearAlgebra.AffineBasis
 
 /-!

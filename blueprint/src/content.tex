@@ -129,6 +129,8 @@ Leapfrog, stability & $\sqrt{\frac{2+k\gamma}{2-k\gamma}}$, $\frac2{2-k\gamma}$ 
 Leapfrog, convergence & $\frac2{2-k\gamma}\,t_n\frac M{16}k^2$ & Lipschitz constant $M$ of the second derivatives \\
 Lagrange element, Lebesgue constant & $\binom{2k-1}k$ & degree $k$, simplex of any dimension \\
 Lagrange element, interpolation & $\binom{2k-1}k\frac M{(k+1)!}h^{k+1}$ & $M$ bounds the derivatives of order $k+1$ \\
+Crouzeix--Raviart, interpolation & $(2d-1)\frac M2h^2$, gradient $Mh$ & $M$ Lipschitz constant of the derivative, any shape \\
+Crouzeix--Raviart, inf-sup & $\beta_h\ge\beta$ & continuous inf-sup constant $\beta$, any mesh \\
 \bottomrule
 \end{longtable}}}
 
@@ -2906,6 +2908,70 @@ The average on a segment is $\int_0^1f(p_0+t(p_1-p_0))\,dt$, so the integrals on
 The elements are in \cite{Nedelec80} and \cite{Nedelec86}; those of lowest order of the first kind are the Whitney forms of degree one \cite{Whitney,Bossavit}. See also \cite[Section 2.3.2]{BBF}, \cite[Chapter 7]{Arnold}, and the pages on the N\'ed\'elec elements in \cite{DefElement}. The duality between the two kinds is the same as between RT0 and BDM1. The estimates in the maximum norm need no Sobolev spaces; the explicit constants have no second source.
 \end{remark}
 
+\section{The Crouzeix--Raviart element}\label{sec:cr}
+The simplex $K$ has dimension $d\ge1$ and vertices $b_i$, $i=0,\dots,d$; $F_i$ is the face opposite to $b_i$ and $\lambda_i$ are the barycentric coordinates. The bar denotes the average, $\bar u_{F_i}$ on a face and $\bar u_K$ on the simplex. In Lean
+$d=n+1$, and the values are in a Banach space.
+\begin{lemma}[Averages]\lean{simplexAverage_sub, simplexAverage_clm, simplexAverage_mono, simplexAverage_eq_of_range_eq, simplexAverage_affine, simplexAverage_norm_sub_sq}
+The average is linear, monotone, commutes with the continuous linear maps and depends only on the set of the vertices. That of an affine function is the mean of the values in the vertices. For values in a Hilbert space and $c$ constant,
+\[\overline{\norm{f-c}^2}=\overline{\norm{f-\bar f}^2}+\norm{\bar f-c}^2.\]
+\end{lemma}
+\begin{proof}
+In barycentric coordinates $g(x)=\sum_i\lambda_ig(p_i)$ for $g$ affine, and the average of $\lambda_i$ is one over the number of the vertices. For the last formula expand $\norm{(f-\bar f)+(\bar f-c)}^2$: the average of $(f-\bar f,\bar f-c)$ is zero.
+\uses{simplexAverage_add, isCompact_cornerSimplex, sum_bary, integral_bary, integrableOn_comp_simplexPoint, simplexAverage_comp_perm, simplexPoint_mem, continuous_bary, simplexAverage_const}
+\mathlib{ContinuousLinearMap.integral_comp_comm, norm_add_sq_real, Equiv.ofInjective}
+\end{proof}
+\begin{definition}\lean{faceAverage, crAffine, crInterp}
+The degrees of freedom of an affine function are its averages on the faces, that is its values in their barycentres. For data $c_i$ let $g_c=\sum_i(1-d\lambda_i)c_i$. The interpolant $I_Ku$ is $g_c$ with $c_i=\bar u_{F_i}$.
+\end{definition}
+\begin{theorem}[Unisolvence]\lean{crAffine_apply, crAffine_linear, faceAverage_affine, faceAverage_crAffine, crAffine_faceAverage, existsUnique_cr}
+For every choice of $c_0,\dots,c_d$ there is a unique affine function with averages $c_i$ on the faces: it is $g_c$. Its derivative is $\partial_vg_c=-d\sum_i\partial_v\lambda_i\,c_i$.
+\end{theorem}
+\begin{proof}
+For $g$ affine and $s=\sum_jg(b_j)$, $\bar g_{F_i}=\frac1d(s-g(b_i))$. Since $g_c(b_j)=\sum_kc_k-d\,c_j$, the average of $g_c$ on $F_i$ is $c_i$. Conversely, $\sum_i(1-d\lambda_i)\frac1d(s-g(b_i))=\sum_i\lambda_ig(b_i)=g$, by $\sum_i\lambda_i=1$.
+\uses{coord_linear_sub, affine_sum_smul, simplexAverage_affine}
+\mathlib{AffineBasis.sum_coord_apply_eq_one, AffineBasis.linear_combination_coord_eq_self, AffineBasis.coord_apply, Fin.sum_univ_succAbove}
+\end{proof}
+\begin{theorem}[Gradient of the interpolant]\label{thm:crgrad}\lean{crInterp_linear, crInterp_pythagoras, crInterp_norm_sq_le, trace_crInterp}
+Let $u$ be of class $C^1$ on $K$. Then $\partial_v(I_Ku)=\overline{\partial_vu}_K$ for every $v$: the gradient of the interpolant is the average of the gradient. Hence, for values in a Hilbert space and any constant $c$,
+\[\overline{\norm{\partial_vu-c}^2}=\overline{\norm{\partial_v(u-I_Ku)}^2}+\norm{\partial_vI_Ku-c}^2,\qquad \norm{\partial_vI_Ku}^2\le\overline{\norm{\partial_vu}^2},\]
+and $\operatorname{div}I_Ku=\overline{\operatorname{div}u}_K$ for a vector field $u$.
+\end{theorem}
+\begin{proof}
+Write $v=\sum_i\partial_v\lambda_i(b_i-b_0)$. The fundamental theorem of calculus on the simplex gives $\overline{\partial_{b_i-b_0}u}=d(\bar u_{F_0}-\bar u_{F_i})$, and $\sum_i\partial_v\lambda_i=0$, so
+$\overline{\partial_vu}=-d\sum_i\partial_v\lambda_i\,\bar u_{F_i}$. The rest is the property of the averages, and $\operatorname{div}u=\sum_i\partial_{\partial_{b_i-b_0}u}\lambda_i$.
+\uses{simplexAverage_fderiv_sub, simplexAverage_smul, simplexAverage_sum, sum_coord_linear_smul_sub, sum_coord_linear, simplexAverage_mono, simplexAverage_clm, simplexAverage_norm_sub_sq, simplexAverage_const, trace_eq_sum_coord, crAffine_linear}
+\end{proof}
+\begin{theorem}[Interpolation error]\lean{sum_abs_cr_le, norm_crInterp_sub_le, norm_crInterp_linear_sub_le}
+Let $M$ be a Lipschitz constant of the derivative of $u$ on $K$ and let $h$ bound the lengths of the edges. Then on $K$
+\[\norm{I_Ku-u}\le(2d-1)\frac M2h^2,\qquad\norm{\partial_v(I_Ku-u)}\le Mh\norm v.\]
+The second estimate does not depend on the shape of the simplex.
+\end{theorem}
+\begin{proof}
+On $K$ the functions $\abs{1-d\lambda_i}$ are at most $1+(d-2)\lambda_i$, by convexity in $\lambda_i\in[0,1]$, so their sum is at most $(d+1)+(d-2)=2d-1$. Let $T$ be the affine Taylor polynomial of $u$ in $x$: $I_KT=T$ and $T(x)=u(x)$, so
+$I_Ku(x)-u(x)=\sum_i(1-d\lambda_i(x))\overline{(u-T)}_{F_i}$, and $\norm{u-T}\le\frac M2h^2$ on $K$. For the derivative, $\partial_vI_Ku-\partial_vu(x)$ is the average of $\partial_vu-\partial_vu(x)$.
+\uses{norm_sub_le_of_mem_convexHull, crInterp_linear, crAffine_apply, norm_sub_sub_fderiv_le, norm_simplexAverage_le, simplexAverage_const, crAffine_faceAverage, simplexAverage_sub}
+\end{proof}
+\subsection*{The Stokes problem}
+A mesh is a finite family of simplices $K$ of volumes $\omega_K$, $\Gamma$ is a set of faces, given by their vertices, and $\abs g_{1,h}^2=\sum_K\omega_K\sum_k\norm{\partial_{e_k}g_K}^2$ for an orthonormal basis $e_k$. For $u$ continuous and $C^1$ on each simplex
+$\abs u_1^2=\sum_K\omega_K\sum_k\overline{\norm{\partial_{e_k}u}^2}_K$ is the usual seminorm.
+\begin{definition}\lean{IsCRFamily}
+The Crouzeix--Raviart space is made of the families $(g_K)$ of affine functions with the same average on the common faces, and average zero on the faces of $\Gamma$.
+\end{definition}
+\begin{theorem}[Fortin operator, inf-sup condition]\label{thm:crstokes}\lean{isCRFamily_crInterp, cr_fortin, cr_inf_sup}
+Let $u$ be a field that vanishes on the faces of $\Gamma$, continuously differentiable on each simplex. The family $Iu=(I_Ku)$ is in the Crouzeix--Raviart space and, for $q$ constant on each simplex,
+\[\sum_K\omega_Kq_K\operatorname{div}I_Ku=\sum_K\omega_Kq_K\,\overline{\operatorname{div}u}_K,\qquad\abs{Iu}_{1,h}\le\abs u_1.\]
+If moreover $\overline{\operatorname{div}u}_K=q_K$ for every $K$ and $\beta\abs u_1\le\norm q$, there is $g$ in the Crouzeix--Raviart space with $\operatorname{div}g=q$ on each simplex and $\beta\abs g_{1,h}\le\norm q$.
+\end{theorem}
+\begin{proof}
+The average on a common face does not depend on the simplex, and it is zero on the faces of $\Gamma$. The rest is Theorem~\ref{thm:crgrad} on each simplex, with sums on $k$ and $K$; for the last part take $g=Iu$.
+\uses{simplexAverage_sum, crInterp_norm_sq_le, faceAverage_crAffine, simplexAverage_const, simplexAverage_eq_of_range_eq, simplexAverage_congr, trace_crInterp}
+\end{proof}
+\begin{remark}
+The last statement gives $(q,\operatorname{div}g)=\norm q^2\ge\beta\norm q\abs g_{1,h}$: the constant of the discrete inf-sup condition is at least that of the continuous one, on every mesh, without conditions on the shape of the simplices. With Brezzi's theorem it gives
+the stability of the method. The element is in \cite{CR73}; see also \cite[Section 10.3]{BS}, the survey \cite{Brenner15}, and the page in \cite{DefElement}, which uses the values in the barycentres. That the Fortin constant is one on arbitrary meshes is also in \cite{AKLM}. The hypothesis of
+differentiability avoids Sobolev spaces; the constant $2d-1$ has no second source.
+\end{remark}
+
 \section{Mixed problems}
 $V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
 $f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
@@ -4087,4 +4153,7 @@ Theorem 15.6.
 \bibitem{Nicolaides72} R.~A.~Nicolaides, On a class of finite elements generated by Lagrange interpolation, \emph{SIAM J. Numer. Anal.} 9 (1972), doi:10.1137/0709039.
 \bibitem{CR72} P.~G.~Ciarlet, P.-A.~Raviart, General Lagrange and Hermite interpolation in $\mathbb R^n$ with applications to finite element methods, \emph{Arch. Rational Mech. Anal.} 46 (1972), 177--199.
 \bibitem{Bos83} L.~P.~Bos, Bounding the Lebesgue function for Lagrange interpolation in a simplex, \emph{J. Approx. Theory} 38 (1983), 43--59.
+\bibitem{CR73} M.~Crouzeix, P.-A.~Raviart, Conforming and nonconforming finite element methods for solving the stationary Stokes equations I, \emph{RAIRO} 7 (1973), no. R3, 33--75, doi:10.1051/m2an/197307R300331.
+\bibitem{Brenner15} S.~C.~Brenner, Forty years of the Crouzeix--Raviart element, \emph{Numer. Methods Partial Differential Equations} 31 (2015), 367--396.
+\bibitem{AKLM} T.~Apel, V.~Kempf, A.~Linke, C.~Merdon, A nonconforming pressure-robust finite element method for the Stokes equations on anisotropic meshes, \emph{IMA J. Numer. Anal.}, doi:10.1093/imanum/draa097; arXiv:2002.12127.
 \end{thebibliography}

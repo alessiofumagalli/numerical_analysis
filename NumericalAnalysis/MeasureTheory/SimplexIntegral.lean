@@ -276,6 +276,58 @@ theorem simplexAverage_sum {κ : Type*} (s : Finset κ) {p : Fin (n + 1) → X} 
     smul_sum]
   rfl
 
+theorem simplexAverage_sub {p : Fin (n + 1) → X} {f g : X → E}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p)))
+    (hg : ContinuousOn g (convexHull ℝ (Set.range p))) :
+    simplexAverage p (fun x => f x - g x) = simplexAverage p f - simplexAverage p g := by
+  rw [simplexAverage, integral_sub (integrableOn_comp_simplexPoint hf)
+    (integrableOn_comp_simplexPoint hg), smul_sub]
+  rfl
+
+/-- The average commutes with the continuous linear maps. -/
+theorem simplexAverage_clm [CompleteSpace E] {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [CompleteSpace F] (L : E →L[ℝ] F) {p : Fin (n + 1) → X} {f : X → E}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p))) :
+    simplexAverage p (fun x => L (f x)) = L (simplexAverage p f) := by
+  rw [simplexAverage, L.integral_comp_comm (integrableOn_comp_simplexPoint hf), simplexAverage,
+    map_smul]
+
+theorem simplexAverage_mono {p : Fin (n + 1) → X} {f g : X → ℝ}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p)))
+    (hg : ContinuousOn g (convexHull ℝ (Set.range p)))
+    (h : ∀ x ∈ convexHull ℝ (Set.range p), f x ≤ g x) :
+    simplexAverage p f ≤ simplexAverage p g :=
+  smul_le_smul_of_nonneg_left (setIntegral_mono_on (integrableOn_comp_simplexPoint hf)
+    (integrableOn_comp_simplexPoint hg) (isCompact_cornerSimplex n).measurableSet
+    fun _ hy => h _ (simplexPoint_mem p hy)) (by positivity)
+
+/-- **The average is the best constant approximation**, by Pythagoras' theorem. -/
+theorem simplexAverage_norm_sub_sq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [CompleteSpace H] {p : Fin (n + 1) → X} {f : X → H}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p))) (c : H) :
+    simplexAverage p (fun x => ‖f x - c‖ ^ 2) =
+      simplexAverage p (fun x => ‖f x - simplexAverage p f‖ ^ 2) +
+        ‖simplexAverage p f - c‖ ^ 2 := by
+  set m := simplexAverage p f
+  let L : H →L[ℝ] ℝ := (2 : ℝ) • innerSL ℝ (m - c)
+  have h1 : ∀ x, ‖f x - c‖ ^ 2 = ‖f x - m‖ ^ 2 + L (f x - m) + ‖m - c‖ ^ 2 := fun x => by
+    have h2 := norm_add_sq_real (f x - m) (m - c)
+    rw [sub_add_sub_cancel] at h2
+    rw [h2, real_inner_comm]
+    rfl
+  have hfm : ContinuousOn (fun x => f x - m) (convexHull ℝ (Set.range p)) :=
+    hf.sub continuousOn_const
+  have h3 : simplexAverage p (fun x => f x - m) = 0 := by
+    rw [simplexAverage_sub hf continuousOn_const, simplexAverage_const, sub_self]
+  have hsq : ContinuousOn (fun x => ‖f x - m‖ ^ 2) (convexHull ℝ (Set.range p)) :=
+    hfm.norm.pow 2
+  have hL : ContinuousOn (fun x => L (f x - m)) (convexHull ℝ (Set.range p)) :=
+    L.continuous.comp_continuousOn hfm
+  simp only [h1]
+  rw [simplexAverage_add (f := fun x => ‖f x - m‖ ^ 2 + L (f x - m)) (hsq.add hL)
+    continuousOn_const, simplexAverage_add hsq hL, simplexAverage_clm L hfm, h3,
+    map_zero, add_zero, simplexAverage_const]
+
 /-- The average is at most the maximum. -/
 theorem norm_simplexAverage_le {p : Fin (n + 1) → X} {f : X → E} {C : ℝ}
     (h : ∀ x ∈ convexHull ℝ (Set.range p), ‖f x‖ ≤ C) : ‖simplexAverage p f‖ ≤ C := by
@@ -328,6 +380,18 @@ theorem simplexAverage_comp_perm (p : Fin (n + 1) → X) (π : Equiv.Perm (Fin (
     (fun y => f (simplexPoint p y)) (cornerSimplex n)
   rw [hpre] at h1
   simp only [simplexAverage, h, h1]
+
+/-- The average depends only on the set of the vertices. -/
+theorem simplexAverage_eq_of_range_eq {p q : Fin (n + 1) → X} (hp : p.Injective)
+    (hq : q.Injective) (h : Set.range p = Set.range q) (f : X → E) :
+    simplexAverage p f = simplexAverage q f := by
+  let π : Equiv.Perm (Fin (n + 1)) :=
+    ((Equiv.ofInjective p hp).trans (Equiv.subtypeEquivRight fun x => by rw [h])).trans
+      (Equiv.ofInjective q hq).symm
+  rw [← simplexAverage_comp_perm q π]
+  congr 1
+  ext1 i
+  simp [π, Equiv.apply_ofInjective_symm hq]
 
 /-- The uniform probability on the simplex with vertices `p`. -/
 noncomputable def simplexMeasure [MeasurableSpace X] (p : Fin (n + 1) → X) : Measure X :=
@@ -406,6 +470,21 @@ theorem integral_bary (i : Fin (n + 1)) :
   simp only [Nat.factorial_zero]
   field_simp
   norm_num
+
+/-- **The average of an affine function** is its value in the barycentre. -/
+theorem simplexAverage_affine [CompleteSpace E] (p : Fin (n + 1) → X)
+    (g : X →ᵃ[ℝ] E) : simplexAverage p g = (1 / (n + 1 : ℝ)) • ∑ i, g (p i) := by
+  have h1 : ∀ y, g (simplexPoint p y) = ∑ i, bary y i • g (p i) := fun y => by
+    have h2 : ∀ x, g x = g.linear x + g 0 := fun x => congrFun g.decomp x
+    rw [simplexPoint, h2, map_sum]
+    simp only [map_smul, h2 (p _), smul_add, sum_add_distrib, ← sum_smul, sum_bary, one_smul]
+  have h2 : ∀ i, IntegrableOn (fun y : Fin n → ℝ => bary y i • g (p i)) (cornerSimplex n) :=
+    fun i => (((continuous_apply i).comp continuous_bary).smul
+      continuous_const).continuousOn.integrableOn_compact (isCompact_cornerSimplex n)
+  rw [simplexAverage]
+  simp only [h1]
+  rw [integral_finsetSum _ fun i _ => h2 i]
+  simp only [integral_smul_const, smul_sum, smul_smul, integral_bary]
 
 /-- Second moments: `n ! ∫ λ i λ j = (1 + δ) / ((n + 1) (n + 2))`. -/
 theorem integral_bary_mul (i j : Fin (n + 1)) :
