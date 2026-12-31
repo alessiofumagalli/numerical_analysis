@@ -23,6 +23,7 @@ public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
 public import NumericalAnalysis.FiniteElement.BernardiRaugel
+public import NumericalAnalysis.FiniteElement.BernardiRaugelStokes
 public import NumericalAnalysis.FiniteElement.Bubble
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
 public import NumericalAnalysis.FiniteElement.Hermite

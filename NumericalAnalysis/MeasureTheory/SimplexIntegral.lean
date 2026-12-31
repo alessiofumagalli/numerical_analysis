@@ -448,17 +448,19 @@ theorem simplexAverage_comp_perm (p : Fin (n + 1) → X) (π : Equiv.Perm (Fin (
   rw [hpre] at h1
   simp only [simplexAverage, h, h1]
 
+/-- Two enumerations of the same points differ by a permutation. -/
+theorem exists_perm_of_range_eq {m : ℕ} {Y : Type*} {p q : Fin m → Y} (hp : p.Injective)
+    (hq : q.Injective) (h : Set.range p = Set.range q) : ∃ π : Equiv.Perm (Fin m), q ∘ π = p := by
+  refine ⟨((Equiv.ofInjective p hp).trans (Equiv.subtypeEquivRight fun x => by rw [h])).trans
+    (Equiv.ofInjective q hq).symm, funext fun i => ?_⟩
+  simp [Equiv.apply_ofInjective_symm hq]
+
 /-- The average depends only on the set of the vertices. -/
 theorem simplexAverage_eq_of_range_eq {p q : Fin (n + 1) → X} (hp : p.Injective)
     (hq : q.Injective) (h : Set.range p = Set.range q) (f : X → E) :
     simplexAverage p f = simplexAverage q f := by
-  let π : Equiv.Perm (Fin (n + 1)) :=
-    ((Equiv.ofInjective p hp).trans (Equiv.subtypeEquivRight fun x => by rw [h])).trans
-      (Equiv.ofInjective q hq).symm
-  rw [← simplexAverage_comp_perm q π]
-  congr 1
-  ext1 i
-  simp [π, Equiv.apply_ofInjective_symm hq]
+  obtain ⟨π, rfl⟩ := exists_perm_of_range_eq hp hq h
+  exact simplexAverage_comp_perm q π f
 
 /-- The uniform probability on the simplex with vertices `p`. -/
 noncomputable def simplexMeasure [MeasurableSpace X] (p : Fin (n + 1) → X) : Measure X :=

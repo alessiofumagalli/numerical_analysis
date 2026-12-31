@@ -141,6 +141,7 @@ Bernardi--Raugel, energy of the correction & $\frac{(d+1)d!\,2^{d-2}}{(3d-2)!}\b
 Poincar\'e on convex sets & $P_d=\frac{2^{d-1}-1}{d-1}$, times $h^2$ & $d\ge2$ dimension, $h$ diameter \\
 Quasi-interpolation, stability & $\frac{4(d+1)\gamma\rho N^2}{d^2}$ & regular mesh with constants $N,\rho,\gamma$, squares of the norms \\
 Quasi-interpolation, error & $\gamma\bigl(2P_d+\frac{8\rho N^2}{d^2}\bigr)$ & weighted with the inverse squares of the heights \\
+Bernardi--Raugel, inf-sup & $\beta_h\ge\beta/\sqrt{C_{BR}}$ & $C_{BR}$ explicit in $d,N,\rho,\gamma$, see Section~\ref{sec:br} \\
 \bottomrule
 \end{longtable}}}
 
@@ -3080,8 +3081,8 @@ The average is linear, monotone, commutes with the continuous linear maps and de
 \end{lemma}
 \begin{proof}
 In barycentric coordinates $g(x)=\sum_i\lambda_ig(p_i)$ for $g$ affine, and the average of $\lambda_i$ is one over the number of the vertices. For the last formula expand $\norm{(f-\bar f)+(\bar f-c)}^2$: the average of $(f-\bar f,\bar f-c)$ is zero.
-\uses{simplexAverage_add, isCompact_cornerSimplex, sum_bary, integral_bary, integrableOn_comp_simplexPoint, simplexAverage_comp_perm, simplexPoint_mem, continuous_bary, simplexAverage_const}
-\mathlib{ContinuousLinearMap.integral_comp_comm, norm_add_sq_real, Equiv.ofInjective}
+\uses{exists_perm_of_range_eq, simplexAverage_add, isCompact_cornerSimplex, sum_bary, integral_bary, integrableOn_comp_simplexPoint, simplexAverage_comp_perm, simplexPoint_mem, continuous_bary, simplexAverage_const}
+\mathlib{ContinuousLinearMap.integral_comp_comm, norm_add_sq_real}
 \end{proof}
 \begin{definition}\lean{faceAverage, crAffine, crInterp}
 The degrees of freedom of an affine function are its averages on the faces, that is its values in their barycentres. For data $c_i$ let $g_c=\sum_i(1-d\lambda_i)c_i$. The interpolant $I_Ku$ is $g_c$ with $c_i=\bar u_{F_i}$.
@@ -3327,6 +3328,58 @@ Let $R_Ku=\sum_ie_i\beta_i\nu_i$. By the Cauchy--Schwarz inequality $\norm{\part
 \begin{remark}
 The element is in \cite{BR85}, with constant pressures; see the page in \cite{DefElement} for the degrees of freedom and \cite{GN18} for any dimension. By Theorem~\ref{thm:brdiv} the operator $R=(R_K)$ preserves $\int q\operatorname{div}u$ for $q$ constant on each simplex, so it is the second step of the construction in
 Section~\ref{sec:mini}: with a quasi-interpolation operator $P$, Theorem~\ref{thm:brcorr} for $u-Pu$ gives a Fortin operator, hence the discrete inf-sup condition. The operator $P$ is in Section~\ref{sec:quasi}. The constant $B_d$ has no second source.
+\end{remark}
+
+\subsection*{The Bernardi--Raugel element for the Stokes problem}
+The mesh is as in Section~\ref{sec:quasi}, in a Euclidean space of dimension $d\ge2$, with $e_k$ an orthonormal basis. The energy of a family $v=(v_K)$ is $\abs v_{1,h}^2=\sum_K\omega_K\sum_k\overline{\norm{\partial_{e_k}v_K}^2}_K$, and $\abs u_1^2=\sum_K\omega_K\overline{\norm{u'}^2}_K$ with the operator norm of $u'$, so that
+$\abs u_1\le\abs u_{1,h}$.
+\begin{definition}\lean{meshFace, IsFaceNormal}
+A face is the set of its vertices. A choice of normals gives to each face $F$ a unit vector $\nu_F$, such that, if $F$ is the face of $K$ opposite to the vertex $i$, $\partial_w\lambda_i=s\,(\nu_F,w)$ for all $w$ and some $s\in\mathbb R$.
+\end{definition}
+\begin{theorem}[Normals]\lean{exists_faceNormal}
+Every mesh has a choice of normals.
+\end{theorem}
+\begin{proof}
+Let $F$ be a face of $K$, opposite to $i$, and $\nu_F=\nabla\lambda_i/\abs{\nabla\lambda_i}$; the gradient is not zero because $\lambda_i$ is not constant. If $F$ is also the face of $L$ opposite to $j$, with coordinates $\mu$, then $\mu_j=0$ on $F$. Let $a\in F$ be a vertex and $w=\sum_m\partial_w\lambda_m\,(b_m-a)$. Apply $\mu_j$: only the term $m=i$ is not zero, so
+$\partial_w\mu_j=\mu_j(b_i)\,\partial_w\lambda_i$.
+\uses{sum_coord_linear_smul_sub, coord_linear_sub}
+\mathlib{InnerProductSpace.toDual_symm_apply, norm_smul_inv_norm}
+\end{proof}
+\begin{definition}\lean{brMeshField, IsBRFamily, brInterpCoeff, brStability}
+Let $\mathcal B$ be a set of faces. The space of Bernardi and Raugel is made of the families $v_K=g_K+\sum_ie_{K,i}\beta_i\nu_{F_i}$ that are equal on the common faces and zero on the faces in $\mathcal B$. The interpolant of $u$ is $Iu=Pu+R(u-Pu)$, with $P$ the quasi-interpolation, zero in the vertices of $\mathcal B$, and $R$ the
+correction of the fluxes. With $C_s$ and $C_e$ as in Definition~\ref{def:regularmesh}, let
+\[ C_{BR}=2C_s+2(d+1)B_d\Bigl(\bigl(1+\tfrac1d\bigr)C_e+\frac{2\gamma}d(1+C_s)\Bigr). \]
+\end{definition}
+\begin{theorem}[Conformity]\label{thm:brconf}\lean{exists_perm_of_range_eq, affine_eqOn_convexHull, faceBubble_eq_of_face_eq, quasiInterp_vertex, quasiInterp_eq_of_face_eq, coord_eq_zero_of_mem_meshFace, isBRFamily_brInterp}
+If $u$ is zero on the faces in $\mathcal B$, then $Iu$ is in the space of Bernardi and Raugel.
+\end{theorem}
+\begin{proof}
+On a common face the affine parts are equal, since they are in the vertices. The coordinates of the two simplices with respect to the vertices of the face are affine and equal in the vertices, so they are equal on the face up to a permutation, and the product $\beta$ is the same. The coefficient $e$ is an average on the face of
+the same function. On a face in $\mathcal B$ both $Pu$ and $e$ are zero.
+\uses{vertexAffine_vertex, coord_eq_zero_of_mem_face, brField_face, simplexAverage_const, simplexAverage_eq_of_range_eq, simplexAverage_congr}
+\mathlib{AffineMap.eqOn_affineSpan, convexHull_subset_affineSpan, Equiv.prod_comp}
+\end{proof}
+\begin{theorem}[Fortin operator]\label{thm:brfortin}\lean{norm_sq_le_sum_norm_sq, simplexAverage_brMeshField, br_fortin}
+On a regular mesh, let $u$ be piecewise $C^1$ and let the hypotheses on the nodes hold. Then, for each $K$, $\overline{\operatorname{div}Iu}_K=\overline{\operatorname{div}u}_K$, and $\abs{Iu}_{1,h}^2\le C_{BR}\abs u_1^2$.
+\end{theorem}
+\begin{proof}
+The flux of $Iu$ on each face is that of $u$: use Theorem~\ref{thm:brdiv}. Let $r=u-Pu$, with $r'=u'-(Pu)'$. As the operator norm is at most that of Hilbert and Schmidt, $\overline{\norm{r'}^2}\le2\overline{\norm{u'}^2}+2\sum_k\norm{\partial_{e_k}Pu}^2$. By Theorem~\ref{thm:brcorr}, with $h_K^2\sum_ih_{K,i}^{-2}\le\gamma$,
+\[ \overline{\abs{\nabla R_Kr}^2}\le(d+1)B_d\Bigl(\bigl(1+\tfrac1d\bigr)\textstyle\sum_ih_{K,i}^{-2}\,\overline{\norm r^2}+\frac\gamma d\overline{\norm{r'}^2}\Bigr). \]
+Sum on the mesh with Theorem~\ref{thm:quasi}, and $\norm{x+y}^2\le2\norm x^2+2\norm y^2$ for the two parts of $Iu$.
+\uses{br_divergence, hasLineDerivAt_brField_zero, brCorrection_energy_le', mem_meshStar, simplexAverage_smul, simplexAverage_add, simplexAverage_brField, simplexAverage_mono, sum_quasiInterp_linear_sq_le, sum_quasiInterp_error_sq_le, simplexAverage_const, simplexAverage_sub}
+\mathlib{Real.sum_mul_le_sqrt_mul_sqrt, OrthonormalBasis.sum_sq_norm_inner_right}
+\end{proof}
+\begin{theorem}[Discrete inf-sup condition]\label{thm:brinfsup}\lean{exists_isNodal, br_inf_sup}
+On a regular mesh let the stars be connected through the faces. Let $q$ be constant on each simplex, and let $u$ be piecewise $C^1$, zero on the faces in $\mathcal B$, with $\overline{\operatorname{div}u}_K=q_K$ and $\beta\abs u_1\le\norm q$, where $\norm q^2=\sum_K\omega_Kq_K^2$. Then there is $v$ in the space of Bernardi and Raugel with
+$\overline{\operatorname{div}v}_K=q_K$ for every $K$ and $\beta\abs v_{1,h}\le\sqrt{C_{BR}}\,\norm q$.
+\end{theorem}
+\begin{proof}
+Choose a simplex around each node; a node in $\mathcal B$ is a vertex of a face where $u=0$. Then take $v=Iu$ in Theorems~\ref{thm:brconf} and~\ref{thm:brfortin}.
+\uses{br_fortin, poincareConstant_nonneg, isBRFamily_brInterp, simplexAverage_const, simplexAverage_congr}
+\end{proof}
+\begin{remark}
+Since $(q,\operatorname{div}v)=\norm q^2$, the discrete inf-sup constant is at least $\beta/\sqrt{C_{BR}}$, where $C_{BR}$ depends on $d$ and on the constants $N$, $\rho$, $\gamma$ of the mesh and not on its size. This is the result of \cite{BR85}. The field $u$ is given by the continuous inf-sup condition, which is a hypothesis here; that $u$ is piecewise $C^1$
+avoids Sobolev spaces. The constant has no second source, and is not optimal.
 \end{remark}
 
 \section{Mixed problems}

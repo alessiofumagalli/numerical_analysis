@@ -81,6 +81,12 @@ theorem affine_ext [Finite ι] {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {f g 
   exact sum_congr rfl fun i _ => by rw [h]
 
 omit [Fintype ι] in
+/-- Two affine maps equal on a set are equal on its convex hull. -/
+theorem affine_eqOn_convexHull {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {f g : X →ᵃ[ℝ] Y}
+    {s : Set X} (h : ∀ x ∈ s, f x = g x) {x : X} (hx : x ∈ convexHull ℝ s) : f x = g x :=
+  AffineMap.eqOn_affineSpan h (convexHull_subset_affineSpan s hx)
+
+omit [Fintype ι] in
 /-- **Two simplices with a common face**, opposite to the vertex `k`, have the same barycentric
 coordinates on its hyperplane. -/
 theorem coord_eq_of_common_face [Finite ι] {b b' : AffineBasis ι ℝ X} {k : ι}

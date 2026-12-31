@@ -148,6 +148,27 @@ structure IsNodal (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X) (Γ : Set X) (�
   average_eq_zero : ∀ K i, b K i ∈ Γ → ∃ L j, b K i ∈ Set.range (b L) ∧
     simplexAverage (b L ∘ Fin.succAbove j) u = 0
 
+/-- The hypotheses on the nodes hold for a function that is zero on a set `𝓑` of faces, when the
+stars are connected and `Γ` is the set of the nodes of `𝓑`. -/
+theorem exists_isNodal [Nonempty 𝒯]
+    (hc : ∀ K i, ((faceGraph b).induce {L | b K i ∈ Set.range (b L)}).Preconnected)
+    {𝓑 : Set (Set X)}
+    (h𝓑 : ∀ F ∈ 𝓑, ∃ K, ∃ i : Fin (n + 2), F = Set.range (b K ∘ i.succAbove))
+    (hu : ∀ F ∈ 𝓑, ∀ x ∈ convexHull ℝ F, u x = 0) :
+    ∃ σ : X → 𝒯, IsNodal b (⋃₀ 𝓑) σ u := by
+  classical
+  have h : ∀ a : X, ∃ L : 𝒯, (∃ K i, b K i = a) → a ∈ Set.range (b L) := fun a => by
+    by_cases ha : ∃ K i, b K i = a
+    · obtain ⟨K, i, hi⟩ := ha
+      exact ⟨K, fun _ => ⟨i, hi⟩⟩
+    · exact ⟨Classical.arbitrary 𝒯, fun h' => (ha h').elim⟩
+  choose σ hσ using h
+  refine ⟨σ, fun K i _ => hσ _ ⟨K, i, rfl⟩, hc, fun K i hi => ?_⟩
+  obtain ⟨F, hF, hiF⟩ := hi
+  obtain ⟨L, j, rfl⟩ := h𝓑 F hF
+  refine ⟨L, j, Set.range_comp_subset_range _ _ hiF, ?_⟩
+  rw [simplexAverage_congr (g := fun _ => (0 : E)) (hu _ hF), simplexAverage_const]
+
 /-- **The nodal values** against the average on a simplex. -/
 theorem norm_nodalAverage_sub_le [Fintype 𝒯] (hu : IsPiecewiseC1 b u u') {Γ : Set X} {σ : X → 𝒯}
     (hm : IsNodal b Γ σ u) {h : ℝ} {K : 𝒯} {i : Fin (n + 2)}
