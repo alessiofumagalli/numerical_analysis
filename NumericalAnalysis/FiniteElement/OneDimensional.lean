@@ -17,6 +17,7 @@ its nodal values `V`, with slope `slope₁ x V i` on `[x i, x (i + 1)]`.
 
 * `IsP1Solution.eq_nodal`: the finite element solution is exact at the nodes.
 * `IsP1Solution.energy_error_le`: the energy error is at most `h² / 2 ∫ f²` (squared norms).
+* `IsP1Solution.l2_error_le`: the `L²` error is at most `h⁴ / 4 ∫ f²` (squared norms).
 -/
 
 @[expose] public section
@@ -116,6 +117,35 @@ theorem integral_deriv_sq_le {w w' g : ℝ → ℝ} {a b : ℝ} (hab : a < b)
     _ ≤ _ := by
         gcongr
         nlinarith [mul_nonneg (sub_nonneg.mpr hξ.1.le) (sub_nonneg.mpr hξ.2.le)]
+
+/-- On one element, a function that vanishes at the left endpoint: `∫ w² ≤ h² / 2 ∫ w'²`. -/
+theorem integral_sq_le_integral_deriv_sq {w w' : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hw : ∀ t ∈ Set.Icc a b, HasDerivAt w (w' t) t) (hw' : ContinuousOn w' (Set.Icc a b))
+    (ha : w a = 0) : ∫ t in a..b, w t ^ 2 ≤ (b - a) ^ 2 / 2 * ∫ t in a..b, w' t ^ 2 := by
+  set I := ∫ t in a..b, w' t ^ 2
+  have hi : IntervalIntegrable (fun t => w' t ^ 2) volume a b := by
+    rw [← Set.uIcc_of_le hab] at hw'
+    exact (hw'.pow 2).intervalIntegrable
+  have h1 : ∀ t ∈ Set.Icc a b, w t ^ 2 ≤ (t - a) * I := fun t ht => by
+    have hsub : Set.Icc a t ⊆ Set.Icc a b := Set.Icc_subset_Icc_right ht.2
+    have h2 : ∫ r in a..t, w' r = w t := by
+      rw [intervalIntegral.integral_eq_sub_of_hasDerivAt
+        (fun r hr => hw r (hsub (by rwa [Set.uIcc_of_le ht.1] at hr)))
+        ((hw'.mono (by rw [Set.uIcc_of_le ht.1]; exact hsub)).intervalIntegrable), ha, sub_zero]
+    rw [← h2]
+    exact (sq_integral_le ht.1 (hw'.mono hsub)).trans (mul_le_mul_of_nonneg_left
+      (intervalIntegral.integral_mono_interval le_rfl ht.1 ht.2
+        (Filter.Eventually.of_forall fun t => sq_nonneg (w' t)) hi) (sub_nonneg.mpr ht.1))
+  have hwc : ContinuousOn (fun t => w t ^ 2) [[a, b]] := by
+    rw [Set.uIcc_of_le hab]
+    exact fun t ht => ((hw t ht).continuousAt.pow 2).continuousWithinAt
+  have hc : Continuous fun t : ℝ => (t - a) * I := by fun_prop
+  refine (intervalIntegral.integral_mono_on hab hwc.intervalIntegrable
+    (hc.intervalIntegrable _ _) h1).trans (le_of_eq ?_)
+  rw [intervalIntegral.integral_mul_const, intervalIntegral.integral_sub
+    (continuous_id'.intervalIntegrable _ _) (continuous_const.intervalIntegrable _ _),
+    integral_id, intervalIntegral.integral_const, smul_eq_mul]
+  ring
 
 /-- Slope on the element `i` of the piecewise linear function with nodal values `V`. -/
 noncomputable def slope₁ (x V : ℕ → ℝ) (i : ℕ) : ℝ := (V (i + 1) - V i) / (x (i + 1) - x i)
@@ -237,6 +267,36 @@ theorem IsP1Solution.energy_error_le (hx : StrictMono x)
   simp only [neg_sq] at h1
   refine h1.trans ?_
   have h2 : 0 ≤ ∫ t in x i..x (i + 1), f t ^ 2 :=
+    intervalIntegral.integral_nonneg hlt.le fun t _ => sq_nonneg _
+  have h3 := hη i hi
+  have h4 := (sub_pos.mpr hlt).le
+  gcongr
+
+/-- **`L²` error of piecewise linear finite elements**: `‖u - uₕ‖² ≤ h⁴ / 4 ‖f‖²`. -/
+theorem IsP1Solution.l2_error_le (hx : StrictMono x)
+    (hu : ∀ t ∈ Set.Icc (x 0) (x N), HasDerivAt u (u' t) t)
+    (hu' : ∀ t ∈ Set.Icc (x 0) (x N), HasDerivAt u' (-f t) t)
+    (hf : ContinuousOn f (Set.Icc (x 0) (x N))) (h : IsP1Solution x N f (u (x 0)) (u (x N)) U)
+    {η : ℝ} (hη : ∀ i < N, x (i + 1) - x i ≤ η) :
+    ∑ i ∈ range N, ∫ t in x i..x (i + 1), (u t - (U i + slope₁ x U i * (t - x i))) ^ 2 ≤
+      η ^ 4 / 4 * ∫ t in x 0..x N, f t ^ 2 := by
+  have hnod := h.eq_nodal hx hu hu' hf
+  have h1 := mul_le_mul_of_nonneg_left (h.energy_error_le hx hu hu' hf hη)
+    (by positivity : 0 ≤ η ^ 2 / 2)
+  refine le_trans ?_ (h1.trans (le_of_eq (by ring)))
+  rw [mul_sum]
+  refine sum_le_sum fun i hi => ?_
+  have hi := mem_range.mp hi
+  have hlt : x i < x (i + 1) := hx i.lt_succ_self
+  have hsub : Set.Icc (x i) (x (i + 1)) ⊆ Set.Icc (x 0) (x N) :=
+    Set.Icc_subset_Icc (hx.monotone i.zero_le) (hx.monotone hi)
+  refine (integral_sq_le_integral_deriv_sq hlt.le
+    (w := fun t => u t - (U i + slope₁ x U i * (t - x i))) (w' := fun t => u' t - slope₁ x U i)
+    (fun t ht => (hu t (hsub ht)).sub (by
+      simpa using (((hasDerivAt_id t).sub_const (x i)).const_mul (slope₁ x U i)).const_add (U i)))
+    (fun t ht => ((hu' t (hsub ht)).continuousAt.sub continuousAt_const).continuousWithinAt)
+    (by simp [hnod i hi.le])).trans ?_
+  have h2 : 0 ≤ ∫ t in x i..x (i + 1), (u' t - slope₁ x U i) ^ 2 :=
     intervalIntegral.integral_nonneg hlt.le fun t _ => sq_nonneg _
   have h3 := hη i hi
   have h4 := (sub_pos.mpr hlt).le

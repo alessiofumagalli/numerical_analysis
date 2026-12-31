@@ -88,6 +88,7 @@ Lax--Wendroff, one step & $\frac M6(\abs\nu+\abs\nu^3)$ & third derivative at mo
 Monotone finite volumes, CFL & $k\sum_L\Lambda_{KL}\le m_K$ & $\Lambda_{KL}$ of the flux in the value of $K$ \\
 Two-point flux, squared energy norm & $R^2\bigl(\sum_\sigma m_\sigma d_\sigma\bigr)$ & $R$ error of the fluxes per unit area \\
 Aubin--Nitsche & $\norm a\,\varepsilon$ & approximation $\varepsilon$ of the dual solution \\
+Linear finite elements in 1D, $L^2$ & $\frac{h^4}4\norm f_{L^2}^2$ & squared norm $\norm{u-u_h}_{L^2}^2$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1955,6 +1956,16 @@ On each element $u-u_h$ vanishes at the endpoints and its second derivative is $
 \begin{remark}
 The interpolation estimate with the constant $\frac12$, and the identity between $u_h$ and the interpolant, are in \cite[Chapter 0]{BS}.
 \end{remark}
+
+\begin{theorem}[$L^2$ error]\lean{integral_sq_le_integral_deriv_sq, IsP1Solution.l2_error_le}
+If $w(a)=0$ then $\int_a^bw^2\le\frac{(b-a)^2}2\int_a^b\abs{w'}^2$. In the problem above, if $h_i\le h$ for all $i<N$, then $\norm{u-u_h}_{L^2}^2\le\frac{h^4}4\norm f_{L^2}^2$, that is
+$\norm{u-u_h}_{L^2}\le\frac{h^2}2\norm f_{L^2}$.
+\end{theorem}
+\begin{proof}
+$w(t)^2\le(t-a)\int_a^b\abs{w'}^2$ by the Cauchy--Schwarz inequality; integrate. Since $u-u_h$ vanishes at the nodes, this applies on each element: in one dimension no duality argument is needed.
+\uses{sq_integral_le, integral_sq_le_integral_deriv_sq, IsP1Solution.eq_nodal, IsP1Solution.energy_error_le, slope₁, IsP1Solution}
+\mathlib{intervalIntegral.integral_mono_on, intervalIntegral.integral_mono_interval}
+\end{proof}
 
 \section{Linear finite elements on a simplex}
 The simplex has $n=d+1$ vertices $b_i$, an affine basis of a space of dimension $d$; $\lambda_i$ are the barycentric coordinates, $h$ bounds the lengths of the edges and $g'$ is
