@@ -87,6 +87,7 @@ Finite differences for $-\Delta u=f$ & $\frac{L^2}{96}\sum_iM_ih_i^2$ & $M_i$ of
 Lax--Wendroff, one step & $\frac M6(\abs\nu+\abs\nu^3)$ & third derivative at most $M$, unit $h$ \\
 Monotone finite volumes, CFL & $k\sum_L\Lambda_{KL}\le m_K$ & $\Lambda_{KL}$ of the flux in the value of $K$ \\
 Two-point flux, squared energy norm & $R^2\bigl(\sum_\sigma m_\sigma d_\sigma\bigr)$ & $R$ error of the fluxes per unit area \\
+Aubin--Nitsche & $\norm a\,\varepsilon$ & approximation $\varepsilon$ of the dual solution \\
 \bottomrule
 \end{longtable}}}
 
@@ -1903,6 +1904,16 @@ $\beta>0$ do not depend on $h$, the uniform inf-sup condition holds.
 $b(v,q)=b(\Pi v,q)\le\norm{b(\cdot,q)}_{V_h'}C\norm v$ for every $v\in V$.
 \uses{IsFortin, UniformInfSup}
 \mathlib{ContinuousLinearMap.opNorm_le_bound, ContinuousLinearMap.le_opNorm}
+\end{proof}
+
+\subsection*{Duality}
+\begin{theorem}[Aubin--Nitsche]\lean{aubin_nitsche}
+Let $a$ be a bounded bilinear form on a normed space $V$, $j:V\to H$ a bounded operator in an inner product space, and $a(u-u_h,v)=0$ for all $v\in V_h$. Let $z\in V$ solve the dual problem
+$a(v,z)=(j(u-u_h),jv)$ for all $v$, and let $z_h\in V_h$ with $\norm{z-z_h}\le\varepsilon\norm{j(u-u_h)}$, $\varepsilon\ge0$. Then $\norm{j(u-u_h)}\le\norm a\,\varepsilon\,\norm{u-u_h}$.
+\end{theorem}
+\begin{proof}
+With $e=u-u_h$, $\norm{je}^2=a(e,z)=a(e,z-z_h)\le\norm a\norm e\,\varepsilon\norm{je}$.
+\mathlib{ContinuousLinearMap.le_opNorm₂, real_inner_self_eq_norm_mul_norm}
 \end{proof}
 
 \section{Finite elements in one dimension}
