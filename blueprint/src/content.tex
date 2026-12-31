@@ -127,6 +127,8 @@ Curl-curl, regularization & $c^2$, $\kappa c^4$ & Poincar\'e constant $c$, data 
 Maxwell eigenvalues, from below & $1/(c^2-1)$, discrete $1/(c^2\norm\pi^2-1)$ & Poincar\'e constant $c$, cochain projection $\pi$ \\
 Leapfrog, stability & $\sqrt{\frac{2+k\gamma}{2-k\gamma}}$, $\frac2{2-k\gamma}$ & $\norm C\le\gamma$, $k\gamma<2$ \\
 Leapfrog, convergence & $\frac2{2-k\gamma}\,t_n\frac M{16}k^2$ & Lipschitz constant $M$ of the second derivatives \\
+Lagrange element, Lebesgue constant & $\binom{2k-1}k$ & degree $k$, simplex of any dimension \\
+Lagrange element, interpolation & $\binom{2k-1}k\frac M{(k+1)!}h^{k+1}$ & $M$ bounds the derivatives of order $k+1$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -2238,6 +2240,117 @@ $\sum_i\partial_v\lambda_i=0$ and $\sum_i\partial_v\lambda_i\,(b_i-x)=v$, so the
 For $d=1$ the first constant is $\frac M8$, that of linear interpolation. The second estimate has the factor $h^2$ over the smallest height, that is $h$ on shape regular meshes.
 \end{remark}
 
+\section{Lagrange elements of any degree}\label{sec:lagrange}
+The simplex has vertices $b_i$, $i=1,\dots,n$, $n=d+1$, an affine basis of a space of any dimension $d$, and $\lambda_i$ are the barycentric coordinates. The multi-indices $\alpha=(\alpha_1,\dots,\alpha_n)$ have entries in
+$\mathbb N$ and sum $k$.
+\begin{theorem}[Taylor's formula in several variables]\label{thm:taylor}\lean{iteratedDeriv_line, abs_sub_taylor_le}
+Let $f$ be of class $C^{m+1}$ near the segment $[a,x]$, with $\norm{D^{m+1}f}\le M$ on it. Then
+\[\Bigl|f(x)-\sum_{j=0}^m\frac1{j!}D^jf(a)(x-a,\dots,x-a)\Bigr|\le\frac{M}{(m+1)!}\norm{x-a}^{m+1}.\]
+\end{theorem}
+\begin{proof}
+Let $g(t)=f(a+tv)$ with $v=x-a$. The chain rule for the linear map $t\mapsto tv$ gives $g^{(j)}(t)=D^jf(a+tv)(v,\dots,v)$. Taylor's formula in one variable, with Lagrange's remainder, gives $t\in(0,1)$ such that the
+difference is $g^{(m+1)}(t)/(m+1)!$, and $\abs{D^{m+1}f(a+tv)(v,\dots,v)}\le M\norm v^{m+1}$.
+\mathlib{taylor_mean_remainder_lagrange_iteratedDeriv, ContinuousLinearMap.iteratedFDerivWithin_comp_right, taylor_within_apply}
+\end{proof}
+\begin{definition}\lean{MultiIndex, baryMonomial, polySimplex}
+$\mathbb P_k$ is the span of the monomials $\lambda^\alpha=\prod_i\lambda_i^{\alpha_i}$ with $\sum_i\alpha_i=k$.
+\end{definition}
+\begin{lemma}\lean{mul_mem_polySimplex, one_mem_polySimplex_zero, prod_mem_polySimplex, sum_coord_mem_polySimplex, one_mem_polySimplex_one, polySimplex_mono}
+$\mathbb P_j\mathbb P_k\subset\mathbb P_{j+k}$, the combinations $\sum_ic_i\lambda_i$ are in $\mathbb P_1$, $1\in\mathbb P_0$, and $\mathbb P_j\subset\mathbb P_k$ for $j\le k$.
+\end{lemma}
+\begin{proof}
+$\lambda^\alpha\lambda^\beta=\lambda^{\alpha+\beta}$. The function $1=\sum_i\lambda_i$ is in $\mathbb P_1$, so that $p=p\,1^{k-j}\in\mathbb P_k$ for $p\in\mathbb P_j$.
+\mathlib{Submodule.span_mul_span, AffineBasis.sum_coord_apply_eq_one}
+\end{proof}
+\begin{theorem}[Comparison with the polynomials]\lean{mem_polySimplex_iff}
+In $\mathbb R^d$, $f\in\mathbb P_k$ if and only if $f$ is a polynomial of total degree at most $k$. In particular the space does not depend on the simplex.
+\end{theorem}
+\begin{proof}
+Each $\lambda_i$ is a polynomial of degree at most one, hence $\lambda^\alpha$ has degree at most $k$. Conversely $x_j=\sum_i(b_i)_j\lambda_i\in\mathbb P_1$, so a monomial of degree $m\le k$ is in $\mathbb P_m\subset\mathbb P_k$.
+\uses{polySimplex_mono, sum_coord_mem_polySimplex, prod_mem_polySimplex}
+\mathlib{AffineBasis.linear_combination_coord_eq_self, MvPolynomial.totalDegree_finsetProd, MvPolynomial.totalDegree_mul, LinearMap.pi_apply_eq_sum_univ}
+\end{proof}
+\begin{definition}\lean{lagrangeNode, lagrangeBasis}
+Let $k\ge1$. The nodes are $x_\alpha=\sum_i\frac{\alpha_i}k\,b_i$, and
+\[\varphi_\alpha=\prod_i\prod_{m=0}^{\alpha_i-1}\frac{k\lambda_i-m}{m+1}=\prod_i\binom{k\lambda_i}{\alpha_i}.\]
+\end{definition}
+\begin{lemma}\lean{coord_lagrangeNode, prod_sub_div_eq_choose, lagrangeBasis_node, lagrangeBasis_mem}
+$\lambda_i(x_\alpha)=\alpha_i/k$, $\varphi_\alpha(x_\beta)=\delta_{\alpha\beta}$ and $\varphi_\alpha\in\mathbb P_k$.
+\end{lemma}
+\begin{proof}
+$\varphi_\alpha(x_\beta)=\prod_i\binom{\beta_i}{\alpha_i}$. It is one for $\alpha=\beta$. If $\alpha\ne\beta$ there is $i$ with $\beta_i<\alpha_i$, because the sums are equal, and the factor $i$ is zero. Moreover
+$k\lambda_i-m=\sum_j(k\delta_{ij}-m)\lambda_j\in\mathbb P_1$, and $\varphi_\alpha$ has $\sum_i\alpha_i=k$ such factors.
+\uses{sum_coord_mem_polySimplex, affine_sum_smul, prod_mem_polySimplex}
+\mathlib{Ring.choose_natCast, Nat.choose_eq_zero_of_lt, Finset.sum_eq_sum_iff_of_le, AffineBasis.sum_coord_apply_eq_one}
+\end{proof}
+\begin{theorem}[Unisolvence]\lean{linearIndependent_lagrangeBasis, span_lagrangeBasis, eq_sum_lagrangeBasis, existsUnique_lagrange}
+The functions $\varphi_\alpha$ are a basis of $\mathbb P_k$. For every choice of the values $c_\alpha$ there is a unique $p\in\mathbb P_k$ with $p(x_\alpha)=c_\alpha$, that is $p=\sum_\alpha c_\alpha\varphi_\alpha$.
+\end{theorem}
+\begin{proof}
+They are independent, by evaluation in the nodes, and they are as many as the monomials that span $\mathbb P_k$.
+\uses{lagrangeBasis_mem, lagrangeBasis_node}
+\mathlib{finrank_span_eq_card, finrank_range_le_card, Submodule.eq_of_le_of_finrank_le}
+\end{proof}
+\begin{theorem}[Dimension]\lean{finrank_polySimplex}
+$\dim\mathbb P_k=\binom{d+k}k$.
+\end{theorem}
+\begin{proof}
+It is the number of the multi-indices of sum $k$ with $d+1$ entries, that is of the multisets of $k$ elements out of $d+1$.
+\uses{linearIndependent_lagrangeBasis, span_lagrangeBasis}
+\mathlib{Sym.card_sym_eq_choose, finrank_span_eq_card}
+\end{proof}
+\begin{theorem}[Conformity]\lean{coord_eq_of_common_face, lagrange_trace_eq}
+Let two simplices have the same vertices except the one of index $l$. If $p,p'\in\mathbb P_k$ have the same values in the nodes with $\alpha_l=0$, those of the common face, then $p=p'$ on the hyperplane $\lambda_l=0$ of the face.
+\end{theorem}
+\begin{proof}
+On that hyperplane $y=\sum_{j\ne l}\lambda_j(y)b_j$ is an affine combination of the common vertices, so the barycentric coordinates of the two simplices are the same, and so are the functions $\varphi_\alpha$. Those with $\alpha_l>0$ have the factor
+$k\lambda_l$, which vanishes, and the coefficients of the others are the same.
+\uses{affine_sum_smul, eq_sum_lagrangeBasis}
+\mathlib{AffineBasis.linear_combination_coord_eq_self, AffineBasis.sum_coord_apply_eq_one}
+\end{proof}
+\begin{definition}\lean{lagrangeInterp}
+The interpolant is $I_kf=\sum_\alpha f(x_\alpha)\varphi_\alpha$.
+\end{definition}
+\begin{lemma}\lean{lagrangeInterp_node, lagrangeInterp_eq_self, lagrangeNode_mem}
+The nodes are in the simplex, $I_kf(x_\alpha)=f(x_\alpha)$, and $I_kp=p$ for $p\in\mathbb P_k$.
+\end{lemma}
+\begin{proof}
+The barycentric coordinates $\alpha_i/k$ are nonnegative. The rest is the duality with the nodes and the unisolvence.
+\uses{lagrangeBasis_node, eq_sum_lagrangeBasis, coord_lagrangeNode}
+\mathlib{AffineBasis.convexHull_eq_nonneg_coord}
+\end{proof}
+\begin{lemma}[Vandermonde's identity]\label{lem:vandermonde}\lean{sum_prod_choose}
+For real numbers $t_1,\dots,t_n$, $\sum_\alpha\prod_i\binom{t_i}{\alpha_i}=\binom{\sum_it_i}k$.
+\end{lemma}
+\begin{proof}
+Compare the coefficients of degree $k$ in $\prod_i(1+X)^{t_i}=(1+X)^{\sum_it_i}$, an identity of formal power series.
+\mathlib{PowerSeries.binomialSeries_add, PowerSeries.binomialSeries_coeff, PowerSeries.coeff_prod}
+\end{proof}
+\begin{theorem}[Lebesgue constant]\label{thm:lebesguesimplex}\lean{sum_abs_lagrangeBasis_le}
+In the simplex $\sum_\alpha\abs{\varphi_\alpha}\le\binom{2k-1}k$, in any dimension.
+\end{theorem}
+\begin{proof}
+Let $t_i=k\lambda_i\ge0$, of sum $k$. Since $\abs{t_i-m}\le t_i+m$,
+\[\abs{\varphi_\alpha}\le\prod_i\prod_{m<\alpha_i}\frac{t_i+m}{m+1}=\prod_i(-1)^{\alpha_i}\binom{-t_i}{\alpha_i}=(-1)^k\prod_i\binom{-t_i}{\alpha_i}.\]
+By Vandermonde's identity the sum of the right-hand sides is $(-1)^k\binom{-k}k=\prod_{m<k}\frac{k+m}{m+1}=\binom{2k-1}k$.
+\uses{sum_prod_choose, prod_sub_div_eq_choose}
+\mathlib{Nat.ascFactorial_eq_factorial_mul_choose', AffineBasis.sum_coord_apply_eq_one, AffineBasis.convexHull_eq_nonneg_coord}
+\end{proof}
+\begin{theorem}[Interpolation error]\lean{multilinear_mem_polySimplex, norm_sub_le_of_mem_convexHull, abs_lagrangeInterp_sub_le}
+Let $f$ be of class $C^{k+1}$ near the simplex, $\norm{D^{k+1}f}\le M$ on it, and let $h$ bound the lengths of the edges. Then in the simplex
+\[\abs{I_kf-f}\le\binom{2k-1}k\,\frac{M}{(k+1)!}\,h^{k+1}.\]
+\end{theorem}
+\begin{proof}
+Fix $x$ and let $T$ be the Taylor polynomial of $f$ in $x$, of degree $k$. It is in $\mathbb P_k$: $y-x=\sum_i\lambda_i(y)(b_i-x)$, so that $D^jf(x)(y-x,\dots,y-x)$ is a combination of products of $j$ barycentric coordinates. Hence $I_kT=T$, and
+$T(x)=f(x)$ gives $I_kf(x)-f(x)=\sum_\alpha(f-T)(x_\alpha)\varphi_\alpha(x)$. Two points of the simplex have distance at most $h$, so Theorem~\ref{thm:taylor} bounds $\abs{(f-T)(x_\alpha)}$, and Theorem~\ref{thm:lebesguesimplex} gives the sum.
+\uses{sum_abs_lagrangeBasis_le, polySimplex_mono, lagrangeInterp_eq_self, sum_coord_mem_polySimplex, lagrangeNode_mem, prod_mem_polySimplex, abs_sub_taylor_le}
+\mathlib{convexHull_exists_dist_ge2, convex_convexHull}
+\end{proof}
+\begin{remark}
+The nodes and the basis are those of \cite{Nicolaides72}; see also \cite{CR72}, \cite[Chapter 3]{BS} and the page of the Lagrange element in \cite{DefElement}. The bound of the Lebesgue constant is that of \cite{Bos83}; the proof given here uses only
+Vandermonde's identity. For $k=1$ it is one, the exact value. The factor $M/(k+1)!$ is that of Taylor's formula: for $k=1$ the constant $\frac12$ is worse than that of the previous section.
+\end{remark}
+
 \section{Integrals on simplices}\label{sec:simplexint}
 A simplex of dimension $n$ has the vertices $p_0,\dots,p_n$ in a normed space $X$ of any dimension, and $\partial_ip$ is the list without $p_i$, the face opposite to $p_i$.
 \begin{lemma}[Barycentric coordinates]\lean{coord_linear_sub, sum_coord_linear, sum_coord_linear_smul_sub, affine_sum_smul, affine_apply_eq_sum}
@@ -2420,7 +2533,7 @@ The divergence theorem in affine form gives the mean of $\operatorname{div}v$ as
 \uses{trace_fderiv_rt0Interp, trace_fderiv_bdm1Interp, simplexAverage_trace_fderiv, isFaceMeasure_simplexMeasure, integral_simplexMeasure, setIntegral_convexHull_eq, simplexAverage_const, continuous_coord_linear, rt0Dof}
 \mathlib{AffineBasis.card_eq_finrank_add_one}
 \end{proof}
-\begin{theorem}[Interpolation error]\lean{norm_sub_le_of_mem_convexHull, norm_rt0Interp_sub_le, norm_bdm1Interp_le, norm_bdm1Interp_sub_le}
+\begin{theorem}[Interpolation error]\lean{norm_rt0Interp_sub_le, norm_bdm1Interp_le, norm_bdm1Interp_sub_le}
 Let $h$ bound the lengths of the edges and let $\norm{\nabla\lambda_i}=1/H_i$. On $T$, whose diameter is at most $h$:
 if $v$ is Lipschitz of constant $L$, then $\norm{\Pi_0v-v}\le Lh^2\sum_i\frac1{H_i}$; if $\norm v\le C$, then $\norm{\Pi_1v}\le d^2Ch\sum_i\frac1{H_i}$;
 if $v'$ is Lipschitz of constant $M$, then $\norm{\Pi_1v-v}\le\frac{d^2M}2h^3\sum_i\frac1{H_i}$.
@@ -2428,8 +2541,8 @@ if $v'$ is Lipschitz of constant $M$, then $\norm{\Pi_1v-v}\le\frac{d^2M}2h^3\su
 \begin{proof}
 $\Pi_0v(x)-v(x)=\sum_i\int\nu_i(v(y)-v(x))\,d\mu_i(y)\,(x-b_i)$ by the first lemma. For the second bound $\abs{\psi_{ij}}\le d^2$ since $0\le\lambda_j\le1$. For the third let $t$ be the Taylor polynomial of $v$ at $x$: $\Pi_1t=t$ and $t(x)=v(x)$, so
 the error is $\Pi_1(v-t)(x)$, with $\norm{v-t}\le\frac M2h^2$.
-\uses{sum_coord_linear_smul_sub, continuous_coord_linear, continuous_coord, IsFaceMeasure.integrable, bdm1Interp_eq_self, norm_sub_sub_fderiv_le, rt0Interp, bdm1Interp}
-\mathlib{convexHull_min, convex_closedBall, MeasureTheory.norm_integral_le_of_norm_le_const, AffineBasis.convexHull_eq_nonneg_coord}
+\uses{norm_sub_le_of_mem_convexHull, sum_coord_linear_smul_sub, continuous_coord_linear, continuous_coord, IsFaceMeasure.integrable, bdm1Interp_eq_self, norm_sub_sub_fderiv_le, rt0Interp, bdm1Interp}
+\mathlib{MeasureTheory.norm_integral_le_of_norm_le_const, AffineBasis.convexHull_eq_nonneg_coord}
 \end{proof}
 \begin{remark}
 On shape regular meshes $\sum_i1/H_i\le C/h$, and the orders are one and two.
@@ -2710,8 +2823,7 @@ Let two simplices have in common the vertices $b_i$, $i\ne k$, and let $\tau_{ij
 \end{theorem}
 \begin{proof}
 On the hyperplane $\lambda'_i=\lambda_i$ for all $i$, because $y=\sum_{i\ne k}\lambda_i(y)b_i$. The terms with the index $k$ vanish.
-\uses{edgeField_apply, edgeField, coord_linear_sub, affine_sum_smul}
-\mathlib{AffineBasis.linear_combination_coord_eq_self, AffineBasis.sum_coord_apply_eq_one, AffineBasis.coord_apply}
+\uses{coord_eq_of_common_face, edgeField_apply, edgeField, coord_linear_sub}
 \end{proof}
 Both elements give fields with continuous tangential component on a conforming mesh.
 
@@ -3972,4 +4084,7 @@ Theorem 15.6.
 \bibitem{Kikuchi89} F.~Kikuchi, On a discrete compactness property for the N\'ed\'elec finite elements, \emph{J. Fac. Sci. Univ. Tokyo Sect. IA Math.} 36 (1989), 479--490.
 \bibitem{Boffi10} D.~Boffi, Finite element approximation of eigenvalue problems, \emph{Acta Numer.} 19 (2010), 1--120.
 \bibitem{KL17} B.~Kov\'acs, C.~Lubich, Stable and convergent fully discrete interior-exterior coupling of Maxwell's equations, \emph{Numer. Math.} 137 (2017), 91--117; arXiv:1605.04086.
+\bibitem{Nicolaides72} R.~A.~Nicolaides, On a class of finite elements generated by Lagrange interpolation, \emph{SIAM J. Numer. Anal.} 9 (1972), doi:10.1137/0709039.
+\bibitem{CR72} P.~G.~Ciarlet, P.-A.~Raviart, General Lagrange and Hermite interpolation in $\mathbb R^n$ with applications to finite element methods, \emph{Arch. Rational Mech. Anal.} 46 (1972), 177--199.
+\bibitem{Bos83} L.~P.~Bos, Bounding the Lebesgue function for Lagrange interpolation in a simplex, \emph{J. Approx. Theory} 38 (1983), 43--59.
 \end{thebibliography}

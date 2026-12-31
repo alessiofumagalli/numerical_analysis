@@ -12,6 +12,7 @@ public import NumericalAnalysis.Approximation.Hermite
 public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation
+public import NumericalAnalysis.Approximation.Taylor
 public import NumericalAnalysis.FiniteDifference.EnergyIdentity
 public import NumericalAnalysis.FiniteDifference.Heat
 public import NumericalAnalysis.FiniteDifference.LaxWendroff
@@ -21,6 +22,7 @@ public import NumericalAnalysis.FiniteDifference.PoissonGrid
 public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
+public import NumericalAnalysis.FiniteElement.Lagrange
 public import NumericalAnalysis.FiniteElement.MimeticSimplex
 public import NumericalAnalysis.FiniteElement.Nedelec
 public import NumericalAnalysis.FiniteElement.NedelecInterpolation

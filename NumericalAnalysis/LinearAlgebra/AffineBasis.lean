@@ -58,4 +58,39 @@ theorem affine_apply_eq_sum {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (f : X �
     ← map_smul, ← map_sum, b.linear_combination_coord_eq_self]
   exact h x
 
+omit [Fintype ι] in
+/-- **Two simplices with a common face**, opposite to the vertex `k`, have the same barycentric
+coordinates on its hyperplane. -/
+theorem coord_eq_of_common_face [Finite ι] {b b' : AffineBasis ι ℝ X} {k : ι}
+    (hb : ∀ i, i ≠ k → b' i = b i) {y : X}
+    (hy : b.coord k y = 0) (i : ι) : b'.coord i y = b.coord i y := by
+  classical
+  cases nonempty_fintype ι
+  have key : ∀ i, i ≠ k → b'.coord i y = b.coord i y := fun i hi => by
+    have h1 : ∑ j ∈ univ.erase k, b.coord j y = 1 := by
+      rw [sum_erase _ (f := fun j => b.coord j y) hy, b.sum_coord_apply_eq_one]
+    have h2 : y = ∑ j ∈ univ.erase k, b.coord j y • b' j := by
+      conv_lhs => rw [← b.linear_combination_coord_eq_self y]
+      rw [← sum_erase _ (f := fun j => b.coord j y • b j) (a := k) (by rw [hy, zero_smul])]
+      exact sum_congr rfl fun j hj => by rw [hb j (ne_of_mem_erase hj)]
+    conv_lhs => rw [h2, affine_sum_smul _ h1]
+    simp only [b'.coord_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+    rw [sum_ite_eq, ite_eq_left (mem_erase.2 ⟨hi, mem_univ _⟩)]
+  rcases eq_or_ne i k with rfl | hi
+  · have h1 := b'.sum_coord_apply_eq_one y
+    have h2 := b.sum_coord_apply_eq_one y
+    rw [← add_sum_erase _ _ (mem_univ i)] at h1 h2
+    rw [sum_congr rfl fun j hj => key j (ne_of_mem_erase hj)] at h1
+    linarith
+  · exact key i hi
+
+omit [Fintype ι] in
+/-- The diameter of a simplex is the length of its longest edge. -/
+theorem norm_sub_le_of_mem_convexHull {b : AffineBasis ι ℝ X} {h : ℝ}
+    (hh : ∀ i j, ‖b i - b j‖ ≤ h) {x y : X} (hx : x ∈ convexHull ℝ (Set.range b))
+    (hy : y ∈ convexHull ℝ (Set.range b)) : ‖x - y‖ ≤ h := by
+  obtain ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, h1⟩ := convexHull_exists_dist_ge2 hx hy
+  rw [dist_eq_norm, dist_eq_norm] at h1
+  exact h1.trans (hh i j)
+
 end NumericalAnalysis

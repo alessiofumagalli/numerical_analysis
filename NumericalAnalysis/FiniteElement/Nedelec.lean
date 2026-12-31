@@ -182,47 +182,26 @@ theorem edgeField_trace_eq {b' : AffineBasis ι ℝ X} {k : ι}
     (hb : ∀ i, i ≠ k → b' i = b i) {τ τ' : ι → ι → ℝ} (hτ : ∀ i j, i ≠ k → j ≠ k → τ' i j = τ i j)
     {y v : X} (hy : b.coord k y = 0) (hv : (b.coord k).linear v = 0) :
     edgeField b' τ' y v = edgeField b τ y v := by
-  classical
-  -- the coordinates of the two elements are the same on the face
-  have key : ∀ i, i ≠ k → ∀ z, b.coord k z = 0 → b'.coord i z = b.coord i z := fun i hi z hz => by
-    have h1 : ∑ j ∈ univ.erase k, b.coord j z = 1 := by
-      rw [sum_erase _ (f := fun j => b.coord j z) hz, b.sum_coord_apply_eq_one]
-    have h2 : z = ∑ j ∈ univ.erase k, b.coord j z • b' j := by
-      conv_lhs => rw [← b.linear_combination_coord_eq_self z]
-      rw [← sum_erase _ (f := fun j => b.coord j z • b j) (a := k) (by rw [hz, zero_smul])]
-      exact sum_congr rfl fun j hj => by rw [hb j (ne_of_mem_erase hj)]
-    conv_lhs => rw [h2, affine_sum_smul _ h1]
-    simp only [b'.coord_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
-    rw [sum_ite_eq, ite_eq_left (mem_erase.2 ⟨hi, mem_univ _⟩)]
-  have key0 : ∀ z, b.coord k z = 0 → b'.coord k z = 0 := fun z hz => by
-    have h1 := b'.sum_coord_apply_eq_one z
-    have h2 := b.sum_coord_apply_eq_one z
-    rw [← add_sum_erase _ _ (mem_univ k)] at h1 h2
-    rw [sum_congr rfl fun i hi => key i (ne_of_mem_erase hi) z hz] at h1
-    linarith
   have hyv : b.coord k (y + v) = 0 := by
     have h1 := coord_linear_sub b k (y + v) y
     rw [add_sub_cancel_left, hv, hy] at h1
     linarith
-  have hlin : ∀ i, i ≠ k → (b'.coord i).linear v = (b.coord i).linear v := fun i hi => by
+  have hlin : ∀ i, (b'.coord i).linear v = (b.coord i).linear v := fun i => by
     have h1 := coord_linear_sub b' i (y + v) y
     have h2 := coord_linear_sub b i (y + v) y
     rw [add_sub_cancel_left] at h1 h2
-    rw [h1, h2, key i hi _ hyv, key i hi _ hy]
-  have hlin0 : (b'.coord k).linear v = 0 := by
-    have h1 := coord_linear_sub b' k (y + v) y
-    rw [add_sub_cancel_left, key0 _ hyv, key0 _ hy, sub_zero] at h1
-    exact h1
+    rw [h1, h2, coord_eq_of_common_face hb hyv, coord_eq_of_common_face hb hy]
   rw [edgeField_apply, edgeField_apply]
   refine sum_congr rfl fun i _ => ?_
+  rw [coord_eq_of_common_face hb hy]
   by_cases hi : i = k
-  · rw [hi, hy, key0 y hy, zero_mul, zero_mul]
-  · rw [key i hi y hy]
-    congr 1
+  · rw [hi, hy, zero_mul, zero_mul]
+  · congr 1
     refine sum_congr rfl fun j _ => ?_
+    rw [hlin]
     by_cases hj : j = k
-    · rw [hj, hv, hlin0, mul_zero, mul_zero]
-    · rw [hlin j hj, hτ i j hi hj]
+    · rw [hj, hv, mul_zero, mul_zero]
+    · rw [hτ i j hi hj]
 
 /-- **The curl on a triangle is twice the circulation**: the exterior derivative on two edges
 of the triangle with vertices `i`, `j`, `k`. The integral of the tangential component on the edge

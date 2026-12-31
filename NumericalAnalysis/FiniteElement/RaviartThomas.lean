@@ -381,18 +381,6 @@ theorem trace_fderiv_bdm1Interp (hμ : ∀ i, IsFaceMeasure b i (μ i))
 
 variable {h : ℝ}
 
-omit [Fintype ι] [MeasurableSpace X] [BorelSpace X] [DecidableEq ι] [FiniteDimensional ℝ X] in
-theorem norm_sub_le_of_mem_convexHull (hh : ∀ i j, ‖b i - b j‖ ≤ h) {x y : X}
-    (hx : x ∈ convexHull ℝ (Set.range b)) (hy : y ∈ convexHull ℝ (Set.range b)) : ‖x - y‖ ≤ h := by
-  have h1 : ∀ i, ∀ x ∈ convexHull ℝ (Set.range b), x ∈ Metric.closedBall (b i) h := fun i x hx => by
-    refine convexHull_min ?_ (convex_closedBall _ _) hx
-    rintro _ ⟨j, rfl⟩
-    exact mem_closedBall_iff_norm.mpr (hh j i)
-  refine mem_closedBall_iff_norm.mp (convexHull_min ?_ (convex_closedBall y h) hx)
-  rintro _ ⟨i, rfl⟩
-  have := h1 i y hy
-  rwa [Metric.mem_closedBall, dist_comm] at this
-
 /-- **Interpolation error of RT0**, for a field with Lipschitz constant `L` on a simplex of diameter
 `h`. The norm of `(b.coord i).linear` is one over the height of the vertex `i`. -/
 theorem norm_rt0Interp_sub_le (hμ : ∀ i, IsFaceMeasure b i (μ i)) (hh : ∀ i j, ‖b i - b j‖ ≤ h)
