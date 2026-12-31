@@ -103,6 +103,9 @@ Penalty, $p$ & $\frac{\norm a}{\beta^2}\norm c\norm p$ & inf-sup, size of the pe
 Fortin operator, converse & $\norm b/\beta$ & discrete inf-sup \\
 Mixed Galerkin, $u$, $K_h\subset K$ & $(1+\frac{\norm a}\alpha)(1+\frac{\norm b}\beta)$ & discrete $\alpha$, $\beta$; no term with $p$ \\
 Uzawa, squared, per step & $1-\rho(2\alpha-\rho\norm b^2)\beta^2/\norm a^2$ & $\alpha$ on $V$; $0<\rho<2\alpha/\norm b^2$ \\
+Third Strang lemma & $1/\gamma$ & discrete inf-sup; dual norm of the consistency error \\
+Interior penalty, coercivity & $\frac{\eta-\beta^2}{1+\eta}$, $\beta=\frac{(1+\theta)C}2$ & penalty $\eta>\beta^2$, trace constant $C$ \\
+Virtual elements & $1+\frac{\alpha^*}{\alpha_*}$, $\frac{1+\alpha^*}{\alpha_*}$, $\frac1{\alpha_*}$ & stability constants of the discrete form \\
 \bottomrule
 \end{longtable}}}
 
@@ -1993,6 +1996,151 @@ $U^n-r^n$ satisfies the scheme with $k\delta^n=k\,(u')^\theta-J(r^{n+1}-r^n)=-E_
 If $a$ is coercive the projection exists by Lax--Milgram, and $\varrho$ is bounded by the Aubin--Nitsche theorem. $\sigma$ bounds the error of the projection of $\partial_tu$. $T$ is $\frac L2k$, or $\frac M{12}k^2$ for $\theta=\frac12$.
 \end{remark}
 
+\section{Nonconforming methods}\label{sec:nonconforming}
+\subsection*{Strang's lemmas}
+In the fully discrete setting $X,Y$ are normed spaces, $a_h$ is a bounded bilinear form on $X\times Y$ with $\gamma\norm x\le\norm{a_h(x,\cdot)}_{Y'}$, $\gamma>0$, and $u_h\in X$ solves $a_h(u_h,\cdot)=l\in Y'$.
+\begin{theorem}[Third Strang lemma]\lean{strang_third}
+For every $z\in X$, $\norm{u_h-z}\le\frac1\gamma\norm{l-a_h(z,\cdot)}_{Y'}$ and $\norm{l-a_h(z,\cdot)}_{Y'}\le\norm{a_h}\norm{u_h-z}$.
+\end{theorem}
+\begin{proof}
+$l-a_h(z,\cdot)=a_h(u_h-z,\cdot)$.
+\mathlib{ContinuousLinearMap.le_opNorm}
+\end{proof}
+Here $z$ is usually an interpolant of the exact solution, which does not need to be in a space with $X$: the lemma covers finite volumes and hybrid methods.
+\begin{theorem}[Weaker norm]\lean{strang_third_dual}
+Let $r:X\to L$ be bounded and linear, with $L$ normed. Assume that for every $g\in L'$ with $\norm g\le1$ there is $w\in Y$ with $\norm{g\circ r-a_h(\cdot,w)}_{X'}\le\delta$ and $\abs{l(w)-a_h(z,w)}\le\varepsilon$. Then $\norm{r(u_h-z)}\le\delta\norm{u_h-z}+\varepsilon$.
+\end{theorem}
+\begin{proof}
+Take $g$ with $\norm g\le1$ and $g(r(u_h-z))=\norm{r(u_h-z)}$. For the corresponding $w$ this is $(g\circ r-a_h(\cdot,w))(u_h-z)+(l-a_h(z,\cdot))(w)$.
+\mathlib{exists_dual_vector'', ContinuousLinearMap.le_opNorm}
+\end{proof}
+In the other two lemmas $V_h$ is a subspace of a normed space $W$ that contains $u$, and $a_h(u_h,\cdot)=l_h$ in $V_h'$, where $\gamma\norm v\le\norm{a_h(v,\cdot)}_{V_h'}$ for $v\in V_h$.
+\begin{theorem}[First Strang lemma]\lean{strang_first}
+Let $a$ and $f$ be bounded on $W$, with $a(u,v)=f(v)$ for $v\in V_h$, and let $a_h,l_h$ be defined on $V_h$. For all $v_h\in V_h$
+\[ \norm{u-u_h}\le\Bigl(1+\frac{\norm a}\gamma\Bigr)\norm{u-v_h}+\frac1\gamma\Bigl(\norm{a(v_h,\cdot)-a_h(v_h,\cdot)}_{V_h'}+\norm{f-l_h}_{V_h'}\Bigr). \]
+\end{theorem}
+\begin{proof}
+On $V_h$ we have $l_h-a_h(v_h,\cdot)=a(u-v_h,\cdot)+(a-a_h)(v_h,\cdot)-(f-l_h)$: use the third lemma with $z=v_h$ and the triangle inequality.
+\uses{strang_third}
+\mathlib{Submodule.norm_subtypeL_le, ContinuousLinearMap.opNorm_comp_le, norm_sub_le_norm_sub_add_norm_sub, norm_add_le}
+\end{proof}
+\begin{theorem}[Second Strang lemma]\lean{strang_second, strang_second_of_bounded}
+Let $a_h$ be defined on $W\times V_h$. If $\norm{a_h(u-v_h,\cdot)}_{V_h'}\le\delta$, then
+\[ \norm{u-u_h}\le\norm{u-v_h}+\frac1\gamma\bigl(\delta+\norm{l_h-a_h(u,\cdot)}_{V_h'}\bigr). \]
+If $a_h$ is bounded in the norm of $W$, one can take $\delta=\norm{a_h}\norm{u-v_h}$, and $\norm{l_h-a_h(u,\cdot)}_{V_h'}\le\norm{a_h}\norm{u-u_h}$.
+\end{theorem}
+\begin{proof}
+$a_h(u_h-v_h,\cdot)=(l_h-a_h(u,\cdot))+a_h(u-v_h,\cdot)$.
+\uses{strang_second}
+\mathlib{norm_add_le, norm_sub_le_norm_sub_add_norm_sub, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{remark}
+The first two lemmas come from \cite{Strang72}, the third one, with the estimate in the weaker norm, from \cite{DPD}. The space $V_h$ is not contained in the space of the exact problem in the second one, so $\delta$ often needs a norm stronger than that of $W$.
+\end{remark}
+
+\subsection*{Interior penalty discontinuous Galerkin methods}
+Let $W$ be a vector space, $V_h\subset W$ a subspace and $G:W\to H_1$, $T,J:W\to H_2$ linear, with $H_1,H_2$ spaces with a scalar product. For the Poisson problem $W$ contains the exact solution and the piecewise polynomials, $Gv$ is the broken gradient, and on every face $F$
+\[ Tv=h_F^{1/2}\{\nabla v\}\cdot n_F,\qquad Jv=h_F^{-1/2}[\![v]\!]. \]
+\begin{definition}\lean{ipForm, ipMap, ipNorm}
+For $\theta,\eta\in\mathbb R$ let
+\[ a_h(v,w)=(Gv,Gw)-(Tv,Jw)-\theta(Jv,Tw)+\eta(Jv,Jw),\qquad \norm v_h^2=\norm{Gv}^2+\norm{Jv}^2. \]
+The method is symmetric for $\theta=1$, incomplete for $\theta=0$, nonsymmetric for $\theta=-1$.
+\end{definition}
+\begin{lemma}\lean{ipNorm_sq, ipNorm_nonneg, ipNorm_sub_le, norm_le_ipNorm, ipForm_sub_left}
+$\norm\cdot_h$ is a seminorm, and $a_h$ is linear in the first argument.
+\end{lemma}
+\begin{proof}
+It is the norm of $(Gv,Jv)$ in $H_1\times H_2$.
+\uses{ipMap, ipNorm, ipForm, ipNorm_sq, ipNorm_nonneg}
+\mathlib{WithLp.prod_norm_sq_eq_of_L2}
+\end{proof}
+\begin{theorem}[Coercivity]\lean{sq_sub_mul_add_sq_ge, ipForm_coercive}
+Let $\theta\ge-1$, $\norm{Tv}\le C\norm{Gv}$, $\beta=\frac{(1+\theta)C}2$ and $\eta\ge\beta^2$. Then
+\[ a_h(v,v)\ge\frac{\eta-\beta^2}{1+\eta}\norm v_h^2. \]
+\end{theorem}
+\begin{proof}
+$a_h(v,v)=\norm{Gv}^2-(1+\theta)(Tv,Jv)+\eta\norm{Jv}^2\ge x^2-2\beta xy+\eta y^2$ with $x=\norm{Gv}$, $y=\norm{Jv}$. Moreover
+\[ (1+\beta^2)\bigl[(1+\eta)(x^2-2\beta xy+\eta y^2)-(\eta-\beta^2)(x^2+y^2)\bigr]=\bigl((1+\beta^2)x-\beta(1+\eta)y\bigr)^2+(\eta-\beta^2)^2y^2. \]
+\uses{sq_sub_mul_add_sq_ge, ipNorm_sq, ipForm, ipNorm}
+\mathlib{real_inner_le_norm, real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Boundedness]\lean{abs_ipForm_le}
+If $C,\eta\ge0$ and $\norm{Tw}\le C\norm{Gw}$, then $\abs{a_h(v,w)}\le\bigl((1+\abs\theta C+\eta)\norm v_h+\norm{Tv}\bigr)\norm w_h$.
+\end{theorem}
+\begin{proof}
+The Cauchy--Schwarz inequality for each term.
+\uses{norm_le_ipNorm, ipNorm_nonneg, ipForm, ipNorm}
+\mathlib{abs_real_inner_le_norm, abs_add_le}
+\end{proof}
+\begin{theorem}[Error estimate]\lean{ip_error}
+Let $C\ge0$, $\theta\ge-1$, $\eta>\beta^2$, and let the trace inequality $\norm{Tv}\le C\norm{Gv}$ hold on $V_h$. Let $u_h\in V_h$ and $a_h(u-u_h,w)=0$ for all $w\in V_h$. For all $v_h\in V_h$
+\[ \norm{u-u_h}_h\le\norm{u-v_h}_h+\frac{1+\eta}{\eta-\beta^2}\Bigl((1+\abs\theta C+\eta)\norm{u-v_h}_h+\norm{T(u-v_h)}\Bigr). \]
+\end{theorem}
+\begin{proof}
+Let $d=u_h-v_h$. Then $a_h(d,d)=a_h(u-v_h,d)$: apply coercivity to the left side and boundedness to the right one, then the triangle inequality.
+\uses{ipForm_coercive, abs_ipForm_le, ipNorm_sub_le, ipNorm_nonneg, ipForm_sub_left, mul_le_of_mul_sq_le, ipForm, ipNorm}
+\end{proof}
+\begin{remark}
+Interior penalties for discontinuous elements are in \cite{Wheeler78} and \cite{Arnold82}. For $\theta=1$ the constant of coercivity is that of \cite[Lemma 38.6]{EGdg}, where $C^2=n_\partial c^2$, with $n_\partial$ the number of faces of an element and $c$ the constant of the trace inequality on one face. The orthogonality of the error is the consistency of the method, which needs $u$ more regular than $H^1$.
+\end{remark}
+
+\subsection*{Virtual element methods}
+\begin{definition}\lean{formNorm}
+Let $A$ be a symmetric bilinear form on a real vector space $W$, with $A(v,v)\ge0$. Its seminorm is $\abs v_A=A(v,v)^{1/2}$.
+\end{definition}
+\begin{lemma}\lean{formNorm_nonneg, formNorm_sq, formNorm_sub_comm, abs_le_formNorm_mul, formNorm_add_le, formNorm_sub_le}
+$\abs{A(v,w)}\le\abs v_A\abs w_A$ and $\abs{v+w}_A\le\abs v_A+\abs w_A$.
+\end{lemma}
+\begin{proof}
+The first one is the Cauchy--Schwarz inequality for semidefinite forms, and implies the second.
+\uses{formNorm, formNorm_nonneg, formNorm_sq, abs_le_formNorm_mul, formNorm_add_le}
+\mathlib{LinearMap.BilinForm.apply_sq_le_of_symm, Real.abs_le_sqrt}
+\end{proof}
+\begin{lemma}\lean{existsUnique_of_pos}
+Let $V_h\subset W$ have finite dimension, and let $B$ be a bilinear form such that $B(v,v)\le0$ only for $v=0$ in $V_h$. For every linear $l$ on $V_h$ there is exactly one $u\in V_h$ with $B(u,\cdot)=l$ on $V_h$.
+\end{lemma}
+\begin{proof}
+$u\mapsto B(u,\cdot)$ is injective from $V_h$ to its dual, which has the same dimension.
+\mathlib{LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Subspace.dual_finrank_eq}
+\end{proof}
+Let $W$ be the space of the functions defined element by element, $A$ the exact form, sum of those of the elements, $L\subset W$ the functions that are in the local virtual space of every element, $P\subset L$ those that are polynomials of degree $k$ on every element, and $V_h\subset L$ the discrete space.
+\begin{definition}\lean{IsVirtualForm}
+$A_h$ is a virtual form with constants $\alpha_*,\alpha^*$ if it is symmetric on $L$ and
+\[ A_h(p,v)=A(p,v)\ \ (p\in P,\ v\in L),\qquad \alpha_*A(v,v)\le A_h(v,v)\le\alpha^*A(v,v)\ \ (v\in L). \]
+\end{definition}
+\begin{lemma}\lean{isVirtualForm_sum}
+If the conditions hold on every element with the same constants, they hold for the sums on the elements.
+\end{lemma}
+\begin{proof}
+Sum on the elements.
+\uses{IsVirtualForm}
+\mathlib{Finset.sum_le_sum}
+\end{proof}
+\begin{theorem}[Projection and stabilization]\lean{isVirtualForm_stabilized}
+Let $\Pi:W\to P$ be a linear projection with $A(p,v-\Pi v)=0$ for $p\in P$, $v\in L$. Let $S$ be symmetric on $L$ with $c_*A(v,v)\le S(v,v)\le c^*A(v,v)$ if $v\in L$ and $\Pi v=0$. Then
+\[ A_h(v,w)=A(\Pi v,\Pi w)+S(v-\Pi v,w-\Pi w) \]
+is a virtual form with $\alpha_*=\min(1,c_*)$ and $\alpha^*=\max(1,c^*)$.
+\end{theorem}
+\begin{proof}
+$A_h(p,v)=A(p,\Pi v)=A(p,v)$. For the stability use $A(v,v)=A(\Pi v,\Pi v)+A(v-\Pi v,v-\Pi v)$.
+\uses{IsVirtualForm}
+\mathlib{LinearMap.BilinForm.add_left, LinearMap.BilinForm.add_right}
+\end{proof}
+\begin{theorem}[Error estimate]\lean{existsUnique_virtual, IsVirtualForm.abs_le, virtual_error}
+Let $A_h$ be a virtual form with $\alpha_*>0$, $\alpha^*\ge0$. If $V_h$ has finite dimension and $A(v,v)\le0$ only for $v=0$ in $V_h$, the problem $A_h(u_h,v)=f_h(v)$, $v\in V_h$, has exactly one solution. If $A(u,v)=f(v)$ and $\abs{f(v)-f_h(v)}\le F\abs v_A$ for $v\in V_h$, then for all $u_I\in V_h$, $u_\pi\in P$
+\[ \abs{u-u_h}_A\le\Bigl(1+\frac{\alpha^*}{\alpha_*}\Bigr)\abs{u-u_I}_A+\frac{1+\alpha^*}{\alpha_*}\abs{u-u_\pi}_A+\frac F{\alpha_*}. \]
+\end{theorem}
+\begin{proof}
+By the stability $A_h$ is positive on $V_h$, and $\abs{A_h(v,w)}\le\alpha^*\abs v_A\abs w_A$ on $L$. Let $d=u_h-u_I$. By the consistency
+\[ A_h(d,d)=f_h(d)-A_h(u_I-u_\pi,d)-A(u_\pi,d)=(f_h-f)(d)-A_h(u_I-u_\pi,d)+A(u-u_\pi,d), \]
+so $\alpha_*\abs d_A\le F+\alpha^*\abs{u_I-u_\pi}_A+\abs{u-u_\pi}_A$. Conclude with two triangle inequalities.
+\uses{existsUnique_of_pos, IsVirtualForm, IsVirtualForm.abs_le, abs_le_formNorm_mul, formNorm_sub_le, formNorm_sub_comm, formNorm_nonneg, formNorm_sq, mul_le_of_mul_sq_le, formNorm}
+\mathlib{LinearMap.BilinForm.apply_sq_le_of_symm, LinearMap.BilinForm.sub_left}
+\end{proof}
+\begin{remark}
+The method and the theorem, with a constant depending on $\alpha_*$ and $\alpha^*$, are in \cite{VEM13} and \cite[Theorem 3.2]{VEM23}; the constants are explicit here.
+\end{remark}
+
 \section{Finite elements in one dimension}
 $-u''=f$ on $[x_0,x_N]$, with $f$ continuous and mesh $x_0<x_1<\dots<x_N$, $h_i=x_{i+1}-x_i$.
 \begin{definition}\lean{slope₁, IsP1Solution}
@@ -2810,4 +2958,11 @@ Theorem 15.6.
 \bibitem{Fortin77} M.~Fortin, An analysis of the convergence of mixed finite element methods, \emph{RAIRO Anal. Num\'er.} 11 (1977), no. 4, 341--354.
 \bibitem{EG16} A.~Ern, J.-L.~Guermond, A converse to Fortin's lemma in Banach spaces, \emph{C. R. Math.} 354 (2016), no. 11, 1092--1095.
 \bibitem{BPV} J.~H.~Bramble, J.~E.~Pasciak, A.~T.~Vassilev, Uzawa type algorithms for nonsymmetric saddle point problems, \emph{Math. Comp.} 69 (2000), 667--689.
+\bibitem{Strang72} G.~Strang, Variational crimes in the finite element method, in \emph{The Mathematical Foundations of the Finite Element Method} (A.~K.~Aziz ed.), Academic Press, 1972, 689--710.
+\bibitem{DPD} D.~A.~Di Pietro, J.~Droniou, A third Strang lemma and an Aubin--Nitsche trick for schemes in fully discrete formulation, \emph{Calcolo} 55 (2018); arXiv:1804.09484.
+\bibitem{Wheeler78} M.~F.~Wheeler, An elliptic collocation-finite element method with interior penalties, \emph{SIAM J. Numer. Anal.} 15 (1978), 152--161.
+\bibitem{Arnold82} D.~N.~Arnold, An interior penalty finite element method with discontinuous elements, \emph{SIAM J. Numer. Anal.} 19 (1982), 742--760.
+\bibitem{EGdg} A.~Ern, J.-L.~Guermond, \emph{Finite Elements II}, Springer, 2021. Chapter 38.
+\bibitem{VEM13} L.~Beir\~ao da Veiga, F.~Brezzi, A.~Cangiani, G.~Manzini, L.~D.~Marini, A.~Russo, Basic principles of virtual element methods, \emph{Math. Models Methods Appl. Sci.} 23 (2013), 199--214.
+\bibitem{VEM23} L.~Beir\~ao da Veiga, F.~Brezzi, L.~D.~Marini, A.~Russo, The virtual element method, \emph{Acta Numer.} 32 (2023).
 \end{thebibliography}

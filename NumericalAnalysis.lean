@@ -33,6 +33,7 @@ public import NumericalAnalysis.LinearAlgebra.Conditioning
 public import NumericalAnalysis.LinearAlgebra.DiagonalDominance
 public import NumericalAnalysis.LinearAlgebra.EigenvaluePerturbation
 public import NumericalAnalysis.LinearAlgebra.EnergyMethods
+public import NumericalAnalysis.LinearAlgebra.FormNorm
 public import NumericalAnalysis.LinearAlgebra.IterativeMethods
 public import NumericalAnalysis.LinearAlgebra.JacobiGaussSeidel
 public import NumericalAnalysis.LinearAlgebra.Matrix.LU
@@ -67,8 +68,11 @@ public import NumericalAnalysis.Variational.Cea
 public import NumericalAnalysis.Variational.Fortin
 public import NumericalAnalysis.Variational.HeatGalerkin
 public import NumericalAnalysis.Variational.InfSup
+public import NumericalAnalysis.Variational.InteriorPenalty
 public import NumericalAnalysis.Variational.LaxMilgram
 public import NumericalAnalysis.Variational.MixedApproximation
 public import NumericalAnalysis.Variational.PerturbedSaddlePoint
 public import NumericalAnalysis.Variational.SaddlePoint
+public import NumericalAnalysis.Variational.Strang
 public import NumericalAnalysis.Variational.Uzawa
+public import NumericalAnalysis.Variational.VirtualElement
