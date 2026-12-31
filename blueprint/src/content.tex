@@ -95,6 +95,7 @@ RT0 on a box, each component & $Lh$ & $L$ in the maximum norm, longest side $h$ 
 BDM1 on the unit square & $\frac32M$ & Lipschitz $M$ of the derivative, maximum norm \\
 Theta method, time truncation & $\frac L2k^2$; $\frac M{12}k^3$ if $\theta=\frac12$ & Lipschitz $L$ of $u'$, $M$ of $u''$ \\
 Heat equation, any dimension & $t_n\bigl(T+\frac1{12}\sum_iM_ih_i^2\bigr)$ & $T=\frac L2k$, or $\frac M{12}k^2$ if $\theta=\frac12$ \\
+Parabolic Galerkin, $\frac12\le\theta\le1$ & $2\theta\,t_n(T+\sigma)$ & as above, and $\sigma$ of the elliptic projection \\
 \bottomrule
 \end{longtable}}}
 
@@ -1960,6 +1961,28 @@ $a(v,z)=(j(u-u_h),jv)$ for all $v$, and let $z_h\in V_h$ with $\norm{z-z_h}\le\v
 With $e=u-u_h$, $\norm{je}^2=a(e,z)=a(e,z-z_h)\le\norm a\norm e\,\varepsilon\norm{je}$.
 \mathlib{ContinuousLinearMap.le_opNorm₂, real_inner_self_eq_norm_mul_norm}
 \end{proof}
+
+\subsection*{Fully discrete parabolic problems}
+Let $J:V\to H$ be linear and continuous in a space $H$ with scalar product, $H^1_0(D)$ in $L^2(D)$ for the heat equation, let $a$ be a continuous bilinear form with $a(v,v)\ge0$, not necessarily symmetric, and let $V_h\subset V$ be a subspace. Write $w^\theta=\theta w^{n+1}+(1-\theta)w^n$. See also \cite{Quarteroni}, Chapter 5.
+\begin{theorem}[Unconditional stability]\lean{galerkin_theta_norm_le}
+Let $\frac12\le\theta\le1$, $k>0$ and $w^n\in V_h$ with $(Jw^{n+1}-Jw^n,Jv)+k\,a(w^\theta,v)=k(\delta^n,Jv)$ for all $v\in V_h$. Then $\norm{Jw^N}\le\norm{Jw^0}+2\theta\sum_{n<N}k\norm{\delta^n}$.
+\end{theorem}
+\begin{proof}
+Take $v=w^\theta$: with $g^n=\delta^n-\frac1k(Jw^{n+1}-Jw^n)$ one has $(g^n,Jw^\theta)=a(w^\theta,w^\theta)\ge0$, the hypothesis of the theorem on the theta method in Hilbert spaces.
+\uses{theta_norm_le}
+\end{proof}
+\begin{theorem}[Error estimate]\lean{norm_galerkin_theta_sub_le}
+Let $(u',Jv)+a(u,v)=(f,Jv)$ for $v\in V_h$ at the times $t_n=nk$, and let $U^n\in V_h$ solve the theta method with right-hand side $k(f^\theta,Jv)$. Let $r^n\in V_h$ be the elliptic projection, $a(r^n-u(t_n),v)=0$ for $v\in V_h$, with
+$\norm{J(r^N-u(t_N))}\le\varrho$ and $\norm{J(r^{n+1}-u(t_{n+1}))-J(r^n-u(t_n))}\le k\sigma$, and let $\norm{E_\theta}\le kT$ for $Ju$. Then
+\[ \norm{JU^N-Ju(t_N)}\le\norm{J(U^0-r^0)}+\varrho+2\theta\,t_N\,(T+\sigma). \]
+\end{theorem}
+\begin{proof}
+$U^n-r^n$ satisfies the scheme with $k\delta^n=k\,(u')^\theta-J(r^{n+1}-r^n)=-E_\theta-\bigl(J(r^{n+1}-u(t_{n+1}))-J(r^n-u(t_n))\bigr)$, because the elliptic projection removes $a(u^\theta,v)$. Then use stability.
+\uses{galerkin_theta_norm_le}
+\end{proof}
+\begin{remark}
+If $a$ is coercive the projection exists by Lax--Milgram, and $\varrho$ is bounded by the Aubin--Nitsche theorem. $\sigma$ bounds the error of the projection of $\partial_tu$. $T$ is $\frac L2k$, or $\frac M{12}k^2$ for $\theta=\frac12$.
+\end{remark}
 
 \section{Finite elements in one dimension}
 $-u''=f$ on $[x_0,x_N]$, with $f$ continuous and mesh $x_0<x_1<\dots<x_N$, $h_i=x_{i+1}-x_i$.

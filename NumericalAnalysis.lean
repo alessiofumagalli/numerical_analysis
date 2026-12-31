@@ -60,5 +60,6 @@ public import NumericalAnalysis.Variational.Babuska
 public import NumericalAnalysis.Variational.Brezzi
 public import NumericalAnalysis.Variational.Cea
 public import NumericalAnalysis.Variational.Fortin
+public import NumericalAnalysis.Variational.HeatGalerkin
 public import NumericalAnalysis.Variational.InfSup
 public import NumericalAnalysis.Variational.LaxMilgram
