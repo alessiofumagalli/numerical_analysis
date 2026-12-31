@@ -138,6 +138,9 @@ MINI element, energy of the correction & $\frac{2^{d-1}((2d+1)!)^2}{d!\,(3d)!}$ 
 Trace inequality on a simplex, averages & $1+\frac1d$, $\ \frac{h^2}d$ & squares of the function and of the derivative \\
 Bubble of a face, average and energy & $\frac{(d-1)!}{(2d-1)!}$, $\ \frac{d!\,2^{d-2}}{(3d-2)!}\sum_ih_i^{-2}$ & $h_i$ heights of the simplex \\
 Bernardi--Raugel, energy of the correction & $\frac{(d+1)d!\,2^{d-2}}{(3d-2)!}\bigl(\frac{(2d-1)!}{(d-1)!}\bigr)^2$ & times $\sum_ih_i^{-2}$ and the mean squares on the faces \\
+Poincar\'e on convex sets & $P_d=\frac{2^{d-1}-1}{d-1}$, times $h^2$ & $d\ge2$ dimension, $h$ diameter \\
+Quasi-interpolation, stability & $\frac{4(d+1)\gamma\rho N^2}{d^2}$ & regular mesh with constants $N,\rho,\gamma$, squares of the norms \\
+Quasi-interpolation, error & $\gamma\bigl(2P_d+\frac{8\rho N^2}{d^2}\bigr)$ & weighted with the inverse squares of the heights \\
 \bottomrule
 \end{longtable}}}
 
@@ -2543,13 +2546,15 @@ $\lambda_i=0$ on the face opposite to $b_i$. If $b$ has $n+2$ points the space h
 The zeros of $\lambda_i$ are a convex set that contains the vertices of the face.
 \mathlib{convexHull_min, AffineBasis.card_eq_finrank_add_one}
 \end{proof}
-\begin{theorem}[Trace identity]\label{thm:traceid}\lean{simplexAverage_face_eq}
-Let $f$ be a real function of class $C^1$ on a simplex $K$ of dimension $d\ge1$, and let $F$ be the face opposite to the vertex $a$. With bars for the averages,
+\begin{theorem}[Trace identity]\label{thm:traceid}\lean{simplexAverage_face_eq, simplexAverage_face_eq_smul, norm_simplexAverage_face_sub_le}
+Let $f$ be a function of class $C^1$, with values in a Banach space, on a simplex $K$ of dimension $d\ge1$, and let $F$ be the face opposite to the vertex $a$. With bars for the averages,
 \[ \bar f_F=\bar f_K+\frac1d\,\overline{\partial_{x-a}f}_K. \]
+Hence $\norm{\bar f_F-\bar f_K}\le\frac hd\overline{\norm{f'}}_K$ if the edges from $a$ have length at most $h$.
 \end{theorem}
 \begin{proof}
-Let $v(x)=f(x)(x-a)$, so $\operatorname{div}v=d\,f+\partial_{x-a}f$. On the face opposite to $b_k$, $\partial_v\lambda_k=f\,(\lambda_k(x)-\lambda_k(a))=-f\,\delta_{ka}$. Then use the divergence theorem.
-\uses{coord_eq_zero_of_mem_face, finrank_eq_of_affineBasis, simplexAverage_smul, simplexAverage_add, simplexAverage_trace_fderiv, coord_linear_sub, simplexAverage_const, simplexAverage_congr}
+Let $v(x)=f(x)(x-a)$, so $\operatorname{div}v=d\,f+\partial_{x-a}f$. On the face opposite to $b_k$, $\partial_v\lambda_k=f\,(\lambda_k(x)-\lambda_k(a))=-f\,\delta_{ka}$. Then use the divergence theorem. For values in a Banach space apply the scalar case to $\varphi\circ f$, for every continuous linear form $\varphi$.
+\mathlib{SeparatingDual.eq_iff_forall_dual_eq}
+\uses{norm_simplexAverage_le_average, simplexAverage_mono, simplexAverage_clm, coord_eq_zero_of_mem_face, finrank_eq_of_affineBasis, simplexAverage_smul, simplexAverage_add, simplexAverage_trace_fderiv, coord_linear_sub, simplexAverage_const, simplexAverage_congr}
 \end{proof}
 \begin{theorem}[Trace inequality]\label{thm:traceineq}\lean{simplexAverage_face_norm_sq_le, simplexAverage_face_norm_sq_le'}
 Let $u$ be of class $C^1$ on $K$ with values in a Hilbert space, and let the edges from $a$ have length at most $h$. Then
@@ -2561,6 +2566,55 @@ The trace identity with $f=\norm u^2$: $\partial_{x-a}f=2(u,\partial_{x-a}u)$ an
 \end{proof}
 \begin{remark}
 In terms of integrals the first constant is $\abs F/\abs K$. The identity and the inequality are the tools of \cite{VV09}.
+\end{remark}
+
+\section{Poincar\'e's inequality on convex sets}\label{sec:poincare}
+$X$ is a real normed space of finite dimension $d$ with a Haar measure $\mu$, $S\subset X$ is compact and convex, $H$ is a Hilbert space.
+\begin{definition}\lean{poincareConstant}
+$P_d=\int_0^{1/2}(1-t)^{-d}\,dt$.
+\end{definition}
+\begin{lemma}\lean{poincareConstant_nonneg, poincareConstant_eq}
+$P_d\ge0$, and $P_d=\dfrac{2^{d-1}-1}{d-1}$ for $d\ge2$: for example $P_2=1$, $P_3=\frac32$.
+\end{lemma}
+\begin{proof}
+A primitive is $\frac{(1-t)^{1-d}}{d-1}$.
+\mathlib{intervalIntegral.integral_eq_sub_of_hasDerivAt}
+\end{proof}
+\begin{lemma}[Homothety]\lean{setIntegral_comp_homothety_le}
+Let $G\ge0$ be continuous on $S$, $y\in S$ and $0<s\le1$. Then $\int_SG(sx+(1-s)y)\,dx\le s^{-d}\int_SG$.
+\end{lemma}
+\begin{proof}
+The map $x\mapsto sx+(1-s)y$ sends $S$ into itself, and multiplies the measure by $s^d$.
+\mathlib{MeasureTheory.Measure.integral_comp_smul_of_nonneg, MeasureTheory.integral_add_right_eq_self, MeasureTheory.integral_mono_of_nonneg}
+\end{proof}
+\begin{lemma}[Variance]\lean{integral_integral_norm_sub_sq}
+Let $\nu$ be a finite measure, $u\in L^2(\nu;H)$ and $\bar u$ its average. Then $\iint\norm{u(x)-u(y)}^2=2\,\nu(1)\int\norm{u-\bar u}^2$.
+\end{lemma}
+\begin{proof}
+Let $w=u-\bar u$, so $\int w=0$. Expand $\norm{w(x)-w(y)}^2$.
+\mathlib{MeasureTheory.integral_sub_average, integral_inner, norm_sub_sq_real}
+\end{proof}
+\begin{lemma}[Segments]\lean{norm_sub_sq_le_integral_segment, integral_integral_segment_le}
+Let $u$ be of class $C^1$ on $S$. If $x,y\in S$ and $\norm{x-y}\le h$, then $\norm{u(x)-u(y)}^2\le h^2\int_0^1\norm{u'(tx+(1-t)y)}^2dt$. Moreover, for $G\ge0$ continuous on $S$,
+\[ \iint_{S\times S}\int_0^1G(tx+(1-t)y)\,dt\,dx\,dy\le2P_d\,\mu(S)\int_SG. \]
+\end{lemma}
+\begin{proof}
+The first part is the fundamental theorem of calculus on the segment and Jensen's inequality. For the second, exchange the integrals: for $t\ge\frac12$ use the lemma on the homotheties in the variable $x$, with $s=t$; for $t\le\frac12$ use it in $y$, with $s=1-t$. The bounds are $t^{-d}$ and $(1-t)^{-d}$, and both have integral $P_d$.
+\uses{setIntegral_comp_homothety_le}
+\mathlib{intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le, ConvexOn.map_integral_le, MeasureTheory.integral_integral_swap, MeasureTheory.integral_prod_symm, MeasureTheory.Measure.prod_restrict}
+\end{proof}
+\begin{theorem}[Poincar\'e's inequality]\label{thm:poincare}\lean{poincare_convex, poincare_simplex}
+Let $u:S\to H$ be of class $C^1$, $\bar u$ its average and $h$ a bound for the diameter of $S$. Then
+\[ \int_S\norm{u-\bar u}^2\le P_d\,h^2\int_S\norm{u'}^2. \]
+On a simplex the same holds for the averages, with $h$ a bound for the lengths of the edges.
+\end{theorem}
+\begin{proof}
+By the lemmas, $2\mu(S)\int\norm{u-\bar u}^2=\iint\norm{u(x)-u(y)}^2\le h^2\,2P_d\,\mu(S)\int\norm{u'}^2$. The diameter of a simplex is the length of an edge.
+\uses{norm_sub_le_of_mem_convexHull, norm_sub_sq_le_integral_segment, setIntegral_convexHull_eq, integral_integral_norm_sub_sq, integral_integral_segment_le}
+\mathlib{AffineBasis.centroid_mem_interior_convexHull, MeasureTheory.Measure.measure_pos_of_nonempty_interior}
+\end{proof}
+\begin{remark}
+The best constant for convex sets is $1/\pi^2$, by Payne and Weinberger; a complete proof for every dimension is in \cite{Bebendorf03}. It needs a decomposition of $S$ in thin convex sets, while the proof above is elementary and has a constant that depends on $d$. The hypothesis $u\in C^1$ avoids Sobolev spaces.
 \end{remark}
 
 \section{Raviart--Thomas and Brezzi--Douglas--Marini elements}
@@ -3020,9 +3074,9 @@ The elements are in \cite{Nedelec80} and \cite{Nedelec86}; those of lowest order
 \section{The Crouzeix--Raviart element}\label{sec:cr}
 The simplex $K$ has dimension $d\ge1$ and vertices $b_i$, $i=0,\dots,d$; $F_i$ is the face opposite to $b_i$ and $\lambda_i$ are the barycentric coordinates. The bar denotes the average, $\bar u_{F_i}$ on a face and $\bar u_K$ on the simplex. In Lean
 $d=n+1$, and the values are in a Banach space.
-\begin{lemma}[Averages]\lean{simplexAverage_sub, simplexAverage_clm, simplexAverage_mono, simplexAverage_eq_of_range_eq, simplexAverage_affine, simplexAverage_norm_sub_sq, norm_simplexAverage_sq_le}
+\begin{lemma}[Averages]\lean{simplexAverage_sub, simplexAverage_clm, simplexAverage_mono, simplexAverage_eq_of_range_eq, simplexAverage_affine, simplexAverage_norm_sub_sq, norm_simplexAverage_le_average, norm_simplexAverage_sq_le}
 The average is linear, monotone, commutes with the continuous linear maps and depends only on the set of the vertices. That of an affine function is the mean of the values in the vertices. For values in a Hilbert space and $c$ constant,
-\[\overline{\norm{f-c}^2}=\overline{\norm{f-\bar f}^2}+\norm{\bar f-c}^2,\qquad\norm{\bar f}^2\le\overline{\norm f^2}.\]
+\[\overline{\norm{f-c}^2}=\overline{\norm{f-\bar f}^2}+\norm{\bar f-c}^2,\qquad\norm{\bar f}\le\overline{\norm f},\qquad\norm{\bar f}^2\le\overline{\norm f^2}.\]
 \end{lemma}
 \begin{proof}
 In barycentric coordinates $g(x)=\sum_i\lambda_ig(p_i)$ for $g$ affine, and the average of $\lambda_i$ is one over the number of the vertices. For the last formula expand $\norm{(f-\bar f)+(\bar f-c)}^2$: the average of $(f-\bar f,\bar f-c)$ is zero.
@@ -3079,6 +3133,68 @@ The average on a common face does not depend on the simplex, and it is zero on t
 The last statement gives $(q,\operatorname{div}g)=\norm q^2\ge\beta\norm q\abs g_{1,h}$: the constant of the discrete inf-sup condition is at least that of the continuous one, on every mesh, without conditions on the shape of the simplices. With Brezzi's theorem it gives
 the stability of the method. The element is in \cite{CR73}; see also \cite[Section 10.3]{BS}, the survey \cite{Brenner15}, and the page in \cite{DefElement}, which uses the values in the barycentres. That the Fortin constant is one on arbitrary meshes is also in \cite{AKLM}. The hypothesis of
 differentiability avoids Sobolev spaces; the constant $2d-1$ has no second source.
+\end{remark}
+
+\section{Quasi-interpolation}\label{sec:quasi}
+A mesh is a finite family of simplices $K$ of dimension $d\ge1$, given by their vertices. For $a\in X$ the star $\mathcal S_a$ is the set of the simplices with a vertex in $a$. The bar denotes the average on a simplex or on a face. The values are in a Hilbert space $H$.
+\begin{definition}\lean{IsPiecewiseC1, faceGraph, meshStar}
+A function $u$ is piecewise $C^1$ if it is of class $C^1$ on each simplex; it has one value at each point, so it is continuous across the faces. Two simplices are neighbours if they have a common face, that is if a face of the first and one of the second have the same vertices.
+\end{definition}
+\begin{theorem}[Averages on a chain]\label{thm:chain}\lean{mem_meshStar, norm_simplexAverage_sub_le_walk, norm_simplexAverage_sub_le_star}
+Let $K_0,\dots,K_m$ be a chain of neighbours with edges of length at most $h$, and $A_j=\overline{\norm{u'}}_{K_j}$. Then
+\[ \norm{\bar u_{K_0}-\bar u_{K_m}}\le\frac hd\Bigl(2\sum_{j=0}^mA_j-A_0-A_m\Bigr). \]
+If the simplices of $\mathcal S_a$ are connected through their faces and $K,L\in\mathcal S_a$, the sum can be taken on $\mathcal S_a$.
+\end{theorem}
+\begin{proof}
+On a common face $F$ of $K_j$ and $K_{j+1}$, $\norm{\bar u_{K_j}-\bar u_{K_{j+1}}}\le\norm{\bar u_{K_j}-\bar u_F}+\norm{\bar u_F-\bar u_{K_{j+1}}}\le\frac hd(A_j+A_{j+1})$ by the trace identity. Then induction on $m$. A path in the graph of $\mathcal S_a$ meets each simplex at most once.
+\uses{simplexAverage_mono, norm_simplexAverage_face_sub_le, simplexAverage_const, simplexAverage_eq_of_range_eq}
+\mathlib{SimpleGraph.Preconnected, SimpleGraph.Reachable.exists_isPath, SimpleGraph.Walk.IsPath.support_nodup}
+\end{proof}
+\begin{definition}\lean{nodalAverage, quasiInterp, IsNodal}
+Let $\Gamma$ be a set of nodes, and for each node $a\notin\Gamma$ choose a simplex $K_a\in\mathcal S_a$. The quasi-interpolant $Pu$ is affine on each simplex, with nodal values $0$ in $\Gamma$ and $\bar u_{K_a}$ in $a\notin\Gamma$. The hypotheses are: each star is connected through the faces, and each node of $\Gamma$ is in the star of a
+simplex with a face where $u$ has average zero.
+\end{definition}
+\begin{theorem}[Nodal values]\label{thm:nodal}\lean{norm_nodalAverage_sub_le, norm_nodalAverage_sub_sq_le}
+Let $a$ be a vertex of $K$, let $h$ bound the edges of the simplices in $\mathcal S_a$ and $N$ their number. Then
+\[ \norm{Pu(a)-\bar u_K}\le\frac{2h}d\sum_{L\in\mathcal S_a}\overline{\norm{u'}}_L,\qquad\norm{Pu(a)-\bar u_K}^2\le\frac{4Nh^2}{d^2}\sum_{L\in\mathcal S_a}\overline{\norm{u'}^2}_L. \]
+\end{theorem}
+\begin{proof}
+For $a\notin\Gamma$ use Theorem~\ref{thm:chain} for $K$ and $K_a$. For $a\in\Gamma$ take $L\in\mathcal S_a$ with a face $F$ where $\bar u_F=0$: $\norm{\bar u_L}\le\frac hd\overline{\norm{u'}}_L$ by the trace identity. Then the Cauchy--Schwarz inequality.
+\uses{mem_meshStar, norm_simplexAverage_sub_le_star, simplexAverage_mono, norm_simplexAverage_face_sub_le, simplexAverage_const, norm_simplexAverage_sq_le}
+\end{proof}
+\begin{theorem}[Affine functions]\lean{vertexAffine_linear, sum_norm_vertexAffine_linear_sq_le, simplexAverage_norm_sub_vertexAffine_sq_le}
+Let $g$ be affine on $K$ with nodal values $c_i$, and $m\in H$. For every family $e_k$ of vectors,
+\[ \sum_k\norm{\partial_{e_k}g}^2\le\Bigl(\sum_{k,i}(\partial_{e_k}\lambda_i)^2\Bigr)\sum_i\norm{c_i-m}^2,\qquad\overline{\norm{u-g}^2}\le2\,\overline{\norm{u-\bar u}^2}+\frac2{d+1}\sum_i\norm{c_i-\bar u}^2. \]
+\end{theorem}
+\begin{proof}
+$\partial_wg=\sum_i\partial_w\lambda_i(c_i-m)$, and the Cauchy--Schwarz inequality. For the second, $g-\bar u=\sum_i\lambda_i(c_i-\bar u)$ and $\norm\cdot^2$ is convex: $\norm{g-\bar u}^2\le\sum_i\lambda_i\norm{c_i-\bar u}^2$, and $\bar\lambda_i=\frac1{d+1}$.
+\uses{vertexAffine_vertex, simplexAverage_smul, simplexAverage_add, sum_coord_linear, coord_linear_sub, simplexAverage_mono, simplexAverage_affine, vertexAffine_apply}
+\mathlib{Finset.sum_mul_sq_le_sq_mul_sq, ConvexOn.map_sum_le, convexOn_univ_norm}
+\end{proof}
+\begin{definition}[Regular mesh]\label{def:regularmesh}\lean{IsRegularMesh, quasiInterpStability, quasiInterpError}
+Each simplex has a volume $\omega_K\ge0$ and a size $h_K$, and $e_k$ are given vectors. The mesh is regular with constants $N$, $\rho$, $\gamma$ if, for each $K$: the stars of its vertices have at most $N$ simplices; for $L$ in these stars the edges of $L$ have length at most $h_K$ and $\omega_K\le\rho\,\omega_L$; and
+$h_K^2\sum_{k,i}(\partial_{e_k}\lambda_i)^2\le\gamma$. For an orthonormal basis the last sum is $\sum_ih_{K,i}^{-2}$, with $h_{K,i}$ the heights of $K$. Let
+\[ C_s=\frac{4(d+1)\gamma\rho N^2}{d^2},\qquad C_e=\gamma\Bigl(2P_d+\frac{8\rho N^2}{d^2}\Bigr). \]
+\end{definition}
+\begin{lemma}[Sum on the stars]\lean{IsRegularMesh.sum_star_le, simplexAverage_sq_nonneg}
+If $a_K\ge0$, then $\sum_K\omega_K\sum_i\sum_{L\in\mathcal S_{b_{K,i}}}a_L\le\rho(d+1)N\sum_K\omega_Ka_K$, with $b_{K,i}$ the vertices of $K$.
+\end{lemma}
+\begin{proof}
+$\omega_Ka_L\le\rho\,\omega_La_L$. For each $L$ the pairs $(K,i)$ with $b_{K,i}$ a vertex of $L$ are at most $(d+1)N$: there are $d+1$ vertices, each in at most $N$ simplices, and $K$ has distinct vertices.
+\uses{mem_meshStar, simplexAverage_mono, simplexAverage_const}
+\mathlib{Finset.sum_comm}
+\end{proof}
+\begin{theorem}[Quasi-interpolation]\label{thm:quasi}\lean{sum_quasiInterp_linear_sq_le, sum_quasiInterp_error_sq_le}
+Let $\abs u_1^2=\sum_K\omega_K\overline{\norm{u'}^2}_K$. On a regular mesh, if $u$ is piecewise $C^1$ and the hypotheses on the nodes hold,
+\[ \sum_K\omega_K\sum_k\norm{\partial_{e_k}(Pu)_K}^2\le C_s\abs u_1^2,\qquad\sum_K\omega_K\Bigl(\sum_{k,i}(\partial_{e_k}\lambda_i)^2\Bigr)\overline{\norm{u-Pu}^2}_K\le C_e\abs u_1^2. \]
+\end{theorem}
+\begin{proof}
+On each simplex use the theorem on the affine functions with $m=\bar u_K$, Theorem~\ref{thm:nodal} and Theorem~\ref{thm:poincare}. The factor $h_K^2$ is compensated by the inverse heights, with constant $\gamma$. Then the lemma on the stars.
+\uses{IsRegularMesh.sum_star_le, mem_meshStar, poincareConstant_nonneg, norm_nodalAverage_sub_sq_le, poincare_simplex, simplexAverage_norm_sub_vertexAffine_sq_le, simplexAverage_sq_nonneg, sum_norm_vertexAffine_linear_sq_le}
+\end{proof}
+\begin{remark}
+The operator is that of Cl\'ement \cite{Clement75}, with the average on one simplex for each node instead of the projection on the star; the choice of one simplex is as in \cite{SZ90}, where the average is on a simplex or a face and has a weight that makes $P$ a projection. In those papers the constants come from a reference element; here they are explicit,
+with no claim to be optimal, and have no second source. The trace identity replaces the Bramble--Hilbert lemma.
 \end{remark}
 
 \section{Bubble functions and the MINI element}\label{sec:mini}
@@ -3142,7 +3258,7 @@ $b(\Pi v,q)=b(Pv,q)+b(v-Pv,q)=b(v,q)$, and the triangle inequality.
 \begin{remark}
 In the MINI element \cite{ABF84} the velocity is continuous and affine plus a multiple of the bubble on each simplex, and the pressure is continuous and affine. As $\int_\Omega q\operatorname{div}v=-\int_\Omega v\cdot\nabla q$ for $v$ zero on the boundary, by Theorem~\ref{thm:minicorr} the operator $R=(R_K)$
 satisfies the second hypothesis of the last theorem. For $P$ one takes a quasi-interpolation operator, with $\norm{v-Pv}_{L^2(K)}\le ch_K\abs v_1$ on a patch: Theorem~\ref{thm:minienergy} bounds $R(v-Pv)$, and the discrete inf-sup constant is at least
-$\beta/(c_1+c_2)$. This is the proof in \cite[Sections 8.4.1--8.4.2]{BBF}, with explicit constants for the correction. The operator $P$ is not constructed here. The formula of the monomials is proved also in \cite{VS18}; the elements are the bubble and the bubble enriched Lagrange element of \cite{DefElement}.
+$\beta/(c_1+c_2)$. This is the proof in \cite[Sections 8.4.1--8.4.2]{BBF}, with explicit constants for the correction. The operator $P$ is in Section~\ref{sec:quasi}: Theorem~\ref{thm:quasi} gives the hypothesis of the last part of Theorem~\ref{thm:minienergy}. The formula of the monomials is proved also in \cite{VS18}; the elements are the bubble and the bubble enriched Lagrange element of \cite{DefElement}.
 The constant $C_d$ has no second source.
 \end{remark}
 
@@ -3210,7 +3326,7 @@ Let $R_Ku=\sum_ie_i\beta_i\nu_i$. By the Cauchy--Schwarz inequality $\norm{\part
 \end{proof}
 \begin{remark}
 The element is in \cite{BR85}, with constant pressures; see the page in \cite{DefElement} for the degrees of freedom and \cite{GN18} for any dimension. By Theorem~\ref{thm:brdiv} the operator $R=(R_K)$ preserves $\int q\operatorname{div}u$ for $q$ constant on each simplex, so it is the second step of the construction in
-Section~\ref{sec:mini}: with a quasi-interpolation operator $P$, Theorem~\ref{thm:brcorr} for $u-Pu$ gives a Fortin operator, hence the discrete inf-sup condition. The operator $P$ is not constructed here. The constant $B_d$ has no second source.
+Section~\ref{sec:mini}: with a quasi-interpolation operator $P$, Theorem~\ref{thm:brcorr} for $u-Pu$ gives a Fortin operator, hence the discrete inf-sup condition. The operator $P$ is in Section~\ref{sec:quasi}. The constant $B_d$ has no second source.
 \end{remark}
 
 \section{Mixed problems}
@@ -4403,4 +4519,7 @@ Theorem 15.6.
 \bibitem{VV09} A.~Veeser, R.~Verf\"urth, Explicit upper bounds for dual norms of residuals, \emph{SIAM J. Numer. Anal.} 47 (2009), doi:10.1137/080738283.
 \bibitem{BR85} C.~Bernardi, G.~Raugel, Analysis of some finite elements for the Stokes problem, \emph{Math. Comp.} 44 (1985), 71--79, doi:10.1090/S0025-5718-1985-0771031-7.
 \bibitem{GN18} J.~Guzm\'an, M.~Neilan, Inf-sup stable finite elements on barycentric refinements producing divergence-free approximations in arbitrary dimensions, arXiv:1710.08044.
+\bibitem{Bebendorf03} M.~Bebendorf, A note on the Poincar\'e inequality for convex domains, \emph{Z. Anal. Anwend.} 22 (2003), 751--756.
+\bibitem{Clement75} P.~Cl\'ement, Approximation by finite element functions using local regularization, \emph{RAIRO Anal. Num\'er.} 9 (1975), no. R2, 77--84, doi:10.1051/m2an/197509R200771.
+\bibitem{SZ90} L.~R.~Scott, S.~Zhang, Finite element interpolation of nonsmooth functions satisfying boundary conditions, \emph{Math. Comp.} 54 (1990), 483--493.
 \end{thebibliography}

@@ -31,6 +31,7 @@ public import NumericalAnalysis.FiniteElement.MimeticSimplex
 public import NumericalAnalysis.FiniteElement.Nedelec
 public import NumericalAnalysis.FiniteElement.NedelecInterpolation
 public import NumericalAnalysis.FiniteElement.OneDimensional
+public import NumericalAnalysis.FiniteElement.QuasiInterpolation
 public import NumericalAnalysis.FiniteElement.RaviartThomas
 public import NumericalAnalysis.FiniteElement.RaviartThomasBox
 public import NumericalAnalysis.FiniteElement.Simplex
@@ -55,6 +56,7 @@ public import NumericalAnalysis.LinearAlgebra.NeumannSeries
 public import NumericalAnalysis.LinearAlgebra.PowerMethod
 public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.MeasureTheory.DivergenceSimplex
+public import NumericalAnalysis.MeasureTheory.Poincare
 public import NumericalAnalysis.MeasureTheory.SimplexIntegral
 public import NumericalAnalysis.MeasureTheory.StokesSimplex
 public import NumericalAnalysis.MeasureTheory.TraceInequality

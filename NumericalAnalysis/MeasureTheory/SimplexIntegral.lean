@@ -390,6 +390,11 @@ theorem norm_simplexAverage_le {p : Fin (n + 1) → X} {f : X → E} {C : ℝ}
   calc _ ≤ (n ! : ℝ) * (C * (n ! : ℝ)⁻¹) := by gcongr
     _ = C := by field_simp
 
+theorem norm_simplexAverage_le_average (p : Fin (n + 1) → X) (f : X → E) :
+    ‖simplexAverage p f‖ ≤ simplexAverage p fun x => ‖f x‖ := by
+  rw [simplexAverage, norm_smul, Real.norm_of_nonneg (by positivity), simplexAverage, smul_eq_mul]
+  exact mul_le_mul_of_nonneg_left (norm_integral_le_integral_norm _) (by positivity)
+
 /-- Jensen's inequality for the square of the norm. -/
 theorem norm_simplexAverage_sq_le {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     [CompleteSpace H] {p : Fin (n + 1) → X} {f : X → H}

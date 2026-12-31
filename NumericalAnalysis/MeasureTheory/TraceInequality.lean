@@ -15,7 +15,8 @@ faces but the one opposite to `b i`, compares the average on a face with that on
 
 ## Main results
 
-* `simplexAverage_face_eq`: **the trace identity**.
+* `simplexAverage_face_eq`, `simplexAverage_face_eq_smul`: **the trace identity**.
+* `norm_simplexAverage_face_sub_le`: the averages on a simplex and on a face.
 * `simplexAverage_face_norm_sq_le`: the trace inequality in multiplicative form.
 * `simplexAverage_face_norm_sq_le'`: the trace inequality with constants `1 + 1 / d` and `1 / d`.
 -/
@@ -86,6 +87,48 @@ theorem simplexAverage_face_eq (b : AffineBasis (Fin (n + 2)) ℝ X) (i : Fin (n
   push_cast at h1
   field_simp
   linarith
+
+/-- **The trace identity** for functions with values in a Banach space. -/
+theorem simplexAverage_face_eq_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (b : AffineBasis (Fin (n + 2)) ℝ X) (i : Fin (n + 2)) {f : X → E}
+    {f' : X → X →L[ℝ] E} (hf : ∀ x ∈ convexHull ℝ (Set.range b),
+      HasFDerivWithinAt f (f' x) (convexHull ℝ (Set.range b)) x)
+    (hf' : ContinuousOn f' (convexHull ℝ (Set.range b))) :
+    simplexAverage (b ∘ i.succAbove) f = simplexAverage b f +
+      (1 / (n + 1 : ℝ)) • simplexAverage b fun x => f' x (x - b i) := by
+  have hfc : ContinuousOn f (convexHull ℝ (Set.range b)) := fun x hx =>
+    (hf x hx).continuousWithinAt
+  refine SeparatingDual.eq_iff_forall_dual_eq (R := ℝ).2 fun φ => ?_
+  have h1 := simplexAverage_face_eq b i (f' := fun x => φ.comp (f' x))
+    (fun x hx => φ.hasFDerivAt.comp_hasFDerivWithinAt x (hf x hx)) (continuousOn_const.clm_comp hf')
+  have h2 : ContinuousOn (fun x => f' x (x - b i)) (convexHull ℝ (Set.range b)) :=
+    hf'.clm_apply (continuousOn_id.sub continuousOn_const)
+  rw [map_add, map_smul, smul_eq_mul, ← simplexAverage_clm φ hfc, ← simplexAverage_clm φ h2,
+    ← simplexAverage_clm φ (hfc.mono (convexHull_mono (Set.range_comp_subset_range _ _)))]
+  exact h1
+
+/-- **The averages on a simplex and on a face**: `h` bounds the edges from the opposite vertex. -/
+theorem norm_simplexAverage_face_sub_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] (b : AffineBasis (Fin (n + 2)) ℝ X) (i : Fin (n + 2)) {f : X → E}
+    {f' : X → X →L[ℝ] E} (hf : ∀ x ∈ convexHull ℝ (Set.range b),
+      HasFDerivWithinAt f (f' x) (convexHull ℝ (Set.range b)) x)
+    (hf' : ContinuousOn f' (convexHull ℝ (Set.range b))) {h : ℝ} (hh : ∀ j, ‖b j - b i‖ ≤ h) :
+    ‖simplexAverage (b ∘ i.succAbove) f - simplexAverage b f‖ ≤
+      h / (n + 1) * simplexAverage b fun x => ‖f' x‖ := by
+  have := b.finiteDimensional
+  have h1 : ContinuousOn (fun x => f' x (x - b i)) (convexHull ℝ (Set.range b)) :=
+    hf'.clm_apply (continuousOn_id.sub continuousOn_const)
+  rw [simplexAverage_face_eq_smul b i hf hf', add_sub_cancel_left, norm_smul,
+    Real.norm_of_nonneg (by positivity), show h / (n + 1 : ℝ) = 1 / (n + 1) * h by ring, mul_assoc]
+  refine mul_le_mul_of_nonneg_left ((norm_simplexAverage_le_average _ _).trans ?_) (by positivity)
+  rw [← smul_eq_mul, ← simplexAverage_smul]
+  refine simplexAverage_mono h1.norm (hf'.norm.fun_const_smul h) fun x hx => ?_
+  have h2 : ‖x - b i‖ ≤ h := by
+    have h3 : convexHull ℝ (Set.range b) ⊆ Metric.closedBall (b i) h := convexHull_min
+      (by rintro _ ⟨j, rfl⟩; exact mem_closedBall_iff_norm.2 (hh j)) (convex_closedBall _ _)
+    exact mem_closedBall_iff_norm.1 (h3 hx)
+  rw [smul_eq_mul, mul_comm h]
+  exact ((f' x).le_opNorm _).trans (by gcongr)
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
