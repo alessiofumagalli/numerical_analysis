@@ -18,6 +18,7 @@ public import NumericalAnalysis.FiniteDifference.Poisson
 public import NumericalAnalysis.FiniteDifference.PoissonGrid
 public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
+public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
 public import NumericalAnalysis.FiniteElement.OneDimensional
 public import NumericalAnalysis.FiniteElement.RaviartThomas
 public import NumericalAnalysis.FiniteElement.RaviartThomasBox

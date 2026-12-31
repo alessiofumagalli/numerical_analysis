@@ -92,6 +92,7 @@ Linear finite elements in 1D, $L^2$ & $\frac{h^4}4\norm f_{L^2}^2$ & squared nor
 RT0 on a simplex, any $d$ & $Lh^2\sum_i\frac1{H_i}$ & Lipschitz $L$, diameter $h$, heights $H_i$ \\
 BDM1 on a simplex, any $d$ & $\frac{d^2M}2h^3\sum_i\frac1{H_i}$ & Lipschitz $M$ of the derivative \\
 RT0 on a box, each component & $Lh$ & $L$ in the maximum norm, longest side $h$ \\
+BDM1 on the unit square & $\frac32M$ & Lipschitz $M$ of the derivative, maximum norm \\
 \bottomrule
 \end{longtable}}}
 
@@ -2126,6 +2127,82 @@ The means of $v_k$ differ from $v_k(x)$ by at most $Lh$, and $(\Pi v)_k(x)$ is a
 \mathlib{MeasureTheory.norm_setIntegral_le_of_norm_le_const, Real.volume_Icc_pi_toReal}
 \end{proof}
 
+\subsection*{BDM1 on quadrilaterals}
+\begin{definition}\lean{IsBDM1Square, edgeLine, bdm1Square}
+On $[0,1]^2$ BDM1 is made of the affine fields plus the span of $(x^2,-2xy)$ and $(2xy,-y^2)$. For $c\in\mathbb R^2$ let $\ell_c(t)=(1-t)c_0+tc_1$. With $\rho=\frac12(u_1-d_1-u_0+d_0)$ and $s=\frac12(r_1-l_1-r_0+l_0)$, let
+\[ B(x,y)=\bigl((1-x)\ell_l(y)+x\ell_r(y)+\rho x(1-x),\ (1-y)\ell_d(x)+y\ell_u(x)+sy(1-y)\bigr). \]
+\end{definition}
+\begin{theorem}[Unisolvence]\lean{isBDM1Square_bdm1Square, existsUnique_bdm1Square}
+For every $l,r,d,u\in\mathbb R^2$ there is one field $v$ of BDM1 with $v_1(0,\cdot)=\ell_l$, $v_1(1,\cdot)=\ell_r$, $v_2(\cdot,0)=\ell_d$, $v_2(\cdot,1)=\ell_u$, and it is $B$.
+\end{theorem}
+\begin{proof}
+The eight coefficients of $v$ are determined by the values at the ends of the edges.
+\uses{IsBDM1Square, edgeLine, bdm1Square}
+\end{proof}
+\begin{theorem}[Divergence]\lean{divergence_bdm1Square}
+$\operatorname{div}B=\frac12(r_0+r_1-l_0-l_1)+\frac12(u_0+u_1-d_0-d_1)$.
+\end{theorem}
+\begin{proof}
+Derive; the terms in $x$ and in $y$ cancel.
+\uses{bdm1Square, edgeLine}
+\end{proof}
+\begin{definition}\lean{edgeDual, edgeDof, bdm1SquareInterp}
+Let $\psi_0(t)=4-6t$, $\psi_1(t)=6t-2$ and $D_j(f)=\int_0^1f\psi_j$. The interpolant $\Pi v$ is $B$ with $l=D(v_1(0,\cdot))$, $r=D(v_1(1,\cdot))$, $d=D(v_2(\cdot,0))$, $u=D(v_2(\cdot,1))$.
+\end{definition}
+\begin{lemma}\lean{continuous_edgeDual, integral_quadratic, edgeDof_edgeLine, edgeDof_add, abs_edgeDof_le}
+$D(\ell_c)=c$, $D_0(f)+D_1(f)=2\int_0^1f$, and $\abs{D_j(f)}\le2C$ if $\abs f\le C$.
+\end{lemma}
+\begin{proof}
+$\int_0^1(\alpha+\beta t+\gamma t^2)\,dt=\alpha+\frac\beta2+\frac\gamma3$; $\psi_0+\psi_1=2$; and $\abs{\psi_j}\le\frac14\psi_j^2+1$ with $\int_0^1\psi_j^2=4$.
+\uses{edgeDual, edgeDof, edgeLine}
+\mathlib{integral_id, integral_pow, intervalIntegral.norm_integral_le_of_norm_le}
+\end{proof}
+\begin{theorem}[Projection and commuting property]\lean{bdm1SquareInterp_eq_self, integral_divergence_bdm1Square}
+$\Pi v=v$ for $v$ in BDM1, and $\operatorname{div}\Pi v=\int_{[0,1]^2}\operatorname{div}v$ for $v$ of class $C^1$.
+\end{theorem}
+\begin{proof}
+The normal components of a field of BDM1 are affine on the edges. For the second part use $D_0+D_1$ and the divergence theorem.
+\uses{edgeDof_edgeLine, edgeDof_add, divergence_bdm1Square, bdm1SquareInterp, IsBDM1Square}
+\mathlib{MeasureTheory.integral2_divergence_prod_of_hasFDerivAt}
+\end{proof}
+\begin{theorem}[Interpolation error]\lean{norm_bdm1SquareInterp_le, norm_bdm1SquareInterp_sub_le}
+In the maximum norm on $[0,1]^2$: $\norm{\Pi v}\le3C$ if $\norm v\le C$, and $\norm{\Pi v-v}\le\frac32M$ if $v'$ is Lipschitz of constant $M$.
+\end{theorem}
+\begin{proof}
+The data are at most $2C$, so $\abs\rho\le4C$, and $0\le x(1-x)\le\frac14$. Then subtract the Taylor polynomial at the point, which is in BDM1.
+\uses{abs_edgeDof_le, continuous_edgeDual, bdm1SquareInterp_eq_self, norm_sub_sub_fderiv_le, bdm1SquareInterp}
+\end{proof}
+\begin{definition}\lean{cross, piola}
+Let $a\times b=a_1b_2-a_2b_1$. The pull-back of $u$ by a map $F$ of the plane is $\hat u=\bigl(u(F)\times\partial_2F,\ \partial_1F\times u(F)\bigr)$, that is $J\,F'^{-1}u(F)$ with $J=\partial_1F\times\partial_2F$. The space on the quadrilateral $F([0,1]^2)$ is made of the
+fields whose pull-back is in RT0 or BDM1.
+\end{definition}
+\begin{theorem}[Piola transformation]\lean{apply_piola, divergence_piola, integral_piola_edge}
+$F'\hat u=J\,u(F)$, and $\operatorname{div}\hat u=J\,(\operatorname{div}u)(F)$. For the curves $c(t)=F(x,t)$ and $e(t)=F(t,y)$ on $[0,1]$, $\int\hat u_1(x,\cdot)=\int u(c)\times c'$ and $\int\hat u_2(\cdot,y)=-\int u(e)\times e'$: the fluxes are preserved.
+\end{theorem}
+\begin{proof}
+By the product rule the second derivatives of $F$ appear as $u(F)\times\partial_1\partial_2F+\partial_2\partial_1F\times u(F)=0$. What remains is $u'\partial_1F\times\partial_2F+\partial_1F\times u'\partial_2F=(\operatorname{tr}u')J$.
+\uses{cross, piola}
+\mathlib{second_derivative_symmetric}
+\end{proof}
+\begin{theorem}[Commuting property on a quadrilateral]\lean{integral_divergence_bdm1_piola}
+For $F$ of class $C^2$ and $u$ of class $C^1$, $\operatorname{div}\Pi\hat u=\int_{[0,1]^2}J\,(\operatorname{div}u)(F)$.
+\end{theorem}
+\begin{proof}
+Apply the commuting property on the square to $\hat u$.
+\uses{integral_divergence_bdm1Square, divergence_piola, piola, bdm1SquareInterp}
+\mathlib{contDiff_one_iff_hasFDerivAt}
+\end{proof}
+\begin{lemma}[Bilinear maps]\lean{bilinear_jacobian_pos}
+Let $F(x,y)=a+xb+yc+xy\,e$. If $J>0$ at the four vertices, then $J>0$ in $[0,1]^2$.
+\end{lemma}
+\begin{proof}
+$J=(b+ye)\times(c+xe)$ is affine in each variable, because $e\times e=0$.
+\uses{cross}
+\end{proof}
+\begin{remark}
+There is no error estimate on general quadrilaterals here: when $F$ is not affine the spaces may lose accuracy, see \cite{ABF}. BDM1 on hexahedra is not included.
+\end{remark}
+
 \section{Mixed problems}
 $V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
 $f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
@@ -2258,4 +2335,5 @@ Theorem 15.6.
 \bibitem{BS} S.~C.~Brenner, L.~R.~Scott, \emph{The Mathematical Theory of Finite Element Methods}, Springer. Chapter 0.
 \bibitem{EGH} R.~Eymard, T.~Gallou\"et, R.~Herbin, \emph{Finite Volume Methods}, Handbook of Numerical Analysis VII, 713--1020, update of 2003.
 \bibitem{BBF} D.~Boffi, F.~Brezzi, M.~Fortin, \emph{Mixed Finite Element Methods and Applications}, Springer, 2013. Chapter 2.
+\bibitem{ABF} D.~N.~Arnold, D.~Boffi, R.~S.~Falk, Quadrilateral $H(\mathrm{div})$ finite elements, \emph{SIAM J. Numer. Anal.} 42 (2005), 2429--2451.
 \end{thebibliography}
