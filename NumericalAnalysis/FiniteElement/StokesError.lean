@@ -7,6 +7,7 @@ module
 
 public import NumericalAnalysis.FiniteElement.AdvectionDiffusion
 public import NumericalAnalysis.FiniteElement.Equilibrium
+public import NumericalAnalysis.LinearAlgebra.Strain
 public import NumericalAnalysis.Variational.StabilizedMixed
 
 /-!
@@ -107,18 +108,6 @@ section Operators
 
 variable {n : ℕ} {𝒯 κ V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [Fintype κ] {o : OrthonormalBasis κ ℝ V}
-
-omit [FiniteDimensional ℝ V] in
-/-- **The trace** is bounded with the sum of the squares of the partial derivatives. -/
-theorem sq_trace_le (o : OrthonormalBasis κ ℝ V) (L : V →L[ℝ] V) :
-    LinearMap.trace ℝ V L ^ 2 ≤ Fintype.card κ * ∑ k, ‖L (o k)‖ ^ 2 := by
-  rw [LinearMap.trace_eq_sum_inner _ o]
-  refine sq_sum_le_card_mul_sum_sq.trans ?_
-  rw [card_univ]
-  refine mul_le_mul_of_nonneg_left (sum_le_sum fun k _ => ?_) (Nat.cast_nonneg _)
-  have h1 := abs_real_inner_le_norm (o k) (L (o k))
-  rw [o.norm_eq_one, one_mul] at h1
-  exact (sq_abs _).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _) h1 2)
 
 /-- The derivative of an affine map. -/
 theorem fderiv_affineMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (g : V →ᵃ[ℝ] E)
@@ -230,6 +219,7 @@ theorem norm_divOp_le {ν : ℝ} (hν : 0 < ν) (A : brokenContinuous b (V →L[
   rw [← real_inner_self_eq_norm_sq (gradL o ν _), inner_gradL hν.le, Real.norm_eq_abs, sq_abs]
   simp only [real_inner_self_eq_norm_sq]
   refine (sq_trace_le o _).trans_eq ?_
+  rw [frob_self]
   field_simp
 
 end Operators

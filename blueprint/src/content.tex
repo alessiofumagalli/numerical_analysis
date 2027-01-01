@@ -3914,6 +3914,18 @@ Theorem~\ref{thm:meshdiv} for $qv$.
 \uses{sum_divergence_eq_zero, simplexAverage_congr, simplexAverage_const}
 \mathlib{LinearMap.trace_smulRight}
 \end{proof}
+\begin{theorem}[Friedrichs' inequality]\label{thm:friedrichs}\lean{friedrichs_mesh}
+Let the mesh, of dimension $d$, be conforming with boundary $\mathcal B$ and contained in the ball of centre $x_0$ and radius $R$. If $w$, with values in a space with inner product, is $C^1$ on each simplex, continuous, and zero on $\mathcal B$, then
+\[ d^2\sum_K\omega_K\overline{\norm w^2}_K\le(2R)^2\sum_K\omega_K\overline{\norm{\nabla w}^2}_K . \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:normalparts} for the field $x-x_0$, with divergence $d$, and $q=\norm w^2$ gives
+\[ \sum_K\omega_K\overline{d\norm w^2+2\,w\cdot\nabla w\,(x-x_0)}_K=0 . \]
+At every point $2d\bigl(d\norm w^2+2\,w\cdot\nabla w\,(x-x_0)\bigr)\ge d^2\norm w^2-4R^2\norm{\nabla w}^2$, because $\bigl(d\norm w-2R\norm{\nabla w}\bigr)^2\ge0$. A simplex is in the ball if its vertices are.
+\uses{sum_integral_divergence_smul, simplexAverage_smul, simplexAverage_mono, simplexAverage_sub}
+\mathlib{abs_real_inner_le_norm, convexHull_min, convex_closedBall, LinearMap.trace_id}
+\end{proof}
+It is inequality (1.2.14) of \cite{BBF}, where the constant is not given.
 \begin{theorem}[Transport and flux]\label{thm:transport}\lean{sum_transport_eq_zero, IsTransportSolution.sum_flux_eq_zero}
 For $w$ discrete and $\varphi$ continuous and piecewise $C^1$,
 \[ \sum_K\int_K\bigl(\beta\cdot\nabla\varphi+\tfrac12\operatorname{div}\beta\,\varphi\bigr)w+\varphi\bigl(\beta\cdot\nabla w+\tfrac12\operatorname{div}\beta\,w\bigr)=0,\qquad \sum_K\int_Kw\operatorname{div}q+q\cdot\nabla w=0 . \]
@@ -4086,12 +4098,12 @@ $\norm{\nabla v}^2=\sum_K\omega_K\overline{\sum_k\abs{\partial_kv}^2}$ and $\nor
 \[ \norm q^2\le(q,\operatorname{div}v)+C_1\norm q\,\norm{\sqrt\delta\,\nabla q},\qquad\sqrt\nu\,\norm{\nabla v}\le C_2\norm q . \]
 For $C_1=0$ this is the discrete inf-sup condition.
 \end{definition}
-\begin{lemma}\label{lem:trace}\lean{sq_trace_le, fderiv_affineMap}
-$(\operatorname{tr}L)^2\le d\sum_k\abs{Lo_k}^2$ for a linear map $L$, and the derivative of an affine map is its linear part.
+\begin{lemma}\lean{fderiv_affineMap}
+The derivative of an affine map is its linear part.
 \end{lemma}
 \begin{proof}
-$\operatorname{tr}L=\sum_ko_k\cdot Lo_k$, and the Cauchy--Schwarz inequality for the sum.
-\mathlib{LinearMap.trace_eq_sum_inner, sq_sum_le_card_mul_sum_sq, abs_real_inner_le_norm}
+An affine map is its linear part plus a constant.
+\mathlib{ContinuousLinearMap.hasFDerivAt}
 \end{proof}
 \begin{definition}\lean{gradL, gradOp, divOp, pressureOp, stabilizationOp, IsVelocity.grad, pressureJet, IsStokesSolution.grad, IsStokesSolution.jet, velocityGrad, pressureJetL, velocityLoad}
 The elements of $U$ are the families of gradients $A_K(x)$, and those of $R$ are the pairs (pressure, gradient of the pressure), both continuous on each simplex. The maps of the abstract method are $G(A)=\sqrt\nu(Ao_k)_k$, $D(A)=\operatorname{tr}A$, $P(q,g)=q$, $T(q,g)=\sqrt{\delta_K}\,g$. A discrete function gives its gradient; for the exact pressure the second component is zero, because it is never used. On the discrete spaces these maps, and the work $v\mapsto\sum_K\omega_K\overline{f\cdot v}_K$ of the force, are linear.
@@ -4102,7 +4114,7 @@ $\norm{G(A)}=\sqrt\nu\,\norm A$, $\norm{D(A)}=\norm{\operatorname{tr}A}$, $\norm
 \end{lemma}
 \begin{proof}
 These are equalities at the points of the simplices; the inequality is Lemma~\ref{lem:trace}.
-\uses{BrokenL2.norm_sq_eq, simplexAverage_smul, sq_trace_le, affineGrad_sub, brokenNorm_sq, norm_eq_brokenNorm, simplexAverage_mono, simplexAverage_congr}
+\uses{frob_self, BrokenL2.norm_sq_eq, simplexAverage_smul, sq_trace_le, affineGrad_sub, brokenNorm_sq, norm_eq_brokenNorm, simplexAverage_mono, simplexAverage_congr}
 \mathlib{PiLp.inner_apply, fderiv_sub}
 \end{proof}
 \begin{theorem}[Consistency]\label{thm:stokesweak}\lean{IsStokesSolution.isEquilibrated, IsStokesSolution.weak}
@@ -4255,13 +4267,22 @@ $A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilin
 The trace of $L$ is $\sum_ko_k\cdot Lo_k$, and $\operatorname{tr}(LM)=\operatorname{tr}(ML)$.
 \mathlib{LinearMap.trace_eq_sum_inner, LinearMap.trace_comp_comm', ContinuousLinearMap.adjoint_inner_right}
 \end{proof}
+\begin{lemma}\label{lem:trace}\lean{frob_self_le_card_mul_sq, sq_trace_le, frob_comp_self_le}
+With the operator norm $\norm\cdot$
+\[ \abs A^2\le d\,\norm A^2,\qquad(\operatorname{tr}A)^2\le d\,\abs A^2,\qquad\abs{AB}\le\norm A\,\abs B . \]
+\end{lemma}
+\begin{proof}
+$\norm{Ao_k}\le\norm A$ and $\norm{ABo_k}\le\norm A\norm{Bo_k}$. For the trace $\operatorname{tr}A=\sum_ko_k\cdot Ao_k$, and the Cauchy--Schwarz inequality for the sum.
+\uses{frob_self}
+\mathlib{ContinuousLinearMap.le_opNorm, LinearMap.trace_eq_sum_inner, sq_sum_le_card_mul_sum_sq, abs_real_inner_le_norm}
+\end{proof}
 \begin{theorem}[Norm of the strain]\label{thm:strain}\lean{frob_symPart_left, two_mul_frob_symPart, frob_symPart_le, sq_trace_le_symPart}
 $\varepsilon(A):B=\varepsilon(A):\varepsilon(B)$ and
 \[ 2\abs{\varepsilon(A)}^2=\abs A^2+\operatorname{tr}(A^2),\qquad\abs{\varepsilon(A)}\le\abs A,\qquad(\operatorname{tr}A)^2\le d\,\abs{\varepsilon(A)}^2 . \]
 \end{theorem}
 \begin{proof}
 $\varepsilon(A):B=\varepsilon(A)^T:B^T=\varepsilon(A):B^T$, and the first claim is the mean of the two. Then $2\abs{\varepsilon(A)}^2=2\varepsilon(A):A=A:A+A^T:A$, and $\operatorname{tr}(A^2)=A^T:A\le\abs A^2$ because $\abs{A-A^T}^2\ge0$. The last one is Lemma~\ref{lem:trace} for $\varepsilon(A)$, with the same trace.
-\uses{frob_self, frob_adjoint_left, frob_adjoint_adjoint, frob_smul_left, frob_comm, frob_add_left, frob_add_right, trace_symPart, frob_smul_right}
+\uses{sq_trace_le, frob_self, frob_adjoint_left, frob_adjoint_adjoint, frob_smul_left, frob_comm, frob_add_left, frob_add_right, trace_symPart, frob_smul_right}
 \end{proof}
 \begin{theorem}[Energy]\label{thm:hooke}\lean{frob_hooke, le_frob_hooke, frob_hooke_le}
 $\sigma(A):B=2\mu\,\varepsilon(A):\varepsilon(B)+\lambda\operatorname{tr}(A)\operatorname{tr}(B)$, and for $\lambda\ge0$
@@ -4963,12 +4984,12 @@ $W$ is a real vector space of stresses. The deviatoric part $N:W\to X$, the trac
 \begin{definition}\lean{complianceForm, stressNorm}
 $a(\sigma,\tau)=\frac1{2\mu}\langle N\sigma,N\tau\rangle+\frac1{d(2\mu+d\lambda)}\langle T\sigma,T\tau\rangle$ and $\abs\tau_0^2=\norm{N\tau}^2+\frac1d\norm{T\tau}^2$. In Lean $a$ is the form of elasticity of Section~\ref{sec:elasticity} with other constants.
 \end{definition}
-\begin{lemma}\label{lem:complianceform}\lean{complianceForm_apply, complianceForm_isSymm, complianceForm_self_nonneg, complianceForm_self_bounds, stressNorm_sq, stressNorm_nonneg, norm_le_stressNorm, sqrt_mul_formNorm_le, norm_le_sqrt_mul_formNorm}
+\begin{lemma}\label{lem:complianceform}\lean{complianceForm_apply, complianceForm_isSymm, complianceForm_self_nonneg, complianceForm_self_bounds, stressNorm_sq, stressNorm_nonneg, norm_le_stressNorm, stressNorm_neg, stressNorm_add_le, sqrt_mul_formNorm_le, norm_le_sqrt_mul_formNorm}
 $a$ is symmetric and $\norm{N\tau}^2\le2\mu\,a(\tau,\tau)\le\abs\tau_0^2$.
 \end{lemma}
 \begin{proof}
 $2\mu\,a(\tau,\tau)=\norm{N\tau}^2+\frac{2\mu}{2\mu+d\lambda}\frac1d\norm{T\tau}^2$.
-\uses{elasticForm_apply, elasticForm_isSymm, elasticForm_self_nonneg}
+\uses{elasticForm_self, formNorm_add_le, elasticForm_apply, elasticForm_isSymm, elasticForm_self_nonneg}
 \mathlib{real_inner_self_eq_norm_sq}
 \end{proof}
 \begin{theorem}[Existence, uniqueness and stability]\label{thm:stresswell}\lean{stress_well_posed}
@@ -5027,8 +5048,23 @@ Let $U_h$ and $R_h$ have finite dimension. For every $\sigma\in W$ and $w\in W_h
 \end{theorem}
 \begin{proof}
 $z=w+\tau$, with the $\tau$ of the stability for the projections of $D(\sigma-w)$ and $N(\sigma-w)$ on $U_h$ and $R_h$.
-\uses{formNorm_sub_comm, norm_le_stressNorm, elasticForm_isSymm, elasticForm_self_nonneg, elasticForm_self, exists_projection, formNorm_sub_le}
+\uses{stressNorm_add_le, stressNorm_neg, norm_le_stressNorm, exists_projection}
 \end{proof}
+\begin{theorem}[Stability from stresses without divergence]\label{thm:divfree}\lean{isStableStress_of_divFree}
+Let $DW_h\subset U_h$, $\norm{T\tau}\le C_0\norm{N\tau}$ for the $\tau\in W_h$ with $\norm{D\tau}=0$, and let $R_h$ have finite dimension. Assume that
+\begin{itemize}
+\item for every $v\in U_h$ there is $\tau\in W_h$ with $\langle D\tau,v'\rangle=\langle v,v'\rangle$ for all $v'\in U_h$ and $\abs\tau_0\le A\norm v$;
+\item for every $r\in R_h$ there is $\tau\in W_h$ with $\norm{D\tau}=0$, $\langle N\tau,r'\rangle=\langle r,r'\rangle$ for all $r'\in R_h$ and $\abs\tau_0\le B\norm r$.
+\end{itemize}
+Then the spaces are stable with constants $C_0$, $C_1=A(1+B)$ and $C_2=B$.
+\end{theorem}
+\begin{proof}
+Let $\tau_1$ be the stress of $v$ and $t$ the projection of $N\tau_1$ on $R_h$, and let $\tau_2$ be the stress without divergence of $r-t$. Then $\tau_1+\tau_2$ has the divergence of $\tau_1$ and the products of $r$ with $R_h$, and
+\[ \abs{\tau_1+\tau_2}_0\le A\norm v+B\bigl(\norm r+\norm{N\tau_1}\bigr)\le A(1+B)\norm v+B\norm r . \]
+\uses{norm_le_stressNorm, stressNorm_add_le, exists_projection}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+The first assumption is the stability of a mixed method for the rows of the stress, without symmetry. The second one comes from the Stokes problem, as shown at the end of the section.
 \begin{theorem}[Existence and uniqueness]\label{thm:stressex}\lean{IsStableStress.existsUnique}
 Let the discrete spaces be stable and have finite dimension, and let only zero have norm zero in them. For every linear $F$ and every $g$ there is exactly one discrete solution.
 \end{theorem}
@@ -5042,13 +5078,12 @@ The variational principle is in \cite{Hellinger14} and \cite{Reissner50}. The we
 
 \subsection*{The trace of a stress on a mesh}
 The constant $C_0$ of the stability comes from the Stokes problem. $(o_k)$ is an orthonormal basis of $V$ and $S$ is a stress on a mesh, as in Theorem~\ref{thm:virtualwork}.
-\begin{lemma}\label{lem:stresscont}\lean{frob_self_le_card_mul_sq, IsEquilibrated.continuousOn_stress}
-$\abs A^2\le d\,\norm A^2$, with the operator norm on the right, and a stress in equilibrium is continuous on each simplex.
+\begin{lemma}\label{lem:stresscont}\lean{IsEquilibrated.continuousOn_stress}
+A stress in equilibrium is continuous on each simplex.
 \end{lemma}
 \begin{proof}
-$\norm{Ao_k}\le\norm A$. The stress is $Sw=\sum_i(\sigma_i\cdot w)\,o_i$.
-\uses{frob_self}
-\mathlib{ContinuousLinearMap.le_opNorm, OrthonormalBasis.sum_repr}
+The stress is $Sw=\sum_i(\sigma_i\cdot w)\,o_i$.
+\mathlib{OrthonormalBasis.sum_repr}
 \end{proof}
 \begin{theorem}[Trace and deviatoric part]\label{thm:stresstrace}\lean{IsEquilibrated.trace_le}
 Let the mesh be conforming, $S$ in equilibrium with $f=0$, and let $q=\operatorname{tr}S$ be affine on each simplex and in a space $\mathcal Q$ for which the velocity of the continuous inf-sup condition exists with constant $\beta>0$: there is a continuous $u$, piecewise $C^1$ and zero on the boundary, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\norm{\nabla u}\le\norm q$, where $\nabla u$ is measured with the operator norm. Then
@@ -5057,13 +5092,64 @@ Let the mesh be conforming, $S$ in equilibrium with $f=0$, and let $q=\operatorn
 \begin{proof}
 By the principle of virtual work and Lemma~\ref{lem:dev}
 \[ 0=\sum_K\omega_K\overline{S:\nabla u}_K=\sum_K\omega_K\overline{\operatorname{dev}S:\nabla u}_K+\frac1d\,(q,\operatorname{div}u) , \]
-so $\frac1d\norm q^2\le\norm{\operatorname{dev}S}\,\norm{\nabla u}_F\le\norm{\operatorname{dev}S}\,\frac{\sqrt d}\beta\norm q$, where the norm of Frobenius is bounded by Lemma~\ref{lem:stresscont}.
+so $\frac1d\norm q^2\le\norm{\operatorname{dev}S}\,\norm{\nabla u}_F\le\norm{\operatorname{dev}S}\,\frac{\sqrt d}\beta\norm q$, where the norm of Frobenius is bounded by Lemma~\ref{lem:trace}.
 \uses{gradNorm_sq, frob_self, finrank_eq_of_affineBasis, frob_eq_devPart, frob_devPart_left, IsPiecewiseC1.isDisplacement, simplexAverage_smul, simplexAverage_add, BrokenL2.inner_def, meshNorm_sq, frob_self_le_card_mul_sq, inner_gradL, norm_gradOp, IsEquilibrated.continuousOn_stress, simplexAverage_mono, simplexAverage_congr, IsEquilibrated.weak}
 \mathlib{abs_real_inner_le_norm}
 \end{proof}
 Hence $C_0=d\sqrt d/\beta$ and $k=1+d^2/\beta^2$ in Theorem~\ref{thm:stresswell}. The pressures of $\mathcal Q$ have mean zero, and the mean of the trace is fixed by the boundary condition on the displacement: $\tau=I$ in the first equation.
 \begin{remark}
 The theorem is \cite[Proposition 9.1.1]{BBF} for stresses without divergence, where the constant is not computed.
+\end{remark}
+
+\subsection*{Stresses without divergence from the velocities of the Stokes problem}
+$\Omega$ is a skew-symmetric linear map of $V$, of any dimension $d$.
+\begin{definition}\lean{velocityStress, velocityStressRow}
+The \emph{stress of a velocity} with gradient $G$ is
+\[ S_\Omega(G)=\operatorname{tr}(G)\,\Omega+G\,\Omega-\Omega\,G^T , \]
+and $S_\Omega(G)^Te$ is its row $e$. Both are linear in $G$.
+\end{definition}
+In two dimensions, if $\Omega$ is the rotation of a right angle, the rows are twice the curls of the components of the velocity, up to the sign.
+\begin{lemma}\lean{velocityStress_apply, inner_velocityStressRow, inner_skew, velocityStressRow_apply}
+$\Omega v\cdot w=-v\cdot\Omega w$, and the row is $S_\Omega(G)^Te=G\Omega e-\operatorname{tr}(G)\,\Omega e-\Omega G^Te$.
+\end{lemma}
+\begin{proof}
+From the definition of the transpose.
+\mathlib{ContinuousLinearMap.adjoint_inner_left, ContinuousLinearMap.adjoint_inner_right, ext_inner_right}
+\end{proof}
+\begin{theorem}[Skew-symmetric part, trace and norm]\label{thm:velocitystress}\lean{frob_velocityStress, trace_velocityStress, frob_velocityStress_self_le}
+For every skew-symmetric $R$
+\[ S_\Omega(G):R=\operatorname{tr}(G)\;\Omega:R,\qquad\operatorname{tr}S_\Omega(G)=2\operatorname{tr}(G\Omega),\qquad\abs{S_\Omega(G)}\le(d+2)\norm\Omega\,\abs G . \]
+\end{theorem}
+\begin{proof}
+$G\Omega-\Omega G^T$ is symmetric, because its transpose is $-\Omega G^T+G\Omega$, and so orthogonal to $R$. Moreover $\operatorname{tr}\Omega=0$ and $\operatorname{tr}(\Omega G^T)=\operatorname{tr}(G\Omega^T)=-\operatorname{tr}(G\Omega)$. For the norm, $(x+y+z)^2\le(d+2)(x^2/d+y^2+z^2)$ on every $o_k$ gives
+\[ \abs{S_\Omega(G)}^2\le(d+2)\Bigl(\tfrac1d\operatorname{tr}(G)^2\abs\Omega^2+\abs{G\Omega}^2+\abs{\Omega G^T}^2\Bigr)\le(d+2)(d+1+1)\,\norm\Omega^2\abs G^2 \]
+by Lemma~\ref{lem:trace}, with $\abs{G\Omega}=\abs{\Omega G^T}$.
+\uses{frob_self, frob_eq_zero_of_skew, frob_adjoint_adjoint, frob_smul_left, trace_adjoint, sq_trace_le, frob_add_left, frob_self_le_card_mul_sq, frob_comp_self_le}
+\mathlib{norm_add_le, norm_sub_le}
+\end{proof}
+\begin{theorem}[Normal components and divergence]\label{thm:velocitynormal}\lean{velocityStress_normal, trace_velocityStressRow}
+If $Gw=\varphi(w)\,a$ for a linear function $\varphi$, then $\varphi(S_\Omega(G)^Te)=0$. If $D$ is symmetric and bilinear from $V$ to $V$, then the trace of $v\mapsto S_\Omega(D(v,\cdot))^Te$ is zero.
+\end{theorem}
+\begin{proof}
+Let $\varphi(w)=n\cdot w$. Then $\operatorname{tr}G=\varphi(a)$ and $G^Te=(a\cdot e)\,n$, so
+\[ \varphi(S_\Omega(G)^Te)=\varphi(\Omega e)\varphi(a)-\varphi(a)\varphi(\Omega e)-(a\cdot e)\,n\cdot\Omega n=0 . \]
+For the second claim, the trace is
+\[ \sum_ko_k\cdot D(o_k,\Omega e)-\sum_k\operatorname{tr}D(o_k,\cdot)\;o_k\cdot\Omega e+\sum_kD(o_k,\Omega o_k)\cdot e . \]
+The first two sums are both $\operatorname{tr}D(\Omega e,\cdot)$, and the last one is the product of a symmetric and a skew-symmetric map.
+\uses{frob_eq_zero_of_skew, velocityStressRow_apply, inner_skew}
+\mathlib{InnerProductSpace.toDual_symm_apply, LinearMap.trace_smulRight, LinearMap.trace_eq_sum_inner, OrthonormalBasis.sum_repr}
+\end{proof}
+\begin{theorem}[Conformity]\label{thm:velocityequil}\lean{isEquilibrated_velocityStress}
+Let $\varphi$ be of class $C^2$ on each simplex and continuous across the faces. Then $S_\Omega(\nabla\varphi)$ has continuous normal components and no divergence: it is in equilibrium without forces.
+\end{theorem}
+\begin{proof}
+On a common face the difference of the two gradients has only the derivative across the face, and Theorem~\ref{thm:velocitynormal} applies to it. For the divergence $D$ is the second derivative of $\varphi$.
+\uses{fderiv_eq_of_eq_zero_on_face, inner_velocityStressRow, trace_velocityStressRow, velocityStress_normal}
+\mathlib{ContDiffAt.isSymmSndFDerivAt}
+\end{proof}
+So a velocity with $(\operatorname{div}\varphi,q)=(p,q)$ for the discrete pressures $q$ gives a stress without divergence with $(S_\Omega(\nabla\varphi),q\,\Omega)=(p\,\Omega,q\,\Omega)$.
+\begin{remark}
+The analysis of the weak symmetry with a Stokes problem was introduced in dimension two in \cite{FF97}, as reported in \cite[Remark 9.4.1]{BBF}; \cite[Theorem 9.4.2]{BBF} is that case, with the curl. In dimension three \cite[Theorem 9.4.1]{BBF} uses other stresses. The form $S_\Omega$, the same in all dimensions, has no second source: here it is proved directly.
 \end{remark}
 
 \section{Hilbert complexes and the Hodge Laplacian}\label{sec:hilbertcomplex}
@@ -5811,6 +5897,7 @@ Theorem 15.6.
 \bibitem{CHQZ} C.~Canuto, M.~Y.~Hussaini, A.~Quarteroni, T.~A.~Zang, \emph{Spectral Methods. Fundamentals in Single Domains}, Springer, 2006. Appendix C.3.
 \bibitem{BS} S.~C.~Brenner, L.~R.~Scott, \emph{The Mathematical Theory of Finite Element Methods}, Springer.
 \bibitem{EGH} R.~Eymard, T.~Gallou\"et, R.~Herbin, \emph{Finite Volume Methods}, Handbook of Numerical Analysis VII, 713--1020, update of 2003.
+\bibitem{FF97} M.~Farhloul, M.~Fortin, Dual hybrid methods for the elasticity and the Stokes problems: a unified approach, \emph{Numer. Math.} 76 (1997), 419--440.
 \bibitem{BBF} D.~Boffi, F.~Brezzi, M.~Fortin, \emph{Mixed Finite Element Methods and Applications}, Springer, 2013.
 \bibitem{ABF} D.~N.~Arnold, D.~Boffi, R.~S.~Falk, Quadrilateral $H(\mathrm{div})$ finite elements, \emph{SIAM J. Numer. Anal.} 42 (2005), 2429--2451.
 \bibitem{Arnold} D.~N.~Arnold, \emph{Finite Element Exterior Calculus}, CBMS-NSF Regional Conference Series in Applied Mathematics 93, SIAM, 2018.

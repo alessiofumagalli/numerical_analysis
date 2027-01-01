@@ -36,6 +36,7 @@ public import NumericalAnalysis.FiniteElement.CrouzeixRaviartPoisson
 public import NumericalAnalysis.FiniteElement.ElasticityError
 public import NumericalAnalysis.FiniteElement.ElasticityMixed
 public import NumericalAnalysis.FiniteElement.Equilibrium
+public import NumericalAnalysis.FiniteElement.Friedrichs
 public import NumericalAnalysis.FiniteElement.Hermite
 public import NumericalAnalysis.FiniteElement.Korn
 public import NumericalAnalysis.FiniteElement.Lagrange
@@ -56,6 +57,7 @@ public import NumericalAnalysis.FiniteElement.StokesStability
 public import NumericalAnalysis.FiniteElement.StressTrace
 public import NumericalAnalysis.FiniteElement.TaylorHood
 public import NumericalAnalysis.FiniteElement.TransportForm
+public import NumericalAnalysis.FiniteElement.WeakSymmetry
 public import NumericalAnalysis.FiniteElement.WhitneyForms
 public import NumericalAnalysis.FiniteElement.WhitneyInterpolation
 public import NumericalAnalysis.FiniteVolume.Monotone
@@ -78,6 +80,7 @@ public import NumericalAnalysis.LinearAlgebra.NeumannSeries
 public import NumericalAnalysis.LinearAlgebra.PowerMethod
 public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.LinearAlgebra.Strain
+public import NumericalAnalysis.LinearAlgebra.VelocityStress
 public import NumericalAnalysis.MeasureTheory.DivergenceSimplex
 public import NumericalAnalysis.MeasureTheory.Poincare
 public import NumericalAnalysis.MeasureTheory.SimplexIntegral

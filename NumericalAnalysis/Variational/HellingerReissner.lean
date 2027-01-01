@@ -69,6 +69,19 @@ theorem stressNorm_nonneg (τ : W) : 0 ≤ stressNorm N T d τ := Real.sqrt_nonn
 theorem norm_le_stressNorm (hd : 0 ≤ d) (τ : W) : ‖N τ‖ ≤ stressNorm N T d τ :=
   Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (by positivity))
 
+theorem stressNorm_neg (τ : W) : stressNorm N T d (-τ) = stressNorm N T d τ := by
+  rw [stressNorm, map_neg, map_neg, norm_neg, norm_neg, stressNorm]
+
+theorem stressNorm_add_le (hd : 0 ≤ d) (σ τ : W) :
+    stressNorm N T d (σ + τ) ≤ stressNorm N T d σ + stressNorm N T d τ := by
+  have h : ∀ x, stressNorm N T d x = formNorm (elasticForm N T (1 / 2) (1 / d)) x := fun x => by
+    rw [formNorm, elasticForm_self, stressNorm]
+    congr 1
+    ring
+  rw [h, h, h]
+  exact formNorm_add_le elasticForm_isSymm
+    (elasticForm_self_nonneg (by norm_num) (by positivity)) σ τ
+
 /-- **The energy controls the deviatoric part and is bounded**, with constants that do not depend
 on `l`. -/
 theorem complianceForm_self_bounds (hμ : 0 < μ) (hl : 0 ≤ l) (hd : 0 < d) (τ : W) :
@@ -279,6 +292,39 @@ theorem IsStableStress.multiplier_error (hs : IsStableStress N T D d Wh Uh Rh C�
     rw [norm_zero, mul_zero, zero_add] at h3
     exact finish (norm_nonneg _) ((le_abs_self _).trans h4) h3 hs.asym_nonneg
 
+/-- **Stability from the Stokes problem**: a stress with the given divergence, whatever its
+asymmetry, is corrected with a stress without divergence. -/
+theorem isStableStress_of_divFree [FiniteDimensional ℝ Rh] (hd : 0 ≤ d) {A B : ℝ} (hC₀ : 0 ≤ C₀)
+    (hA : 0 ≤ A) (hB : 0 ≤ B) (hmem : ∀ τ ∈ Wh, D τ ∈ Uh)
+    (htr : ∀ τ ∈ Wh, ‖D τ‖ = 0 → ‖T τ‖ ≤ C₀ * ‖N τ‖)
+    (hdiv : ∀ v ∈ Uh, ∃ τ ∈ Wh, (∀ v' ∈ Uh, ⟪D τ, v'⟫_ℝ = ⟪v, v'⟫_ℝ) ∧
+      stressNorm N T d τ ≤ A * ‖v‖)
+    (hasym : ∀ r ∈ Rh, ∃ τ ∈ Wh, ‖D τ‖ = 0 ∧ (∀ r' ∈ Rh, ⟪N τ, r'⟫_ℝ = ⟪r, r'⟫_ℝ) ∧
+      stressNorm N T d τ ≤ B * ‖r‖) :
+    IsStableStress N T D d Wh Uh Rh C₀ (A * (1 + B)) B where
+  trace_nonneg := hC₀
+  div_nonneg := by positivity
+  asym_nonneg := hB
+  div_mem := hmem
+  trace_le := htr
+  exists_stress v hv r hr := by
+    obtain ⟨τ₁, h₁, h1, h2⟩ := hdiv v hv
+    obtain ⟨t, ht, htn, ht'⟩ := exists_projection Rh (N τ₁)
+    obtain ⟨τ₂, h₂, h3, h4, h5⟩ := hasym (r - t) (Rh.sub_mem hr ht)
+    refine ⟨τ₁ + τ₂, Wh.add_mem h₁ h₂, fun v' h => ?_, fun r' h => ?_, ?_⟩
+    · have h6 : ⟪D τ₂, v'⟫_ℝ = 0 := abs_nonpos_iff.1
+        ((abs_real_inner_le_norm _ _).trans_eq (by rw [h3, zero_mul]))
+      rw [map_add, inner_add_left, h6, add_zero, h1 v' h]
+    · have h6 := ht' r' h
+      rw [inner_sub_left] at h6
+      rw [map_add, inner_add_left, h4 r' h, inner_sub_left]
+      linarith
+    · have h6 : ‖r - t‖ ≤ ‖r‖ + A * ‖v‖ := (norm_sub_le _ _).trans (add_le_add_right
+        (htn.trans ((norm_le_stressNorm hd τ₁).trans h2)) _)
+      have h7 := mul_le_mul_of_nonneg_left h6 hB
+      have h8 := stressNorm_add_le (N := N) (T := T) hd τ₁ τ₂
+      linarith
+
 /-- **The interpolant** of the error estimates, from any discrete stress `w`. -/
 theorem IsStableStress.exists_interpolant [FiniteDimensional ℝ Uh] [FiniteDimensional ℝ Rh]
     (hs : IsStableStress N T D d Wh Uh Rh C₀ C₁ C₂) (hd : 0 ≤ d) (σ : W) {w : W} (hw : w ∈ Wh) :
@@ -291,17 +337,8 @@ theorem IsStableStress.exists_interpolant [FiniteDimensional ℝ Uh] [FiniteDime
   refine ⟨w + τ, Wh.add_mem hw hτ, fun v' h => ?_, fun r' h => ?_, ?_⟩
   · rw [hsub, map_sub, inner_sub_left, h1 v' h, ← inner_sub_left, hv' v' h]
   · rw [hsub, map_sub, inner_sub_left, h2 r' h, ← inner_sub_left, hr' r' h]
-  · have h4 : stressNorm N T d (σ - (w + τ)) ≤ stressNorm N T d (σ - w) + stressNorm N T d τ := by
-      have h5 : ∀ x, stressNorm N T d x = formNorm (elasticForm N T (1 / 2) (1 / d)) x :=
-          fun x => by
-        rw [formNorm, elasticForm_self, stressNorm]
-        congr 1
-        ring
-      have h6 := formNorm_sub_le (elasticForm_isSymm (E := N) (D := T))
-        (elasticForm_self_nonneg (μ := 1 / 2) (l := 1 / d) (by norm_num) (by positivity))
-        (σ - w) 0 τ
-      rw [formNorm_sub_comm 0, sub_zero, sub_zero] at h6
-      rwa [hsub, h5, h5, h5]
+  · have h4 := stressNorm_add_le (N := N) (T := T) hd (σ - w) (-τ)
+    rw [stressNorm_neg, ← sub_eq_add_neg, ← hsub] at h4
     have h5 := mul_le_mul_of_nonneg_left hvn hs.div_nonneg
     have h6 := mul_le_mul_of_nonneg_left (hrn.trans
       (norm_le_stressNorm (N := N) (T := T) hd (σ - w))) hs.asym_nonneg

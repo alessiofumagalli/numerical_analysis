@@ -33,13 +33,6 @@ variable {n : ℕ} {𝒯 κ V : Type*} [NormedAddCommGroup V] [InnerProductSpace
   {S : 𝒯 → V → V →L[ℝ] V} {s : κ → 𝒯 → V → V} {s' : κ → 𝒯 → V → V →L[ℝ] V}
 
 omit [FiniteDimensional ℝ V] in
-/-- The norm of Frobenius against the operator norm. -/
-theorem frob_self_le_card_mul_sq (A : V →L[ℝ] V) : frob o A A ≤ Fintype.card κ * ‖A‖ ^ 2 := by
-  rw [frob_self, ← nsmul_eq_mul, ← card_univ, ← sum_const]
-  refine sum_le_sum fun k _ => pow_le_pow_left₀ (norm_nonneg _) ?_ 2
-  simpa using A.le_opNorm (o k)
-
-omit [FiniteDimensional ℝ V] in
 /-- The stress is continuous on each simplex. -/
 theorem IsEquilibrated.continuousOn_stress (h : IsEquilibrated b 𝓝 o f S s s') (K : 𝒯) :
     ContinuousOn (S K) (convexHull ℝ (Set.range (b K))) := by
@@ -120,7 +113,7 @@ theorem IsEquilibrated.trace_le (h : IsEquilibrated b ∅ o 0 S s s') (hb : IsCo
         ((hu.continuousOn K).clm_apply continuousOn_const).norm.pow 2
     · exact ((hu.continuousOn K).norm.fun_pow 2).fun_const_smul (Fintype.card κ : ℝ)
     · rw [← frob_self]
-      exact frob_self_le_card_mul_sq _
+      exact frob_self_le_card_mul_sq o _
   rcases hq0.eq_or_lt with h4 | h4
   · rw [← h4, mul_zero]
     exact mul_nonneg (by positivity) (hG0 _)

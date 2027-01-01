@@ -92,6 +92,32 @@ omit [FiniteDimensional ℝ V] in
 theorem frob_self : frob o A A = ∑ k, ‖A (o k)‖ ^ 2 := by
   simp only [frob, real_inner_self_eq_norm_sq]
 
+omit [FiniteDimensional ℝ V] in
+/-- The norm of Frobenius against the operator norm. -/
+theorem frob_self_le_card_mul_sq : frob o A A ≤ Fintype.card κ * ‖A‖ ^ 2 := by
+  rw [frob_self, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const]
+  refine Finset.sum_le_sum fun k _ => pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+  simpa using A.le_opNorm (o k)
+
+omit [FiniteDimensional ℝ V] in
+/-- **The trace** against the norm of Frobenius. -/
+theorem sq_trace_le : LinearMap.trace ℝ V A ^ 2 ≤ Fintype.card κ * frob o A A := by
+  rw [LinearMap.trace_eq_sum_inner _ o, frob_self]
+  refine sq_sum_le_card_mul_sum_sq.trans ?_
+  rw [Finset.card_univ]
+  refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ => ?_) (Nat.cast_nonneg _)
+  have h1 := abs_real_inner_le_norm (o k) (A (o k))
+  rw [o.norm_eq_one, one_mul] at h1
+  exact (sq_abs _).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _) h1 2)
+
+omit [FiniteDimensional ℝ V] in
+/-- The norm of a composition. -/
+theorem frob_comp_self_le : frob o (A ∘L B) (A ∘L B) ≤ ‖A‖ ^ 2 * frob o B B := by
+  rw [frob_self, frob_self, Finset.mul_sum]
+  refine Finset.sum_le_sum fun k _ => ?_
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ (norm_nonneg _) (A.le_opNorm _) 2
+
 /-- The transposition is an isometry. -/
 theorem frob_adjoint_adjoint :
     frob o (ContinuousLinearMap.adjoint A) (ContinuousLinearMap.adjoint B) = frob o A B := by
@@ -165,13 +191,8 @@ theorem frob_symPart_le : frob o (symPart A) (symPart A) ≤ frob o A A := by
 /-- **The divergence is bounded with the strain**: `tr(A)² ≤ d |ε(A)|²`. -/
 theorem sq_trace_le_symPart :
     LinearMap.trace ℝ V A ^ 2 ≤ Fintype.card κ * frob o (symPart A) (symPart A) := by
-  rw [← trace_symPart, LinearMap.trace_eq_sum_inner _ o, frob_self]
-  refine sq_sum_le_card_mul_sum_sq.trans ?_
-  rw [Finset.card_univ]
-  refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun k _ => ?_) (Nat.cast_nonneg _)
-  have h1 := abs_real_inner_le_norm (o k) (symPart A (o k))
-  rw [o.norm_eq_one, one_mul] at h1
-  exact (sq_abs _).symm.trans_le (pow_le_pow_left₀ (abs_nonneg _) h1 2)
+  rw [← trace_symPart]
+  exact sq_trace_le o _
 
 /-- **The product of a stress and a gradient**. -/
 theorem frob_hooke (μ l : ℝ) : frob o (hooke μ l A) B =
