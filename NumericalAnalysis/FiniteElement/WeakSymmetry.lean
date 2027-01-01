@@ -143,7 +143,7 @@ theorem exists_divFree_stress [Nonempty κ] (hb : IsConformingMesh b 𝓑)
     rw [← h𝓠 _ (hq p), BrokenL2.inner_def]
     exact sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => one_mul _)
   have heG : ∀ p, ⟪e, divOp μ b (G p)⟫_ℝ = 0 := fun p => by
-    rw [← (h𝓥 _ (hφ p)).sum_divergence_eq_zero μ hb, BrokenL2.inner_def]
+    rw [← (h𝓥 _ (hφ p)).isDisplacement.sum_divergence_eq_zero μ hb, BrokenL2.inner_def]
     exact sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => mul_one _)
   have hQn : ∀ p, ‖Q p‖ = meshNorm μ b fun K => q p K := fun p =>
     norm_eq_brokenNorm (fun _ => zero_le_one) fun K x => by

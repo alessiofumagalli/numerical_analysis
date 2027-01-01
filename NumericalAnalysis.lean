@@ -56,6 +56,7 @@ public import NumericalAnalysis.FiniteElement.Simplex
 public import NumericalAnalysis.FiniteElement.StokesConvergence
 public import NumericalAnalysis.FiniteElement.StokesError
 public import NumericalAnalysis.FiniteElement.StokesStability
+public import NumericalAnalysis.FiniteElement.StressError
 public import NumericalAnalysis.FiniteElement.StressStability
 public import NumericalAnalysis.FiniteElement.StressTrace
 public import NumericalAnalysis.FiniteElement.TaylorHood

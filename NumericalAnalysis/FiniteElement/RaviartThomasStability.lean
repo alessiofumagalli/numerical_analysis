@@ -110,12 +110,7 @@ theorem exists_rt0_of_lift (hb : IsConformingMesh b 𝓑) (hR : ∀ K i, ‖b K 
     isRT0Family_rt0Interp huc fun _ _ _ _ _ => rfl,
     fun K x => trace_fderiv_rt0Interp_eq_average (b K) (hu.hasFDerivWithinAt K)
       (hu.continuousOn K) x, ?_, ?_, ?_⟩
-  · have h1 := sum_integral_mul_divergence μ hb hw.hasFDerivWithinAt hw.continuousOn
-      (q := fun _ _ => 1) (q' := fun _ _ => 0) (fun _ x _ => hasFDerivWithinAt_const _ x _)
-      (fun _ => continuousOn_const) (fun _ _ _ _ _ _ _ => ⟨rfl, rfl⟩) hw.trace_eq_zero
-    have h0 : ∀ K, simplexAverage (b K) (fun x => (0 : V →L[ℝ] ℝ) (u x)) = 0 := fun K =>
-      simplexAverage_const (b K) (0 : ℝ)
-    simpa only [h0, mul_zero, sum_const_zero, neg_zero, one_mul] using h1
+  · exact hw.sum_divergence_eq_zero μ hb
   · simp only [simplexAverage_const, ← smul_eq_mul (q _), simplexAverage_smul] at hdiv ⊢
     exact hdiv
   · simp only [simplexAverage_const] at hU

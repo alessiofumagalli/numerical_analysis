@@ -148,6 +148,13 @@ def polyStress : Submodule ℝ (brokenContinuous b (V →L[ℝ] V) × brokenCont
     have h1 : IsPolyStress μ b o k (0 + r • τ) := isPolyStress_zero.add_smul h r
     rwa [zero_add] at h1
 
+/-- The stress determines its divergence. -/
+theorem IsPolyStress.ext (h : IsPolyStress μ b o k τ) (h' : IsPolyStress μ b o k σ)
+    (h1 : τ.1 = σ.1) : τ = σ := by
+  refine Prod.ext h1 (Subtype.ext (funext fun K => funext fun x => ?_))
+  refine InnerProductSpace.ext_inner_left_basis o.toBasis fun i => ?_
+  rw [o.coe_toBasis, ← h.div_eq, ← h'.div_eq, h1]
+
 instance finiteDimensional_polyStress : FiniteDimensional ℝ (polyStress μ b o k) := by
   -- a stress is given by its entries
   let E : polyStress μ b o k →ₗ[ℝ] (K : 𝒯) → κ → κ → polySimplex (b K) k :=
@@ -161,9 +168,7 @@ instance finiteDimensional_polyStress : FiniteDimensional ℝ (polyStress μ b o
     rw [eq_sum_entries (o := o) (σ.val.1.val K x), eq_sum_entries (o := o) (τ.val.1.val K x)]
     exact sum_congr rfl fun i _ => sum_congr rfl fun j _ => congrArg (· • _)
       (congrFun (congrArg Subtype.val (congrFun (congrFun (congrFun h K) i) j)) x))
-  refine Subtype.ext (Prod.ext h1 (Subtype.ext (funext fun K => funext fun x => ?_)))
-  refine InnerProductSpace.ext_inner_left_basis o.toBasis fun i => ?_
-  rw [o.coe_toBasis, ← σ.property.div_eq, ← τ.property.div_eq, h1]
+  exact Subtype.ext (σ.property.ext τ.property h1)
 
 variable [BorelSpace V] [μ.IsAddHaarMeasure] {𝓑 : Set (Set V)} {𝓥 : Submodule ℝ (𝒯 → V → V)}
 
@@ -231,7 +236,8 @@ theorem isStressSpace_polyStress (hk : 1 ≤ k) (hb : IsConformingMesh b 𝓑)
         ⟨fun K => Ω.contDiff.comp ((hc K).of_le one_le_two),
           fun K L i j hf x hx => congrArg Ω (hv.trace_eq K L i j hf x hx),
           fun K i hf x hx => (congrArg Ω (hv.trace_eq_zero K i hf x hx)).trans (map_zero Ω)⟩
-      refine Eq.trans ?_ ((congrArg (2 * ·) (h2.sum_divergence_eq_zero μ hb)).trans (mul_zero 2))
+      refine Eq.trans ?_ ((congrArg (2 * ·)
+        (h2.isDisplacement.sum_divergence_eq_zero μ hb)).trans (mul_zero 2))
       rw [mul_sum]
       refine sum_congr rfl fun K _ => ?_
       rw [mul_left_comm, ← smul_eq_mul (2 : ℝ), ← simplexAverage_smul]

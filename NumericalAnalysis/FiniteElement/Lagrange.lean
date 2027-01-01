@@ -219,6 +219,13 @@ theorem coord_lagrangeNode (hk : k ≠ 0) (α : MultiIndex ι k) (i : ι) :
   rw [lagrangeNode, affine_sum_smul _ h1]
   simp [b.coord_apply]
 
+theorem lagrangeNode_mem (hk : k ≠ 0) (α : MultiIndex ι k) :
+    lagrangeNode b α ∈ convexHull ℝ (Set.range b) := by
+  rw [b.convexHull_eq_nonneg_coord]
+  intro i
+  rw [coord_lagrangeNode hk]
+  positivity
+
 /-- The binomial coefficients of a real number, as a product. -/
 theorem prod_sub_div_eq_choose (t : ℝ) (a : ℕ) :
     ∏ m ∈ range a, (t - m) / (m + 1) = Ring.choose t a := by
@@ -294,6 +301,12 @@ theorem eq_sum_lagrangeBasis (hk : k ≠ 0) {p : X → ℝ} (hp : p ∈ polySimp
   congr 1
   simp [Finset.sum_apply, lagrangeBasis_node hk]
 
+/-- **A polynomial that is zero on the simplex is zero**. -/
+theorem eq_zero_of_mem_polySimplex {p : X → ℝ} (hp : p ∈ polySimplex b k)
+    (h : ∀ x ∈ convexHull ℝ (Set.range b), p x = 0) : p = 0 := by
+  rw [eq_sum_lagrangeBasis k.succ_ne_zero (polySimplex_mono k.le_succ hp)]
+  exact sum_eq_zero fun α _ => by rw [h _ (lagrangeNode_mem k.succ_ne_zero α), zero_smul]
+
 /-- **Unisolvence of the Lagrange element** of degree `k`, in any dimension. -/
 theorem existsUnique_lagrange (b : AffineBasis ι ℝ X) (hk : k ≠ 0) (c : MultiIndex ι k → ℝ) :
     ∃! p, p ∈ polySimplex b k ∧ ∀ α, p (lagrangeNode b α) = c α := by
@@ -356,13 +369,6 @@ theorem lagrangeInterp_eq_self (hk : k ≠ 0) {p : X → ℝ} (hp : p ∈ polySi
   conv_rhs => rw [eq_sum_lagrangeBasis hk hp]
   ext x
   simp [lagrangeInterp, Finset.sum_apply]
-
-theorem lagrangeNode_mem (hk : k ≠ 0) (α : MultiIndex ι k) :
-    lagrangeNode b α ∈ convexHull ℝ (Set.range b) := by
-  rw [AffineBasis.convexHull_eq_nonneg_coord]
-  intro i
-  rw [coord_lagrangeNode hk]
-  positivity
 
 /-- **Vandermonde's identity** for the products of binomial coefficients of any number of terms. -/
 theorem sum_prod_choose (t : ι → ℝ) :

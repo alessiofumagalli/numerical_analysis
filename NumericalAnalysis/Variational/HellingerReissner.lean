@@ -71,6 +71,11 @@ theorem stressNorm_nonneg (τ : W) : 0 ≤ stressNorm N T d τ := Real.sqrt_nonn
 theorem norm_le_stressNorm (hd : 0 ≤ d) (τ : W) : ‖N τ‖ ≤ stressNorm N T d τ :=
   Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (by positivity))
 
+theorem norm_trace_le_stressNorm (hd : 0 < d) (τ : W) : ‖T τ‖ ≤ √d * stressNorm N T d τ := by
+  refine le_of_sq_le_sq ?_ (mul_nonneg (Real.sqrt_nonneg _) (stressNorm_nonneg _))
+  rw [mul_pow, Real.sq_sqrt hd.le, stressNorm_sq hd.le, mul_add, mul_div_cancel₀ _ hd.ne']
+  exact le_add_of_nonneg_left (by positivity)
+
 theorem stressNorm_neg (τ : W) : stressNorm N T d (-τ) = stressNorm N T d τ := by
   rw [stressNorm, map_neg, map_neg, norm_neg, norm_neg, stressNorm]
 
@@ -353,14 +358,22 @@ theorem isStableStress_of_divFree [FiniteDimensional ℝ Wh] [FiniteDimensional 
       have h7 := stressNorm_add_le (N := N) (T := T) hd τ₁ τ₂
       linarith
 
-/-- **The interpolant** of the error estimates, from any discrete stress `w`. -/
+/-- **The interpolant** of the error estimates, from any discrete stress `w`: `δ` bounds the part of
+the error of the divergence that the discrete displacements see. -/
 theorem IsStableStress.exists_interpolant [FiniteDimensional ℝ Uh] [FiniteDimensional ℝ Rh]
-    (hs : IsStableStress N T D d Wh Uh Rh C₀ C₁ C₂) (hd : 0 ≤ d) (σ : W) {w : W} (hw : w ∈ Wh) :
+    (hs : IsStableStress N T D d Wh Uh Rh C₀ C₁ C₂) (hd : 0 ≤ d) (σ : W) {w : W} (hw : w ∈ Wh)
+    {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ : ∀ v ∈ Uh, ⟪D (σ - w), v⟫_ℝ ≤ δ * ‖v‖) :
     ∃ z ∈ Wh, (∀ v ∈ Uh, ⟪D (σ - z), v⟫_ℝ = 0) ∧ (∀ r ∈ Rh, ⟪N (σ - z), r⟫_ℝ = 0) ∧
-      stressNorm N T d (σ - z) ≤ (1 + C₂) * stressNorm N T d (σ - w) + C₁ * ‖D (σ - w)‖ := by
-  obtain ⟨v, hv, hvn, hv'⟩ := exists_projection Uh (D (σ - w))
+      stressNorm N T d (σ - z) ≤ (1 + C₂) * stressNorm N T d (σ - w) + C₁ * δ := by
+  obtain ⟨v, hv, -, hv'⟩ := exists_projection Uh (D (σ - w))
   obtain ⟨r, hr, hrn, hr'⟩ := exists_projection Rh (N (σ - w))
   obtain ⟨τ, hτ, h1, h2, h3⟩ := hs.exists_stress v hv r hr
+  have hvn : ‖v‖ ≤ δ := by
+    have h4 := hv' v hv
+    rw [inner_sub_left, real_inner_self_eq_norm_sq, sub_eq_zero] at h4
+    have h5 := h4.symm.trans_le (hδ v hv)
+    by_contra! h6
+    nlinarith
   have hsub : σ - (w + τ) = σ - w - τ := sub_add_eq_sub_sub _ _ _
   refine ⟨w + τ, Wh.add_mem hw hτ, fun v' h => ?_, fun r' h => ?_, ?_⟩
   · rw [hsub, map_sub, inner_sub_left, h1 v' h, ← inner_sub_left, hv' v' h]

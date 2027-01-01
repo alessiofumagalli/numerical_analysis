@@ -2445,12 +2445,12 @@ $k\lambda_l$, which vanishes, and the coefficients of the others are the same.
 \begin{definition}\lean{lagrangeInterp}
 The interpolant is $I_kf=\sum_\alpha f(x_\alpha)\varphi_\alpha$.
 \end{definition}
-\begin{lemma}\lean{lagrangeInterp_node, lagrangeInterp_eq_self, lagrangeNode_mem}
-The nodes are in the simplex, $I_kf(x_\alpha)=f(x_\alpha)$, and $I_kp=p$ for $p\in\mathbb P_k$.
+\begin{lemma}\label{lem:lagrangeinterp}\lean{lagrangeInterp_node, lagrangeInterp_eq_self, lagrangeNode_mem, eq_zero_of_mem_polySimplex}
+The nodes are in the simplex, $I_kf(x_\alpha)=f(x_\alpha)$, and $I_kp=p$ for $p\in\mathbb P_k$. A polynomial that is zero on the simplex is zero.
 \end{lemma}
 \begin{proof}
-The barycentric coordinates $\alpha_i/k$ are nonnegative. The rest is the duality with the nodes and the unisolvence.
-\uses{lagrangeBasis_node, eq_sum_lagrangeBasis, coord_lagrangeNode}
+The barycentric coordinates $\alpha_i/k$ are nonnegative. The rest is the duality with the nodes and the unisolvence; for the last claim the degree is taken at least one.
+\uses{polySimplex_mono, lagrangeBasis_node, eq_sum_lagrangeBasis, coord_lagrangeNode}
 \mathlib{AffineBasis.convexHull_eq_nonneg_coord}
 \end{proof}
 \begin{lemma}[Vandermonde's identity]\label{lem:vandermonde}\lean{sum_prod_choose}
@@ -4115,8 +4115,8 @@ For every $i$ the integration by parts on the mesh gives $\sum_K\omega_K\overlin
 \mathlib{OrthonormalBasis.sum_inner_mul_inner, OrthonormalBasis.sum_repr}
 \end{proof}
 
-\begin{lemma}\label{lem:meandiv}\lean{IsVelocity.sum_divergence_eq_zero, IsEquilibrated.force_eq_zero}
-If $v$ is a conforming velocity, zero on the whole boundary, $\sum_K\omega_K\overline{\operatorname{div}v_K}=0$. If a stress in equilibrium with $f$ is zero on a simplex, $f$ is zero on that simplex.
+\begin{lemma}\label{lem:meandiv}\lean{IsDisplacement.sum_divergence_eq_zero, IsEquilibrated.force_eq_zero}
+If $w$ is a piecewise smooth displacement, zero on the whole boundary, $\sum_K\omega_K\overline{\operatorname{div}w_K}=0$. If a stress in equilibrium with $f$ is zero on a simplex, $f$ is zero on that simplex.
 \end{lemma}
 \begin{proof}
 Integration by parts with $q=1$. If $S=0$ on $K$, the rows $\sigma_i$ are zero on $K$; a convex set with interior points determines the derivatives at all its points, so $\nabla\sigma_i=0$ and $f_i=-\operatorname{div}\sigma_i=0$.
@@ -4269,7 +4269,7 @@ Let the mesh be conforming and in the ball of centre $x_0$ and radius $R$, with 
 $\operatorname{div}\Pi u$ is the average of $\operatorname{div}u$ on each simplex, so the products with $q$ and with $1$ do not change, and the second one is zero by Theorem~\ref{thm:meshparts}. Theorem~\ref{thm:rt0l2} holds with $\min(h_K,2R)$ instead of $h_K$, because the edges are in the ball, and the sum on the simplices gives
 \[ \norm{\Pi u}^2\le(d+1)\gamma\Bigl(\Bigl(1+\frac1d\Bigr)\norm u^2+\frac{(2R)^2}d\,\abs u_1^2\Bigr)\le C_{RT}\abs u_1^2 \]
 by Theorem~\ref{thm:friedrichs}. For the second claim let $c$ be the mean of $q$, $v_0$ the field of $q-c$, and $v=v_0+\frac cd(x-x_0)$, with divergence $\operatorname{div}v_0+c$. The products of $c$ with $q-c$ and with $\operatorname{div}v_0$ are zero, so $(q,\operatorname{div}v)=\norm{q-c}^2+\norm c^2=\norm q^2$. The norms of the two terms of $v$ are at most $\frac{\sqrt{C_{RT}}}\beta\norm{q-c}$ and $\frac Rd\norm c$: then Lemma~\ref{lem:addsq}.
-\uses{friedrichs_mesh, finrank_eq_of_affineBasis, BrokenL2.norm_sq_eq, IsPiecewiseC1.isDisplacement, trace_fderiv_rt0Interp_eq_average, simplexAverage_smul, measureReal_convexHull_pos, norm_rt0Interp_sq_le, add_sq_le_add_mul_add, isRT0Family_rt0Interp, sum_integral_mul_divergence, simplexAverage_mono, simplexAverage_const, rt0Field_mem}
+\uses{IsDisplacement.sum_divergence_eq_zero, friedrichs_mesh, finrank_eq_of_affineBasis, BrokenL2.norm_sq_eq, IsPiecewiseC1.isDisplacement, trace_fderiv_rt0Interp_eq_average, simplexAverage_smul, measureReal_convexHull_pos, norm_rt0Interp_sq_le, add_sq_le_add_mul_add, isRT0Family_rt0Interp, simplexAverage_mono, simplexAverage_const, rt0Field_mem}
 \mathlib{norm_add_le, LinearMap.trace_id, convexHull_min, convex_closedBall}
 \end{proof}
 \begin{remark}
@@ -5069,7 +5069,7 @@ $W$ is a real vector space of stresses. The deviatoric part $N:W\to X$, the trac
 \begin{definition}\lean{complianceForm, stressNorm}
 $a(\sigma,\tau)=\frac1{2\mu}\langle N\sigma,N\tau\rangle+\frac1{d(2\mu+d\lambda)}\langle T\sigma,T\tau\rangle$ and $\abs\tau_0^2=\norm{N\tau}^2+\frac1d\norm{T\tau}^2$. In Lean $a$ is the form of elasticity of Section~\ref{sec:elasticity} with other constants.
 \end{definition}
-\begin{lemma}\label{lem:complianceform}\lean{complianceForm_apply, complianceForm_isSymm, complianceForm_self_nonneg, complianceForm_self_bounds, stressNorm_sq, stressNorm_nonneg, norm_le_stressNorm, stressNorm_neg, stressNorm_add_le, exists_norm_eq_stressNorm, sqrt_mul_formNorm_le, norm_le_sqrt_mul_formNorm}
+\begin{lemma}\label{lem:complianceform}\lean{complianceForm_apply, complianceForm_isSymm, complianceForm_self_nonneg, complianceForm_self_bounds, stressNorm_sq, stressNorm_nonneg, norm_le_stressNorm, norm_trace_le_stressNorm, stressNorm_neg, stressNorm_add_le, exists_norm_eq_stressNorm, sqrt_mul_formNorm_le, norm_le_sqrt_mul_formNorm}
 $a$ is symmetric and $\norm{N\tau}^2\le2\mu\,a(\tau,\tau)\le\abs\tau_0^2$.
 \end{lemma}
 \begin{proof}
@@ -5128,11 +5128,11 @@ For $\tau\in W_h$ we have $\langle D\tau,v-u_h\rangle+\langle N\tau,r-p_h\rangle
 \mathlib{abs_real_inner_le_norm}
 \end{proof}
 \begin{theorem}[Interpolant]\label{thm:stressinterp}\lean{IsStableStress.exists_interpolant}
-Let $U_h$ and $R_h$ have finite dimension. For every $\sigma\in W$ and $w\in W_h$ there is a $z$ as in Theorem~\ref{thm:stresserror} with
-\[ \abs{\sigma-z}_0\le(1+C_2)\abs{\sigma-w}_0+C_1\norm{D(\sigma-w)} . \]
+Let $U_h$ and $R_h$ have finite dimension. Let $\sigma\in W$, $w\in W_h$ and $\delta\ge0$ with $\langle D(\sigma-w),v\rangle\le\delta\norm v$ for all $v\in U_h$, for instance $\delta=\norm{D(\sigma-w)}$. There is a $z$ as in Theorem~\ref{thm:stresserror} with
+\[ \abs{\sigma-z}_0\le(1+C_2)\abs{\sigma-w}_0+C_1\delta . \]
 \end{theorem}
 \begin{proof}
-$z=w+\tau$, with the $\tau$ of the stability for the projections of $D(\sigma-w)$ and $N(\sigma-w)$ on $U_h$ and $R_h$.
+$z=w+\tau$, with the $\tau$ of the stability for the projections of $D(\sigma-w)$ and $N(\sigma-w)$ on $U_h$ and $R_h$: the norm of the first one is at most $\delta$.
 \uses{stressNorm_add_le, stressNorm_neg, norm_le_stressNorm, exists_projection}
 \end{proof}
 \begin{theorem}[Stability from stresses without divergence]\label{thm:divfree}\lean{isStableStress_of_divFree}
@@ -5259,7 +5259,7 @@ By Lemma~\ref{lem:wedge} $A:\Omega_p=2(q_p+c_p)$, and with Theorem~\ref{thm:velo
 because $q_p$ and $\operatorname{div}\varphi_p$ have mean zero, the second one by Theorem~\ref{thm:meshparts}. For the norm,
 \[ \norm S\le\frac12\sum_p(d+2)C\norm{q_p}+\sqrt2\,\norm{c_p}\le\frac12\bigl((d+2)C+\sqrt2\bigr)\sum_p\norm{q_p+c_p} , \]
 and the last sum is at most $d\norm A$ by the Cauchy--Schwarz inequality for $d^2$ terms.
-\uses{IsVelocity.sum_divergence_eq_zero, frob_self, frob_velocityStress, BrokenL2.norm_sq_eq, inner_skew, norm_wedge_le_one, simplexAverage_smul, adjoint_wedge, simplexAverage_sum, BrokenL2.inner_def, frob_comm, frob_wedge_left, frob_velocityStress_self_le, BrokenL2.norm_sq_le, inner_gradL, wedge_apply, norm_gradOp, norm_eq_brokenNorm, frob_add_right, frob_smul_right, simplexAverage_congr}
+\uses{IsDisplacement.sum_divergence_eq_zero, IsVelocity.isDisplacement, IsDisplacement.sum_divergence_eq_zero, frob_self, frob_velocityStress, BrokenL2.norm_sq_eq, inner_skew, norm_wedge_le_one, simplexAverage_smul, adjoint_wedge, simplexAverage_sum, BrokenL2.inner_def, frob_comm, frob_wedge_left, frob_velocityStress_self_le, BrokenL2.norm_sq_le, inner_gradL, wedge_apply, norm_gradOp, norm_eq_brokenNorm, frob_add_right, frob_smul_right, simplexAverage_congr}
 \mathlib{OrthonormalBasis.sum_sq_inner_right, sq_sum_le_card_mul_sum_sq, norm_sum_le, norm_add_sq_real}
 \end{proof}
 By Theorem~\ref{thm:velocityequil} the stress $S$ has continuous normal components and no divergence: this is the second assumption of Theorem~\ref{thm:divfree}, with $B=c_R(d,C)$.
@@ -5272,8 +5272,8 @@ The mesh is conforming, of dimension $d$, with boundary $\mathcal B$, and $o_1,\
 \begin{definition}\lean{devL, devOp, traceOp, stressDivOp, constantOp, rotationOp, stressRow, rowMap}
 In the abstract theory of this section $N\tau=\operatorname{dev}S$, $T\tau=\operatorname{tr}S$ and $D\tau=g$, in $L^2$ with the norm of Frobenius. $\mathbb P_0$ is the space of the piecewise constant vector fields, and the rotations of the pressures $\mathcal Q$ are the functions of $\mathcal R(\mathcal Q)$ in $L^2$. The rows of $S$ are $\sigma_i=S^To_i$; conversely the vectors $t_1,\dots,t_d$ are the rows of $w\mapsto\sum_i(t_i\cdot w)\,o_i$.
 \end{definition}
-\begin{lemma}\label{lem:stressops}\lean{devL_apply, rowMap_apply, inner_rowMap, frob_rowMap, inner_gradL_one, norm_devOp, stressNorm_devOp, inner_gradOp_id}
-The squared norm of Frobenius of the map with rows $t_i$ is $\sum_i\abs{t_i}^2$. The norm of a stress is its norm in $L^2$,
+\begin{lemma}\label{lem:stressops}\lean{devL_apply, rowMap_apply, inner_rowMap, frob_rowMap, inner_gradL_one, eq_zero_of_gradL_eq_zero, norm_devOp, stressNorm_devOp, inner_gradOp_id}
+The squared norm of Frobenius of the map with rows $t_i$ is $\sum_i\abs{t_i}^2$, and a map with norm zero is zero. The norm of a stress is its norm in $L^2$,
 \[ \abs\tau_0^2=\norm{\operatorname{dev}S}^2+\frac1d\norm{\operatorname{tr}S}^2=\norm S^2 , \]
 and $(S,I)=\sum_K\omega_K\overline{\operatorname{tr}S_K}$.
 \end{lemma}
@@ -5290,14 +5290,22 @@ Let $\mathcal V$ be a space of velocities. A subspace $W_h$ of stresses is a \em
 \item $W_h$ contains $(S_\Omega(\nabla\varphi),0)$ for every $\varphi\in\mathcal V$ and every skew-symmetric $\Omega$.
 \end{itemize}
 \end{definition}
+\begin{lemma}[A stress from its rows]\label{lem:stressrows}\lean{IsStressSpace.exists_mem_of_rows}
+Let $t_1,\dots,t_d$ be fields of $RT_0$. There is $\tau=(S,g)\in W_h$ with $g\cdot o_i=\operatorname{div}t_i$ and, for every $B$ with values in the linear maps, continuous on each simplex and with mean of the trace zero,
+\[ \norm{B-S}^2\le\sum_i\norm{B^To_i-t_i}^2 . \]
+\end{lemma}
+\begin{proof}
+Let $S_0$ have the rows $t_i$ and $S=S_0-cI$, with $(S,I)=0$: the rows are in $RT_0$, the divergence does not change and the trace has mean zero. Then $B-S_0=(B-S)-cI$ with $(B-S,I)=0$, so $\norm{B-S}\le\norm{B-S_0}$, and the norm of a stress is the one of its rows.
+\uses{exists_sub_smul_orthogonal, frob_self, BrokenL2.norm_sq_eq, frob_adjoint_adjoint, isRT0Family_const, inner_rowMap, inner_gradOp_id, IsRT0Family.sub, simplexAverage_congr, inner_gradL_one}
+\end{proof}
 \begin{lemma}[The rows of $RT_0$ test the displacements]\label{lem:stressdiv}\lean{IsStressSpace.exists_div}
 Let the vertices be at distance at most $R$ from a point, $h_K^2\sum_i\abs{\nabla\lambda_i}^2\le\gamma$ on every simplex, where $h_K$ is a bound of its edges, and let the inf-sup condition of the continuous problem hold with constant $\beta$. For every $v\in\mathbb P_0$ there is $\tau\in W_h$ with
 \[ \norm v^2\le(v,D\tau),\qquad\abs\tau_0\le A\norm v,\qquad A^2=\frac{c_{RT}}{\beta^2}+\frac{R^2}{d^2} , \]
 where $c_{RT}$ is the constant of Theorem~\ref{thm:rt0infsup}.
 \end{lemma}
 \begin{proof}
-For every $i$ Theorem~\ref{thm:rt0infsup}, with the pressure $v\cdot o_i$, gives a field $t_i$ of $RT_0$ with $(v\cdot o_i,\operatorname{div}t_i)=\norm{v\cdot o_i}^2$ and $\norm{t_i}\le A\norm{v\cdot o_i}$. The stress $S$ with rows $t_i$ has $(v,\operatorname{div}S)=\norm v^2$ and $\norm S\le A\norm v$. The trace of $S-cI$ has mean zero for the $c$ with $(S-cI,I)=0$: its rows are in $RT_0$, the divergence does not change, and the norm does not grow.
-\uses{exists_sub_smul_orthogonal, BrokenL2.norm_sq_eq, isRT0Family_const, simplexAverage_sum, rt0_inf_sup, BrokenL2.inner_def, inner_rowMap, inner_gradOp_id, IsRT0Family.sub, simplexAverage_const, frob_rowMap, simplexAverage_congr, inner_gradL_one}
+For every $i$ Theorem~\ref{thm:rt0infsup}, with the pressure $v\cdot o_i$, gives a field $t_i$ of $RT_0$ with $(v\cdot o_i,\operatorname{div}t_i)=\norm{v\cdot o_i}^2$ and $\norm{t_i}\le A\norm{v\cdot o_i}$. The $\tau$ of Lemma~\ref{lem:stressrows} has $(v,D\tau)=\norm v^2$, and $\abs\tau_0\le A\norm v$ by the same lemma with $B=0$.
+\uses{IsStressSpace.exists_mem_of_rows, BrokenL2.norm_sq_eq, simplexAverage_sum, rt0_inf_sup, BrokenL2.inner_def, simplexAverage_const, simplexAverage_congr}
 \mathlib{OrthonormalBasis.sum_sq_inner_right}
 \end{proof}
 \begin{theorem}[Stability from a stable pair for the Stokes problem]\label{thm:weaksymstable}\lean{isStableStress_of_stokes}
@@ -5312,14 +5320,14 @@ Theorem~\ref{thm:divfree} is used.
 \item The displacements are tested by Lemma~\ref{lem:stressdiv}.
 \item The constant skew-symmetric $\Omega$ are in $W_h$: their rows are constant and the trace is zero. So Theorem~\ref{thm:divfreestress} gives, for every rotation $r$, a stress with $D\tau=0$, $\norm r^2\le(r,S)$ and $\norm S\le c_R\norm r$; and $(r,S)=(r,\operatorname{dev}S)$ because $r:I=0$.
 \end{itemize}
-\uses{BrokenL2.integral_congr, frob_self, exists_divFree_stress, frob_eq_zero_of_skew, BrokenL2.norm_sq_eq, frob_devPart_of_skew, IsEquilibrated.trace_le, isRT0Family_const, isStableStress_of_divFree, measureReal_convexHull_pos, frob_comm, BrokenL2.eq_zero_of_norm_eq_zero, frob_id_left, norm_eq_brokenNorm, IsEquilibrated.force_eq_zero, simplexAverage_const, norm_devOp, devL_apply, simplexAverage_congr, IsStressSpace.exists_div, stressNorm_devOp, inner_gradL_one}
+\uses{eq_zero_of_gradL_eq_zero, BrokenL2.integral_congr, exists_divFree_stress, frob_eq_zero_of_skew, BrokenL2.norm_sq_eq, frob_devPart_of_skew, IsEquilibrated.trace_le, isRT0Family_const, isStableStress_of_divFree, measureReal_convexHull_pos, frob_comm, BrokenL2.eq_zero_of_norm_eq_zero, frob_id_left, norm_eq_brokenNorm, IsEquilibrated.force_eq_zero, simplexAverage_const, norm_devOp, devL_apply, simplexAverage_congr, IsStressSpace.exists_div, stressNorm_devOp, inner_gradL_one}
 \end{proof}
 \begin{definition}\label{def:polystress}\lean{IsPolyStress, polyStress}
 $W_h^k$ is the space of the stresses whose entries are polynomials of degree at most $k$ on each simplex, with continuous normal components of the rows, piecewise constant divergence and trace with mean zero.
 \uses{IsPolyStress.add_smul, isPolyStress_zero}
 \end{definition}
-\begin{lemma}\lean{eq_sum_entries, mem_of_entries_mem, IsPolyStress.contDiff, IsPolyStress.contDiff_row, IsPolyStress.add_smul, isPolyStress_zero, finiteDimensional_polyStress}
-A linear map is $\sum_{i,j}(o_i\cdot Ao_j)\,o_i\otimes o_j$. If the entries of a function with values in the linear maps are in a vector space of functions, so is every linear function of it. $W_h^k$ is a vector space of finite dimension, and its elements are smooth on each simplex.
+\begin{lemma}\lean{eq_sum_entries, mem_of_entries_mem, IsPolyStress.contDiff, IsPolyStress.contDiff_row, IsPolyStress.add_smul, isPolyStress_zero, IsPolyStress.ext, finiteDimensional_polyStress}
+A linear map is $\sum_{i,j}(o_i\cdot Ao_j)\,o_i\otimes o_j$. If the entries of a function with values in the linear maps are in a vector space of functions, so is every linear function of it. $W_h^k$ is a vector space of finite dimension, its elements are smooth on each simplex, and $(S,g)\in W_h^k$ is determined by $S$.
 \end{lemma}
 \begin{proof}
 The first claim holds on the basis and gives the second one. The conditions that define $W_h^k$ are linear, and a stress is determined by its entries, in the spaces $\mathbb P_k$.
@@ -5331,7 +5339,7 @@ Let $k\ge1$ and let $\mathcal V$ be a space of continuous velocities of degree a
 \end{theorem}
 \begin{proof}
 The fields of $RT_0$ are affine with constant divergence. Let $\varphi\in\mathcal V$. The entries of $\nabla\varphi$ have degree $k$ by Lemma~\ref{lem:polyderiv}, and so have the ones of $S_\Omega(\nabla\varphi)$, which are linear functions of them. The normal components are continuous and the divergence is zero by Theorem~\ref{thm:velocityequil}. By Theorem~\ref{thm:velocitystress} the trace is $2\operatorname{tr}(\nabla\varphi\,\Omega)=2\operatorname{div}(\Omega\varphi)$, with mean zero because $\Omega\varphi$ is a conforming velocity.
-\uses{isEquilibrated_velocityStress, exists_rt0_eq, trace_velocityStress, IsPolyStress.contDiff_row, polySimplex_mono, simplexAverage_smul, contDiff_of_mem_lagrange, finiteDimensional_polyStress, affineMap_mem_polySimplex, fderiv_mem_polySimplex, mem_of_entries_mem, isVelocity_of_mem_lagrange, isStableStress_of_stokes, trace_velocityStressRow, IsVelocity.sum_divergence_eq_zero, simplexAverage_congr}
+\uses{IsDisplacement.sum_divergence_eq_zero, IsVelocity.isDisplacement, isEquilibrated_velocityStress, exists_rt0_eq, trace_velocityStress, IsPolyStress.contDiff_row, polySimplex_mono, simplexAverage_smul, contDiff_of_mem_lagrange, finiteDimensional_polyStress, affineMap_mem_polySimplex, fderiv_mem_polySimplex, mem_of_entries_mem, isVelocity_of_mem_lagrange, isStableStress_of_stokes, trace_velocityStressRow, IsDisplacement.sum_divergence_eq_zero, simplexAverage_congr}
 \mathlib{LinearMap.trace_comp_comm', ContDiffAt.isSymmSndFDerivAt}
 \end{proof}
 \begin{theorem}[Three elements]\label{thm:threeelements}\lean{isStableStress_taylorHood, isStableStress_br, isStableStress_mini}
@@ -5348,6 +5356,52 @@ Theorem~\ref{thm:polystress} with the pairs of Theorem~\ref{thm:pairs}. The degr
 \end{proof}
 \begin{remark}
 For $d=2$ and $k=1$ the second case is the element of lowest order of Arnold, Falk and Winther \cite{AFW07}: rows in $BDM_1$, piecewise constant displacements and rotations. In dimension three that element is stable too, but the proof uses other stresses \cite[Section 9.4.2]{BBF}, and it is not done here. PEERS \cite{ABD84} has the rotations of the third case and fewer stresses: the rows are in $RT_0$ with one more divergence-free bubble for each simplex. The use of these three pairs is indicated in \cite[Remarks 9.4.1, 9.4.4, Example 9.4.1]{BBF}, for Taylor--Hood with rows in $RT_1$ and piecewise linear displacements. The constants are not computed there: the explicit values have no second source.
+\end{remark}
+
+\subsection*{Error of the elements with weak symmetry}
+$G$ and $l$ are the constants of Lam\'e, and $u$ is the exact solution of Section~\ref{sec:elasticity}, zero on the whole boundary, with stress $S=2G\varepsilon(u)+l\operatorname{div}u\,I$ and rows $\sigma_i$.
+\begin{definition}\lean{IsElasticSolution.stress, IsElasticSolution.rotation, IsElasticSolution.field}
+$\sigma=(S,-f)$ is the exact stress with its divergence, and $\rho=\nabla u-\varepsilon(u)$ is the rotation.
+\uses{IsEquilibrated.continuousOn_stress, IsEquilibrated.continuousOn_force}
+\end{definition}
+\begin{theorem}[Consistency]\label{thm:weaksymcons}\lean{IsElasticSolution.isStressSolution, IsElasticSolution.mean_trace}
+Let $G>0$ and $l\ge0$. For every space $W_h$ of stresses with continuous normal components $\sigma$, $u$ and $\rho$ satisfy the equations of Hellinger and Reissner: for all $\tau\in W_h$
+\[ a(\sigma,\tau)+(\operatorname{div}\tau,u)+(\tau,\rho)=0 , \]
+and $S$ is orthogonal to the skew-symmetric fields. The trace of $S$ has mean zero.
+\end{theorem}
+\begin{proof}
+At every point the energy is $\varepsilon(u):\tau$, because the compliance inverts Hooke's law, and $\varepsilon(u):\tau+\rho:\tau=\nabla u:\tau$. So the sum is the principle of virtual work for the stress $\tau$ and the displacement $u$, Theorem~\ref{thm:virtualwork}. The trace of $S$ is $(2G+dl)\operatorname{div}u$, with mean zero by Lemma~\ref{lem:meandiv}.
+\uses{frob_eq_zero_of_skew, IsEquilibrated.weak, frob_devPart_of_skew, IsPiecewiseC1.isDisplacement, adjoint_hooke, complianceForm_apply, simplexAverage_smul, adjoint_symPart, IsDisplacement.sum_divergence_eq_zero, BrokenL2.inner_eq_integral, trace_hooke, frob_comm, compliance_hooke, frob_add_right, frob_compliance, simplexAverage_const, devL_apply, frob_smul_right, simplexAverage_congr, inner_gradL_one}
+\end{proof}
+\begin{lemma}[Interpolation]\label{lem:stressinterp}\lean{norm_rt0Interp_sub_sq_le, IsStressSpace.exists_interp}
+Let $h_K$ be a bound of the edges of $K$ and $h_K^2\sum_i\abs{\nabla\lambda_i}^2\le\gamma$. If $\abs{\nabla v}\le M$ on $K$, the interpolant of $v$ in $RT_0$ satisfies $\abs{I_hv-v}^2\le(d+1)\gamma(Mh_K)^2$ on $K$. Let $\tau$ be a stress with rows $\sigma_i$, piecewise $C^1$ with continuous normal components, and trace with mean zero, with $\abs{\nabla\sigma_i}\le M_{i,K}$. In every space $W_h$ for the weak symmetry there is $w$ with $(\operatorname{div}(\tau-w),v)=0$ for all $v\in\mathbb P_0$ and
+\[ \abs{\tau-w}_0\le\eta,\qquad\eta^2=(d+1)\gamma\sum_K\omega_K\,h_K^2\sum_iM_{i,K}^2 . \]
+\end{lemma}
+\begin{proof}
+$\abs{I_hv-v}\le Mh_K^2\sum_i\abs{\nabla\lambda_i}$, and $(\sum_i\abs{\nabla\lambda_i})^2\le(d+1)\sum_i\abs{\nabla\lambda_i}^2$. For the stress take the $w$ of Lemma~\ref{lem:stressrows} with $t_i=I_h\sigma_i$: on each simplex the divergence of $I_h\sigma_i$ is the average of the one of $\sigma_i$.
+\uses{isFaceMeasure_simplexMeasure, norm_rt0Interp_sub_le, trace_fderiv_rt0Interp_eq_average, simplexAverage_smul, simplexAverage_sum, sq_linear_le_sum, IsStressSpace.exists_mem_of_rows, isRT0Family_rt0Interp, simplexAverage_mono, simplexAverage_const, simplexAverage_congr, simplexAverage_sub, rt0Field_mem}
+\end{proof}
+\begin{theorem}[Error estimates]\label{thm:weaksymerror}\lean{weakSymmetry_fem_error}
+Let $W_h$, with the displacements $\mathbb P_0$ and the rotations of $\mathcal Q$, be stable with constants $C_0,C_1,C_2$, as in Theorem~\ref{thm:weaksymstable}, and let $(\sigma_h,u_h,\rho_h)$ be the discrete solution. For every discrete rotation $r$ let $\epsilon=\norm{\rho-r}$, and let $v$ be the projection of $u$ on $\mathbb P_0$. With $\eta$ of Lemma~\ref{lem:stressinterp} for the exact stress and $E=(1+C_2)\eta$,
+\begin{align*}
+\norm{\operatorname{dev}(S-S_h)}^2&\le E^2+(2G\epsilon)^2,&\norm{\operatorname{tr}(S-S_h)}&\le\sqrt d\,E+C_0(E+2G\epsilon),\\
+\norm{v-u_h}&\le C_1\Bigl(\frac E{2G}+2\epsilon\Bigr),&\norm{r-\rho_h}&\le C_2\Bigl(\frac E{2G}+2\epsilon\Bigr).
+\end{align*}
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:weaksymcons} the exact solution satisfies the discrete equations. Theorem~\ref{thm:stressinterp} with $w$ of Lemma~\ref{lem:stressinterp} and $\delta=0$ gives $\abs{\sigma-z}_0\le E$, and the claims are the ones of Theorems~\ref{thm:stresserror} and~\ref{thm:stressmult}, with $\norm{\operatorname{tr}(\sigma-z)}\le\sqrt d\,\abs{\sigma-z}_0$.
+\uses{IsStressSpace.exists_interp, norm_trace_le_stressNorm, stressNorm_nonneg, IsStableStress.stress_error, IsStableStress.exists_interpolant, IsStableStress.multiplier_error, IsElasticSolution.isStressSolution, IsElasticSolution.mean_trace, stressNorm_devOp}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:weaksymex}\lean{existsUnique_weakSymmetry}
+Let the stresses $W_h^k$, with the displacements $\mathbb P_0$ and the rotations of $\mathcal Q$, be stable, as in Theorem~\ref{thm:threeelements}, with $G>0$ and $l\ge0$. For all data the discrete problem has exactly one solution.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:stressex}. If a stress of $W_h^k$ has norm zero its entries are zero on each simplex, hence everywhere by Lemma~\ref{lem:lagrangeinterp}, and so is its divergence. A piecewise constant displacement and a piecewise affine rotation with norm zero are zero at the vertices of each simplex.
+\uses{eq_zero_of_mem_polySimplex, eq_zero_of_gradL_eq_zero, affine_ext, isPolyStress_zero, finiteDimensional_polyStress, measureReal_convexHull_pos, eq_sum_entries, BrokenL2.eq_zero_of_norm_eq_zero, IsPolyStress.ext, stressNorm_devOp, IsStableStress.existsUnique}
+\end{proof}
+The constants do not depend on $l$: the elements do not lock for nearly incompressible materials. The stress has order one in $h$, and the displacement $u_h$ is at distance of order one from the projection of $u$, if the rotations have order one.
+\begin{remark}
+\cite[Theorem 9.3.1]{BBF} and \cite{AFW07} have the same structure, with constants not computed. Here the interpolation is in $RT_0$ for all the elements. With rows of degree one and piecewise linear rotations the interpolation in $BDM_1$ would give order two for the stress; this is not done here.
 \end{remark}
 
 \section{Hilbert complexes and the Hodge Laplacian}\label{sec:hilbertcomplex}

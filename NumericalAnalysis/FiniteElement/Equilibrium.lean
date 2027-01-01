@@ -131,18 +131,15 @@ theorem IsEquilibrated.force_eq_zero (h : IsEquilibrated b 𝓝 o f S s s') {K :
 variable [Fintype 𝒯] [MeasurableSpace V] [BorelSpace V] (μ : Measure V) [μ.IsAddHaarMeasure]
 
 omit [FiniteDimensional ℝ V] in
-/-- **The divergence of a velocity has mean zero**, if the velocity is zero on the boundary. -/
-theorem IsVelocity.sum_divergence_eq_zero {𝓑 : Set (Set V)} {v : 𝒯 → V → V}
-    (hv : IsVelocity b 𝓑 v) (hb : IsConformingMesh b 𝓑) :
-    ∑ K, μ.real (convexHull ℝ (Set.range (b K))) *
-      simplexAverage (b K) (fun x => LinearMap.trace ℝ V (fderiv ℝ (v K) x)) = 0 := by
-  have h := sum_integral_mul_divergence μ hb (v := v) (v' := fun K => fderiv ℝ (v K))
-    (fun K x _ => ((hv.contDiff K).differentiable one_ne_zero x).hasFDerivAt.hasFDerivWithinAt)
-    (fun K => ((hv.contDiff K).continuous_fderiv one_ne_zero).continuousOn)
+/-- **The divergence has mean zero**, if the displacement is zero on the whole boundary. -/
+theorem IsDisplacement.sum_divergence_eq_zero {𝓑 : Set (Set V)} (hw : IsDisplacement b 𝓑 w w')
+    (hb : IsConformingMesh b 𝓑) : ∑ K, μ.real (convexHull ℝ (Set.range (b K))) *
+      simplexAverage (b K) (fun x => LinearMap.trace ℝ V (w' K x)) = 0 := by
+  have h := sum_integral_mul_divergence μ hb hw.hasFDerivWithinAt hw.continuousOn
     (q := fun _ _ => 1) (q' := fun _ _ => 0)
     (fun _ x _ => hasFDerivWithinAt_const _ x _) (fun _ => continuousOn_const)
-    (fun K L i j h x hx => ⟨hv.trace_eq K L i j h x hx, rfl⟩) hv.trace_eq_zero
-  have h0 : ∀ K, simplexAverage (b K) (fun x => (0 : V →L[ℝ] ℝ) (v K x)) = 0 := fun K =>
+    (fun K L i j h x hx => ⟨hw.trace_eq K L i j h x hx, rfl⟩) hw.trace_eq_zero
+  have h0 : ∀ K, simplexAverage (b K) (fun x => (0 : V →L[ℝ] ℝ) (w K x)) = 0 := fun K =>
     simplexAverage_const (b K) (0 : ℝ)
   simpa only [h0, mul_zero, sum_const_zero, neg_zero, one_mul] using h
 
