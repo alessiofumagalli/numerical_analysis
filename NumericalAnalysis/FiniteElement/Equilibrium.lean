@@ -55,6 +55,16 @@ structure IsDisplacement (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓓 : 
     ∀ x ∈ convexHull ℝ (meshFace b K i), w K x = w L x
   trace_eq_zero : ∀ K i, meshFace b K i ∈ 𝓓 → ∀ x ∈ convexHull ℝ (meshFace b K i), w K x = 0
 
+theorem IsDisplacement.sub {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓓 : Set (Set V)}
+    {v w : 𝒯 → V → V} {v' w' : 𝒯 → V → V →L[ℝ] V} (hv : IsDisplacement b 𝓓 v v')
+    (hw : IsDisplacement b 𝓓 w w') : IsDisplacement b 𝓓 (v - w) (v' - w') where
+  hasFDerivWithinAt K x hx := (hv.hasFDerivWithinAt K x hx).sub (hw.hasFDerivWithinAt K x hx)
+  continuousOn K := (hv.continuousOn K).sub (hw.continuousOn K)
+  trace_eq K L i j hf x hx := congrArg₂ (· - ·) (hv.trace_eq K L i j hf x hx)
+    (hw.trace_eq K L i j hf x hx)
+  trace_eq_zero K i hf x hx := (congrArg₂ (· - ·) (hv.trace_eq_zero K i hf x hx)
+    (hw.trace_eq_zero K i hf x hx)).trans (sub_zero 0)
+
 theorem IsVelocity.isDisplacement {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓓 : Set (Set V)}
     {w : 𝒯 → V → V} (h : IsVelocity b 𝓓 w) : IsDisplacement b 𝓓 w fun K => fderiv ℝ (w K) where
   hasFDerivWithinAt K x _ :=

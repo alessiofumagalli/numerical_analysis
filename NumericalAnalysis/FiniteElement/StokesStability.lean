@@ -243,25 +243,31 @@ theorem le_sum_coord_mul_sq (o : OrthonormalBasis κ ℝ V) (b : AffineBasis (Fi
   have h2 := card_nsmul_le_sum univ _ 1 fun i (_ : i ∈ univ) => h1 i
   simpa using h2
 
-/-- **The shape constant** of a regular mesh, in dimension `d = n + 1`. -/
-theorem IsRegularMesh.shape_le [Fintype 𝒯] {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {ω h : 𝒯 → ℝ}
-    {N : ℕ} {ρ γ : ℝ} (hr : IsRegularMesh b o ω h N ρ γ) (K : 𝒯) (v : V) :
-    h K * ∑ i, |((b K).coord i).linear v| ≤ √((n + 2) * γ) * ‖v‖ := by
-  have hγ := hr.shape_nonneg
+/-- **The shape constant** of a simplex, in dimension `d = n + 1`. -/
+theorem mul_sum_abs_coord_linear_le (b : AffineBasis (Fin (n + 2)) ℝ V) {h γ : ℝ}
+    (hγh : (∑ k, ∑ i, (b.coord i).linear (o k) ^ 2) * h ^ 2 ≤ γ) (v : V) :
+    h * ∑ i, |(b.coord i).linear v| ≤ √((n + 2) * γ) * ‖v‖ := by
+  have hγ : 0 ≤ γ := (mul_nonneg (sum_nonneg fun _ _ => sum_nonneg fun _ _ => sq_nonneg _)
+    (sq_nonneg _)).trans hγh
   refine le_of_sq_le_sq ?_ (by positivity)
   rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
-  have h1 : (∑ i, |((b K).coord i).linear v|) ^ 2 ≤ (n + 2) * ((∑ k, ∑ i,
-      ((b K).coord i).linear (o k) ^ 2) * ‖v‖ ^ 2) := by
+  have h1 : (∑ i, |(b.coord i).linear v|) ^ 2 ≤ (n + 2) * ((∑ k, ∑ i,
+      (b.coord i).linear (o k) ^ 2) * ‖v‖ ^ 2) := by
     refine sq_sum_le_card_mul_sum_sq.trans ?_
     rw [card_univ, Fintype.card_fin, sum_comm, sum_mul]
     push_cast
     refine mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => ?_) (by positivity)
     rw [sq_abs]
     exact sq_linear_le_sum o _ v
-  calc _ ≤ h K ^ 2 * ((n + 2) * ((∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * ‖v‖ ^ 2)) :=
+  calc _ ≤ h ^ 2 * ((n + 2) * ((∑ k, ∑ i, (b.coord i).linear (o k) ^ 2) * ‖v‖ ^ 2)) :=
         mul_le_mul_of_nonneg_left h1 (sq_nonneg _)
-    _ = (n + 2) * ((∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2) * ‖v‖ ^ 2 := by ring
-    _ ≤ _ := by gcongr; exact hr.height_le K
+    _ = (n + 2) * ((∑ k, ∑ i, (b.coord i).linear (o k) ^ 2) * h ^ 2) * ‖v‖ ^ 2 := by ring
+    _ ≤ _ := by gcongr
+
+theorem IsRegularMesh.shape_le [Fintype 𝒯] {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {ω h : 𝒯 → ℝ}
+    {N : ℕ} {ρ γ : ℝ} (hr : IsRegularMesh b o ω h N ρ γ) (K : 𝒯) (v : V) :
+    h K * ∑ i, |((b K).coord i).linear v| ≤ √((n + 2) * γ) * ‖v‖ :=
+  mul_sum_abs_coord_linear_le (b K) (hr.height_le K) v
 
 variable [FiniteDimensional ℝ V] [Fintype 𝒯] [MeasurableSpace V] (μ : Measure V)
 

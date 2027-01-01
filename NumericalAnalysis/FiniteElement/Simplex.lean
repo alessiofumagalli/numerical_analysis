@@ -6,6 +6,7 @@ Authors: Alessio Fumagalli
 module
 
 public import NumericalAnalysis.Analysis.ConvexCombination
+public import NumericalAnalysis.LinearAlgebra.AffineBasis
 
 /-!
 # Linear interpolation on a simplex
@@ -34,14 +35,15 @@ section NormedSpace
 variable [NormedSpace ℝ X]
 
 /-- The affine function with the values of `g` at the vertices. -/
-noncomputable def p1Interp (b : AffineBasis ι ℝ X) (g : X → E) (x : X) : E :=
-  ∑ i, b.coord i x • g (b i)
+noncomputable def p1Interp (b : AffineBasis ι ℝ X) (g : X → E) : X →ᵃ[ℝ] E :=
+  vertexAffine b fun i => g (b i)
+
+theorem p1Interp_apply (b : AffineBasis ι ℝ X) (g : X → E) (x : X) :
+    p1Interp b g x = ∑ i, b.coord i x • g (b i) := vertexAffine_apply b _ x
 
 /-- The interpolant has the values of `g` at the vertices. -/
 theorem p1Interp_vertex (b : AffineBasis ι ℝ X) (g : X → E) (i : ι) :
-    p1Interp b g (b i) = g (b i) := by
-  classical
-  simp [p1Interp, b.coord_apply]
+    p1Interp b g (b i) = g (b i) := vertexAffine_vertex b _ i
 
 end NormedSpace
 
@@ -58,11 +60,10 @@ theorem norm_sub_p1Interp_le (hM0 : 0 ≤ M)
       ‖g' y - g' x‖ ≤ M * ‖y - x‖) (hh : ∀ i j, ‖b i - b j‖ ≤ h) {x : X}
     (hx : x ∈ convexHull ℝ (Set.range b)) :
     ‖p1Interp b g x - g x‖ ≤ M / 4 * (1 - 1 / Fintype.card ι) * h ^ 2 := by
-  have hw : ∀ i, 0 ≤ b.coord i x := by
-    rw [AffineBasis.convexHull_eq_nonneg_coord] at hx
-    exact hx
+  have hw : ∀ i, 0 ≤ b.coord i x := coord_nonneg_of_mem hx
   have hz := b.linear_combination_coord_eq_self x
   have hw1 := b.sum_coord_apply_eq_one x
+  rw [p1Interp_apply]
   refine (norm_sum_smul_sub_le (convex_convexHull ℝ _) hg hM hw hw1 hz fun i =>
     subset_convexHull ℝ _ (Set.mem_range_self i)).trans ?_
   have h1 := mul_le_mul_of_nonneg_left (sum_mul_norm_sub_sq_le hw hw1 hz hh)
@@ -80,28 +81,14 @@ theorem norm_fderiv_sub_p1Interp_le
     (hx : x ∈ convexHull ℝ (Set.range b)) (v : X) :
     ‖∑ i, (b.coord i).linear v • g (b i) - g' x v‖ ≤
       M / 2 * h ^ 2 * ∑ i, |(b.coord i).linear v| := by
-  have hdiff : ∀ i, (b.coord i).linear v = b.coord i (x + v) - b.coord i x := fun i => by
-    rw [add_comm x v, ← vadd_eq_add, AffineMap.map_vadd, vadd_eq_add, add_sub_cancel_right]
-  have h0 : ∑ i, (b.coord i).linear v = 0 := by
-    simp only [hdiff, sum_sub_distrib, b.sum_coord_apply_eq_one, sub_self]
-  have h1 : ∑ i, (b.coord i).linear v • (b i - x) = v := by
-    simp only [smul_sub, sum_sub_distrib, ← sum_smul, h0, zero_smul, sub_zero]
-    simp only [hdiff, sub_smul, sum_sub_distrib, b.linear_combination_coord_eq_self,
-      add_sub_cancel_left]
   have h2 : ∑ i, (b.coord i).linear v • g (b i) - g' x v =
       ∑ i, (b.coord i).linear v • (g (b i) - g x - g' x (b i - x)) := by
     have h3 : ∑ i, (b.coord i).linear v • g' x (b i - x) = g' x v := by
-      simp only [← map_smul, ← map_sum, h1]
+      simp only [← map_smul, ← map_sum, sum_coord_linear_smul_sub]
     simp only [smul_sub (_ : ℝ) (_ - g x), h3, sum_sub_distrib]
-    simp only [smul_sub, sum_sub_distrib, ← sum_smul, h0, zero_smul, sub_zero]
-  have hball : ∀ i, ‖b i - x‖ ≤ h := fun i => by
-    have h4 : x ∈ Metric.closedBall (b i) h := by
-      refine convexHull_min ?_ (convex_closedBall _ _) hx
-      rintro _ ⟨j, rfl⟩
-      rw [mem_closedBall_iff_norm]
-      exact hh j i
-    rw [← norm_neg, neg_sub]
-    exact mem_closedBall_iff_norm.mp h4
+    simp only [smul_sub, sum_sub_distrib, ← sum_smul, sum_coord_linear, zero_smul, sub_zero]
+  have hball : ∀ i, ‖b i - x‖ ≤ h := fun i =>
+    norm_sub_le_of_mem_convexHull hh (subset_convexHull ℝ _ ⟨i, rfl⟩) hx
   rw [h2, mul_sum]
   refine (norm_sum_le _ _).trans (sum_le_sum fun i _ => ?_)
   rw [norm_smul, Real.norm_eq_abs, mul_comm]

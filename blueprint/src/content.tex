@@ -2347,24 +2347,24 @@ The coordinates have sum one, and $\nabla\lambda_i\cdot(b_i-b_j)=1$ for $j\ne i$
 \uses{coord_linear_sub, sum_coord_linear}
 \mathlib{InnerProductSpace.toDual_symm_apply}
 \end{proof}
-\begin{definition}\lean{p1Interp}
-The interpolant is $Ig(x)=\sum_i\lambda_i(x)g(b_i)$.
+\begin{definition}\lean{p1Interp, p1Interp_apply}
+The interpolant $Ig$ is the affine map with the values $g(b_i)$ at the vertices: $Ig(x)=\sum_i\lambda_i(x)g(b_i)$.
+\uses{vertexAffine_apply}
 \end{definition}
 \begin{theorem}[Interpolation error]\lean{p1Interp_vertex, norm_sub_p1Interp_le}
 $Ig(b_i)=g(b_i)$, and in the simplex $\norm{Ig-g}\le\frac M4\bigl(1-\frac1n\bigr)h^2=\frac M4\,\frac d{d+1}\,h^2$.
 \end{theorem}
 \begin{proof}
 $x=\sum_i\lambda_i(x)b_i$ is a convex combination of the vertices: apply Section~\ref{sec:convex}, with the bound of the variance.
-\uses{norm_sum_smul_sub_le, sum_mul_norm_sub_sq_le, p1Interp}
-\mathlib{AffineBasis.linear_combination_coord_eq_self, AffineBasis.sum_coord_apply_eq_one, AffineBasis.convexHull_eq_nonneg_coord, AffineBasis.coord_apply}
+\uses{vertexAffine_vertex, coord_nonneg_of_mem, p1Interp_apply, norm_sum_smul_sub_le, sum_mul_norm_sub_sq_le, p1Interp}
+\mathlib{AffineBasis.linear_combination_coord_eq_self, AffineBasis.sum_coord_apply_eq_one}
 \end{proof}
 \begin{theorem}[Error of the derivative]\lean{norm_fderiv_sub_p1Interp_le}
 For $x$ in the simplex and every $v$, $\norm{\partial_vIg-g'(x)v}\le\frac M2h^2\sum_i\abs{\partial_v\lambda_i}$.
 \end{theorem}
 \begin{proof}
 $\sum_i\partial_v\lambda_i=0$ and $\sum_i\partial_v\lambda_i\,(b_i-x)=v$, so the error is $\sum_i\partial_v\lambda_i\bigl(g(b_i)-g(x)-g'(x)(b_i-x)\bigr)$, and $\norm{b_i-x}\le h$.
-\uses{norm_sub_sub_fderiv_le}
-\mathlib{AffineBasis.sum_coord_apply_eq_one, AffineBasis.linear_combination_coord_eq_self, convexHull_min, convex_closedBall}
+\uses{norm_sub_le_of_mem_convexHull, sum_coord_linear_smul_sub, sum_coord_linear, norm_sub_sub_fderiv_le}
 \end{proof}
 \begin{remark}
 For $d=1$ the first constant is $\frac M8$, that of linear interpolation. The second estimate has the factor $h^2$ over the smallest height, that is $h$ on shape regular meshes.
@@ -2400,7 +2400,7 @@ $g(x)=\sum_i\lambda_i(x)g(a_i)$ for $g$ affine. The monomials are finitely many,
 \uses{affine_apply_eq_sum, contDiff_affineMap, sum_coord_mem_polySimplex, prod_mem_polySimplex}
 \mathlib{FiniteDimensional.span_of_finite, Submodule.span_induction}
 \end{proof}
-\begin{lemma}[Derivatives]\label{lem:polyderiv}\lean{fderiv_affineMap, fderiv_mem_polySimplex}
+\begin{lemma}[Derivatives]\label{lem:polyderiv}\lean{hasFDerivAt_affineMap, fderiv_affineMap, fderiv_mem_polySimplex}
 The derivative of an affine map is its linear part. If $f\in\mathbb P_k$, then $\partial_wf\in\mathbb P_{k-1}$ for every direction $w$, and $\partial_wf=0$ if $k=0$.
 \end{lemma}
 \begin{proof}
@@ -2562,8 +2562,8 @@ $\sum_i\lambda_i^2(3-2\lambda_i)+6\sum_s\lambda_s=1$. If $\abs{F_i}\le A$, $\abs
 \begin{proof}
 The identity is the reproduction of the constant one. Let $P$ be the first sum and $e=\sum_s\lambda_s$, so that $P=1-6e$ and $0\le e\le\frac16$ on the simplex. The term with $G$ is at most $B\sum_i\lambda_i^2(1-\lambda_i)\le BP$, and the coefficients of the $\lambda_s$ are at most
 $27C+21A+6B$. The sum is $AP+BP+(27C+21A+6B)e=A+B+15Ae+27Ce$.
-\uses{one_mem_polySimplex_one, polySimplex_mono, eq_hermiteSimplex}
-\mathlib{AffineBasis.convexHull_eq_nonneg_coord, Finset.abs_sum_le_sum_abs}
+\uses{coord_nonneg_of_mem, one_mem_polySimplex_one, polySimplex_mono, eq_hermiteSimplex}
+\mathlib{Finset.abs_sum_le_sum_abs}
 \end{proof}
 \begin{theorem}[Interpolation error]\lean{faceBarycentre_mem, abs_hermiteInterp_sub_le}
 Let $u$ be of class $C^4$ near the simplex, $\norm{D^4u}\le M$ on it, and let $h$ bound the lengths of the edges. Then on the simplex $\abs{Iu-u}\le\frac M2h^4$, in any dimension.
@@ -2580,12 +2580,12 @@ gradient continuous in the vertices, but they are not of class $C^1$ for $d\ge2$
 
 \section{Integrals on simplices}\label{sec:simplexint}
 A simplex of dimension $n$ has the vertices $p_0,\dots,p_n$ in a normed space $X$ of any dimension, and $\partial_ip$ is the list without $p_i$, the face opposite to $p_i$.
-\begin{lemma}[Barycentric coordinates]\lean{coord_linear_sub, sum_coord_linear, sum_coord_linear_smul_sub, coord_linear_sum_smul_sub, affine_sum_smul, affine_apply_eq_sum, vertexAffine, vertexAffine_apply, vertexAffine_vertex, affine_ext}
+\begin{lemma}[Barycentric coordinates]\lean{coord_linear_sub, sum_coord_linear, sum_coord_linear_smul_sub, coord_linear_sum_smul_sub, affine_sum_smul, affine_apply_eq_sum, vertexAffine, vertexAffine_apply, vertexAffine_vertex, affine_ext, coord_nonneg_of_mem, norm_map_sub_vertexAffine_le}
 Let $b$ be an affine basis with coordinates $\lambda_i$. Then
-$\partial_{x-y}\lambda_i=\lambda_i(x)-\lambda_i(y)$, $\sum_i\partial_w\lambda_i=0$, $\sum_i\partial_w\lambda_i\,(b_i-p)=w$ for every $p$, $\partial_w\lambda_i=t_i-\lambda_i(p)\sum_lt_l$ for $w=\sum_lt_l(b_l-p)$, and $f=\sum_j\lambda_jf(b_j)$ for $f$ affine; more generally $f(\sum_it_ip_i)=\sum_it_if(p_i)$ if $\sum_it_i=1$.
+$\partial_{x-y}\lambda_i=\lambda_i(x)-\lambda_i(y)$, $\sum_i\partial_w\lambda_i=0$, $\sum_i\partial_w\lambda_i\,(b_i-p)=w$ for every $p$, $\partial_w\lambda_i=t_i-\lambda_i(p)\sum_lt_l$ for $w=\sum_lt_l(b_l-p)$, and $f=\sum_j\lambda_jf(b_j)$ for $f$ affine; more generally $f(\sum_it_ip_i)=\sum_it_if(p_i)$ if $\sum_it_i=1$. In the simplex $\lambda_i\ge0$, and if $L$ is linear and $\norm{L(y-f(b_i))}\le R$ for every $i$, then $\norm{L(y-f(x))}\le R$ for $x$ in the simplex.
 \end{lemma}
 \begin{proof}
-$\lambda_i$ is affine, $\sum_i\lambda_i=1$ and $\sum_i\lambda_i(x)b_i=x$.
+$\lambda_i$ is affine, $\sum_i\lambda_i=1$ and $\sum_i\lambda_i(x)b_i=x$. For the last claim $y-f(x)=\sum_i\lambda_i(x)(y-f(b_i))$.
 \mathlib{AffineMap.linear_apply_vsub, AffineBasis.sum_coord_apply_eq_one, AffineBasis.linear_combination_coord_eq_self, AffineMap.decomp}
 \end{proof}
 \begin{definition}\lean{cornerSimplex, bary, simplexPoint, simplexAverage, simplexMeasure, permCorner}
@@ -3156,7 +3156,7 @@ The gradient of the linear interpolant of $g$ is $E_\sigma$ with $\sigma_{ij}=g(
 \end{theorem}
 \begin{proof}
 $\sum_i\lambda_i=1$ and $\sum_jd\lambda_j=0$, so $E_\sigma=\sum_jg(b_j)d\lambda_j$.
-\uses{p1Interp, edgeField, edgeField_apply, sum_coord_linear}
+\uses{hasFDerivAt_affineMap, vertexAffine_linear, p1Interp, edgeField, edgeField_apply, sum_coord_linear}
 \mathlib{AffineBasis.sum_coord_apply_eq_one}
 \end{proof}
 
@@ -3268,7 +3268,7 @@ Let $u:X\to X^*$ be of class $C^1$ on $K$, with strain $\varepsilon(u)(v,w)=\fra
 \end{theorem}
 \begin{proof}
 On the edge with $e=b_j-b_i$ the function $t\mapsto u(b_i+te)e$ has derivative $u'(e)e=\varepsilon(u)(e,e)$, so $m_{ij}=(u(b_j)-u(b_i))e$. This is $\varepsilon(I_1u)(e,e)$, because $(I_1u)'(e)=u(b_j)-u(b_i)$. Use Theorem~\ref{thm:regge}.
-\uses{vertexAffine_vertex, eq_reggeForm, edge_mem, continuousOn_edgeTrace, fderiv_affineMap, vertexAffine_apply}
+\uses{p1Interp_vertex, eq_reggeForm, edge_mem, continuousOn_edgeTrace, fderiv_affineMap}
 \end{proof}
 \begin{remark}
 Regge \cite{Regge61} described a metric with the lengths of the edges of a triangulation. The basis $d\lambda_i\odot d\lambda_j$ of the constant forms is in \cite{Christiansen04}, and the interpretation as a finite element in \cite{Christiansen11}. The elements of any degree and dimension are in the thesis of Li \cite{Li18}, where the error is in Sobolev norms with a constant not computed; see also \cite{GNSW23} and the page on the Regge element in \cite{DefElement}. The explicit constant has no second source. The degrees of freedom for higher degree are not done here.
@@ -3315,7 +3315,7 @@ The second estimate does not depend on the shape of the simplex.
 \begin{proof}
 On $K$ the functions $\abs{1-d\lambda_i}$ are at most $1+(d-2)\lambda_i$, by convexity in $\lambda_i\in[0,1]$, so their sum is at most $(d+1)+(d-2)=2d-1$. Let $T$ be the affine Taylor polynomial of $u$ in $x$: $I_KT=T$ and $T(x)=u(x)$, so
 $I_Ku(x)-u(x)=\sum_i(1-d\lambda_i(x))\overline{(u-T)}_{F_i}$, and $\norm{u-T}\le\frac M2h^2$ on $K$. For the derivative, $\partial_vI_Ku-\partial_vu(x)$ is the average of $\partial_vu-\partial_vu(x)$.
-\uses{norm_sub_le_of_mem_convexHull, crInterp_linear, crAffine_apply, norm_sub_sub_fderiv_le, norm_simplexAverage_le, simplexAverage_const, crAffine_faceAverage, simplexAverage_sub}
+\uses{coord_nonneg_of_mem, norm_sub_le_of_mem_convexHull, crInterp_linear, crAffine_apply, norm_sub_sub_fderiv_le, norm_simplexAverage_le, simplexAverage_const, crAffine_faceAverage, simplexAverage_sub}
 \end{proof}
 \subsection*{The Stokes problem}
 A mesh is a finite family of simplices $K$ of volumes $\omega_K$, $\Gamma$ is a set of faces, given by their vertices, and $\abs g_{1,h}^2=\sum_K\omega_K\sum_k\norm{\partial_{e_k}g_K}^2$ for an orthonormal basis $e_k$. For $u$ continuous and $C^1$ on each simplex
@@ -3386,7 +3386,7 @@ Let $g$ be affine on $K$ with nodal values $c_i$, and $m\in H$. For every family
 \end{theorem}
 \begin{proof}
 $\partial_wg=\sum_i\partial_w\lambda_i(c_i-m)$, and the Cauchy--Schwarz inequality. For the second, $g-\bar u=\sum_i\lambda_i(c_i-\bar u)$ and $\norm\cdot^2$ is convex: $\norm{g-\bar u}^2\le\sum_i\lambda_i\norm{c_i-\bar u}^2$, and $\bar\lambda_i=\frac1{d+1}$.
-\uses{vertexAffine_vertex, simplexAverage_smul, simplexAverage_add, sum_coord_linear, coord_linear_sub, simplexAverage_mono, simplexAverage_affine, vertexAffine_apply}
+\uses{coord_nonneg_of_mem, vertexAffine_vertex, simplexAverage_smul, simplexAverage_add, sum_coord_linear, coord_linear_sub, simplexAverage_mono, simplexAverage_affine, vertexAffine_apply}
 \mathlib{Finset.sum_mul_sq_le_sq_mul_sq, ConvexOn.map_sum_le, convexOn_univ_norm}
 \end{proof}
 \begin{definition}[Regular mesh]\label{def:regularmesh}\lean{IsRegularMesh, quasiInterpStability, quasiInterpError, quasiInterpTrace}
@@ -3447,7 +3447,7 @@ The bubble is zero on the faces of $K$, and on $K$ it is $0\le b_K\le(d+1)^{-(d+
 The bound is the inequality of the arithmetic and geometric means, with $\sum_i\lambda_i=1$. The average is that of a monomial with $\alpha_i=1$. For the energy let $\pi_i=\prod_{j\ne i}\lambda_j$. The product $\pi_i\pi_k$ has total degree $2d$. If $i=k$ the exponents are $0$ for $i$ and $2$ for the other
 $d$ indices; if $i\ne k$ they are $1$ for $i$ and $k$ and $2$ for the other $d-1$. So $\overline{\pi_i\pi_k}=\frac{d!\,2^{d-1}}{(3d)!}(1+\delta_{ik})$, and
 \[ \sum_{i,k}\partial_w\lambda_i\,\partial_w\lambda_k(1+\delta_{ik})=\Bigl(\sum_i\partial_w\lambda_i\Bigr)^2+\sum_i(\partial_w\lambda_i)^2=\sum_i(\partial_w\lambda_i)^2.\]
-\uses{sum_eraseExponent, prod_factorial_eraseExponent, prod_erase_mul_prod_erase, simplexAverage_smul, simplexAverage_sum, sum_coord_linear, coord_linear_sub, simplexAverage_prod_coord}
+\uses{coord_nonneg_of_mem, sum_eraseExponent, prod_factorial_eraseExponent, prod_erase_mul_prod_erase, simplexAverage_smul, simplexAverage_sum, sum_coord_linear, coord_linear_sub, simplexAverage_prod_coord}
 \end{proof}
 \begin{lemma}[The square of an affine function]\label{lem:affinesq}\lean{simplexAverage_affine_sq}
 If $g$ is affine and $\overline{\,\cdot\,}$ is the average on the simplex of the points $a_0,\dots,a_d$, for instance on a face of a simplex of higher dimension, then
@@ -3737,7 +3737,7 @@ If the edges of $K$ are not longer than $h$,
 \begin{proof}
 $(a_i-a_j)\cdot\nabla q=q(a_i)-q(a_j)$, and the terms with $i=j$ are zero. For the energy, $\partial_wF_K=\sum_j\lambda_jc_j$ with $c_j$ constant; the square of the norm is convex, $\overline{\lambda_j}=\frac1{d+1}$, and $\abs{c_j}^2\le4h^2\sum_i(\partial_w\lambda_i)^2\sum_i\chi_{ij}(q(a_i)-q(a_j))^2$ by the Cauchy--Schwarz inequality. For the last
 bound, $(x-y)^2\le2x^2+2y^2$ gives $D_K\le4(d+1)\sum_iq(a_i)^2$, and $\overline{q^2}\ge\frac1{(d+1)(d+2)}\sum_iq(a_i)^2$.
-\uses{simplexAverage_affine_sq, simplexAverage_smul, simplexAverage_sum, simplexAverage_mono, simplexAverage_affine, simplexAverage_coord_mul_coord}
+\uses{coord_nonneg_of_mem, simplexAverage_affine_sq, simplexAverage_smul, simplexAverage_sum, simplexAverage_mono, simplexAverage_affine, simplexAverage_coord_mul_coord}
 \end{proof}
 \begin{lemma}[Conformity]\label{lem:edgeconf}\lean{IsLagrangeFamily.add_smul, isLagrangeFamily_quasiInterp, edgeBubbleFamily_eq_of_mem, isLagrangeFamily_edgeBubble}
 The combinations of two velocities, the quasi-interpolants and the family $(F_K)$ are velocities.
@@ -4019,12 +4019,12 @@ The discrete space is made of the families of affine functions equal on the comm
 Let $\norm w_E^2=\sum_K\int_K\varepsilon\abs{\nabla w}^2+mw^2$ and $\norm w_\delta^2=\norm w_E^2+\sum_K\int_K\delta_K\bigl(\beta\cdot\nabla w+\frac12\operatorname{div}\beta\,w\bigr)^2$.
 \end{definition}
 On each simplex the Laplacian of the discrete functions is zero, thus the whole residual is $\beta\cdot\nabla u_h+\sigma u_h-f$.
-\begin{lemma}[Discrete functions]\lean{IsP1Family.sub, IsP1Family.smul_add, isP1Family_vertexAffine, IsP1Family.isCRFamily, hasFDerivWithinAt_affineMap, affineGrad_sub}
+\begin{lemma}[Discrete functions]\lean{IsP1Family.sub, IsP1Family.smul_add, p1Interp_of_mem_meshFace, isP1Family_vertexAffine, IsP1Family.isCRFamily, hasFDerivWithinAt_affineMap, affineGrad_sub}
 The discrete functions are a space, it contains the nodal interpolants of the functions that are zero on the faces in $\mathcal B$, and it is contained in the Crouzeix--Raviart space. The derivative of an affine function is the product with its gradient, which is linear in the function.
 \end{lemma}
 \begin{proof}
 An affine function on a face is determined by the values in the vertices of the face, and the averages on a face are determined by the values on the face.
-\uses{IsP1Family, IsCRFamily, vertexAffine_vertex, affine_eqOn_convexHull, simplexAverage_eq_of_range_eq, simplexAverage_const, simplexAverage_congr, inner_affineGrad}
+\uses{p1Interp_vertex, hasFDerivAt_affineMap, IsP1Family, IsCRFamily, affine_eqOn_convexHull, simplexAverage_eq_of_range_eq, simplexAverage_const, simplexAverage_congr, inner_affineGrad}
 \end{proof}
 \begin{theorem}[Integration by parts with normal components]\label{thm:normalparts}\lean{sum_integral_divergence_smul}
 Let $v_K$ and $q_K$ be $C^1$ on $K$, with $q$ and the normal components of $v$ continuous across the faces and $q\,v\cdot n=0$ on $\mathcal B$. Then $\sum_K\int_Kq\operatorname{div}v+v\cdot\nabla q=0$.
@@ -4106,7 +4106,7 @@ $\abs{\operatorname{tr}L}\le d\norm L$. On $K$ let $h$ bound the edges, $\norm{D
 \end{lemma}
 \begin{proof}
 The estimates for linear interpolation, the second one with $v=\nabla(u-p)$.
-\uses{inner_affineGrad, vertexAffine_apply, norm_sub_p1Interp_le, norm_fderiv_sub_p1Interp_le, vertexAffine_linear, finrank_eq_of_affineBasis}
+\uses{inner_affineGrad, norm_sub_p1Interp_le, norm_fderiv_sub_p1Interp_le, vertexAffine_linear, finrank_eq_of_affineBasis}
 \mathlib{Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le, LinearMap.trace_eq_sum_inner}
 \end{proof}
 \begin{theorem}[Convergence]\label{thm:supgconv}\lean{supg_error_interp}
@@ -4265,7 +4265,7 @@ So $W(S,v)-\sum_K\omega_K\overline{f\cdot v}_K=-d\sum_{K,i}\omega_K\overline{v\c
 \uses{inner_affineGrad, IsEquilibrated.traction_eq, simplexAverage_smul, affineGrad_coord_eq_of_face_eq, IsConformingMesh.sum_eq_zero, simplexAverage_trace_fderiv, coord_mul_coord_of_face_eq, IsEquilibrated.continuousOn_stress, affineGrad_coord_ne_zero, IsEquilibrated.traction_eq_zero, IsConformingMesh.add_face_eq_zero, simplexAverage_const, IsEquilibrated.continuousOn_force, simplexAverage_congr, simplexAverage_sub}
 \mathlib{OrthonormalBasis.sum_inner_mul_inner, OrthonormalBasis.sum_repr, Fintype.sum_prod_type}
 \end{proof}
-\begin{theorem}[Principle of virtual work]\label{thm:virtualwork}\lean{IsVelocity.isDisplacement, IsPiecewiseC1.isDisplacement, IsEquilibrated.continuousOn_force, IsEquilibrated.weak}
+\begin{theorem}[Principle of virtual work]\label{thm:virtualwork}\lean{IsVelocity.isDisplacement, IsPiecewiseC1.isDisplacement, IsDisplacement.sub, IsEquilibrated.continuousOn_force, IsEquilibrated.weak}
 Let the mesh be conforming with boundary $\mathcal D\cup\mathcal N$ and $S$ in equilibrium with $f$. Then $f$ is continuous on each simplex, and for every piecewise smooth displacement $w$ that is zero on the faces in $\mathcal D$, for instance a conforming one,
 \[ \sum_K\omega_K\,\overline{S:\nabla w-f\cdot w}_K=0 . \]
 \end{theorem}
@@ -4306,12 +4306,12 @@ For $C_1=0$ this is the discrete inf-sup condition.
 The elements of $U$ are the families of gradients $A_K(x)$, and those of $R$ are the pairs (pressure, gradient of the pressure), both continuous on each simplex. The maps of the abstract method are $G(A)=\sqrt\nu(Ao_k)_k$, $D(A)=\operatorname{tr}A$, $P(q,g)=q$, $T(q,g)=\sqrt{\delta_K}\,g$. A discrete function gives its gradient; for the exact pressure the second component is zero, because it is never used. On the discrete spaces these maps, and the work $v\mapsto\sum_K\omega_K\overline{f\cdot v}_K$ of the force, are linear.
 \uses{inner_affineGrad}
 \end{definition}
-\begin{lemma}\lean{inner_gradL, gradNorm_sq, norm_gradOp, meshNorm_sq, norm_divOp, norm_pressureOp, norm_stabilizationOp, norm_divOp_le, IsVelocity.grad_sub, pressureJet_sub}
-$\norm{G(A)}=\sqrt\nu\,\norm A$, $\norm{D(A)}=\norm{\operatorname{tr}A}$, $\norm{P(q,g)}=\norm q$, $\norm{T(q,g)}=\norm{\sqrt\delta\,g}$, and $\norm{D(A)}\le\sqrt{d/\nu}\,\norm{G(A)}$. The gradients of differences are the differences of the gradients.
+\begin{lemma}\lean{inner_gradL, gradNorm_sq, gradNorm_sq_le, norm_gradOp, meshNorm_sq, norm_divOp, norm_pressureOp, norm_stabilizationOp, norm_divOp_le, IsVelocity.grad_sub, pressureJet_sub}
+$\norm{G(A)}=\sqrt\nu\,\norm A$, $\norm{D(A)}=\norm{\operatorname{tr}A}$, $\norm{P(q,g)}=\norm q$, $\norm{T(q,g)}=\norm{\sqrt\delta\,g}$, and $\norm{D(A)}\le\sqrt{d/\nu}\,\norm{G(A)}$. The gradients of differences are the differences of the gradients. If $\abs{A}^2\le Q_K$ on each simplex then $\norm A^2\le\sum_K\omega_KQ_K$.
 \end{lemma}
 \begin{proof}
 These are equalities at the points of the simplices; the inequality is Lemma~\ref{lem:trace}.
-\uses{frob_self, BrokenL2.norm_sq_eq, simplexAverage_smul, sq_trace_le, affineGrad_sub, brokenNorm_sq, norm_eq_brokenNorm, simplexAverage_mono, simplexAverage_congr}
+\uses{simplexAverage_const, frob_self, BrokenL2.norm_sq_eq, simplexAverage_smul, sq_trace_le, affineGrad_sub, brokenNorm_sq, norm_eq_brokenNorm, simplexAverage_mono, simplexAverage_congr}
 \mathlib{PiLp.inner_apply, fderiv_sub}
 \end{proof}
 \begin{theorem}[Consistency]\label{thm:stokesweak}\lean{IsStokesSolution.isEquilibrated, IsStokesSolution.weak}
@@ -4361,8 +4361,8 @@ A field is given by its components on the simplices, in the spaces $\mathbb P_k$
 \uses{prod_coord_mem_polySimplex, finiteDimensional_polySimplex, polySimplex_mono, affineMap_mem_polySimplex}
 \mathlib{FiniteDimensional.of_injective, InnerProductSpace.ext_inner_left_basis}
 \end{proof}
-\begin{lemma}[Heights and diameter]\label{lem:heights}\lean{sq_linear_le_sum, le_sum_coord_mul_sq, IsRegularMesh.shape_le}
-If the edges of a simplex are at most $h$ then $h^2\sum_i\abs{\nabla\lambda_i}^2\ge d+1$. On a regular mesh $h_K\sum_i\abs{\partial_v\lambda_i}\le\sqrt{(d+1)\gamma}\,\abs v$.
+\begin{lemma}[Heights and diameter]\label{lem:heights}\lean{sq_linear_le_sum, le_sum_coord_mul_sq, mul_sum_abs_coord_linear_le, IsRegularMesh.shape_le}
+If the edges of a simplex are at most $h$ then $h^2\sum_i\abs{\nabla\lambda_i}^2\ge d+1$. If $h^2\sum_i\abs{\nabla\lambda_i}^2\le\gamma$ then $h\sum_i\abs{\partial_v\lambda_i}\le\sqrt{(d+1)\gamma}\,\abs v$, in particular with $h=h_K$ on a regular mesh.
 \end{lemma}
 \begin{proof}
 $\lambda_i$ changes by one along an edge from the vertex $i$, thus $1\le h\abs{\nabla\lambda_i}$. For the second claim, $\bigl(\sum_i\abs{\partial_v\lambda_i}\bigr)^2\le(d+1)\sum_i\abs{\nabla\lambda_i}^2\abs v^2$.
@@ -4446,7 +4446,7 @@ Let $S_u^2=\sum_K\omega_KM_K^2h_K^2$ and $S_p^2=\sum_K\omega_KR_K^2h_K^2$. Then
 \end{lemma}
 \begin{proof}
 At every point $\abs{\partial_v(u-Iu)}\le\frac{M_K}2h_K^2\sum_i\abs{\partial_v\lambda_i}$. Moreover $p-Ip=\sum_i\lambda_i(p-p(a_i))$, and $\abs{\nabla Ip}^2=\sum_i\partial_g\lambda_i\,(p(a_i)-p(a_0))$ with $g=\nabla Ip$, thus $\abs{\nabla Ip}\le R_Kt$.
-\uses{gradNorm_sq, norm_sub_le_of_mem_convexHull, inner_affineGrad, norm_fderiv_sub_p1Interp_le, contDiff_affineMap, sum_coord_linear, brokenNorm_sq, meshNorm_sq, fderiv_affineMap, simplexAverage_mono, simplexAverage_const, vertexAffine_linear, vertexAffine_apply}
+\uses{norm_map_sub_vertexAffine_le, gradNorm_sq_le, norm_sub_le_of_mem_convexHull, inner_affineGrad, norm_fderiv_sub_p1Interp_le, contDiff_affineMap, sum_coord_linear, brokenNorm_sq, meshNorm_sq, fderiv_affineMap, simplexAverage_mono, simplexAverage_const, vertexAffine_linear}
 \end{proof}
 \begin{theorem}[First order]\label{thm:stokesorder}\lean{IsStokesSolution.sub_const, stokes_error_interp}
 If $(u,p)$ is an exact solution then $(u,p-c)$ is one for every constant $c$. In Theorem~\ref{thm:stokeserr}, if $Iu\in V_h$, $Ip-c\in Q_h$ and $\nu\delta_K\le\alpha h_K^2$, the estimates hold for $\norm{\nabla(u-u_h)}$ and $\norm{p-c-p_h}$ with $E_p=S_p$ and
@@ -4500,8 +4500,8 @@ $V$ is a Euclidean space of dimension $d$ with an orthonormal basis $(o_k)$, and
 \begin{definition}\lean{frob, symPart, hooke}
 $A:B=\sum_kAo_k\cdot Bo_k$ is the product of Frobenius, with $\abs A^2=A:A$. The \emph{strain} is $\varepsilon(A)=\frac12(A+A^T)$ and the \emph{stress} of an isotropic material is $\sigma(A)=2\mu\,\varepsilon(A)+\lambda\operatorname{tr}(A)\,I$, with the constants of Lam\'e $\mu$ and $\lambda$.
 \end{definition}
-\begin{lemma}\lean{frob_eq_trace, frob_comm, frob_add_left, frob_add_right, frob_smul_left, frob_smul_right, frob_id_left, frob_self, frob_adjoint_adjoint, frob_adjoint_left, trace_adjoint, symPart_eq_selfAdjointPart, symPart_add, symPart_smul, adjoint_symPart, adjoint_sub_symPart, trace_symPart, adjoint_hooke}
-$A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilinear and symmetric, $I:A=\operatorname{tr}A$, $A:A=\sum_k\abs{Ao_k}^2$, $A^T:B^T=A:B$ and $A^T:B=\operatorname{tr}(AB)$. Moreover $\operatorname{tr}A^T=\operatorname{tr}\varepsilon(A)=\operatorname{tr}A$, the strain is linear in $A$, strain and stress are symmetric, and $A-\varepsilon(A)$ is skew-symmetric. The strain is the self-adjoint part of \textsf{mathlib}.
+\begin{lemma}\lean{frob_eq_trace, frob_comm, frob_add_left, frob_add_right, frob_smul_left, frob_smul_right, frob_id_left, frob_self, frob_adjoint_adjoint, frob_adjoint_left, trace_adjoint, symPart_eq_selfAdjointPart, symPart_add, symPart_smul, adjoint_symPart, symPart_eq_self, adjoint_sub_symPart, trace_symPart, adjoint_hooke}
+$A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilinear and symmetric, $I:A=\operatorname{tr}A$, $A:A=\sum_k\abs{Ao_k}^2$, $A^T:B^T=A:B$ and $A^T:B=\operatorname{tr}(AB)$. Moreover $\operatorname{tr}A^T=\operatorname{tr}\varepsilon(A)=\operatorname{tr}A$, the strain is linear in $A$, strain and stress are symmetric, $\varepsilon(A)=A$ if $A$ is symmetric, and $A-\varepsilon(A)$ is skew-symmetric. The strain is the self-adjoint part of \textsf{mathlib}.
 \end{lemma}
 \begin{proof}
 The trace of $L$ is $\sum_ko_k\cdot Lo_k$, and $\operatorname{tr}(LM)=\operatorname{tr}(ML)$.
@@ -4516,13 +4516,13 @@ $\norm{Ao_k}\le\norm A$ and $\norm{ABo_k}\le\norm A\norm{Bo_k}$. For the trace $
 \uses{frob_self}
 \mathlib{ContinuousLinearMap.le_opNorm, LinearMap.trace_eq_sum_inner, sq_sum_le_card_mul_sum_sq, abs_real_inner_le_norm}
 \end{proof}
-\begin{theorem}[Norm of the strain]\label{thm:strain}\lean{frob_symPart_left, two_mul_frob_symPart, frob_symPart_le, sq_trace_le_symPart}
+\begin{theorem}[Norm of the strain]\label{thm:strain}\lean{frob_symPart_left, frob_of_symm, two_mul_frob_symPart, frob_symPart_le, sq_trace_le_symPart}
 $\varepsilon(A):B=\varepsilon(A):\varepsilon(B)$ and
 \[ 2\abs{\varepsilon(A)}^2=\abs A^2+\operatorname{tr}(A^2),\qquad\abs{\varepsilon(A)}\le\abs A,\qquad(\operatorname{tr}A)^2\le d\,\abs{\varepsilon(A)}^2 . \]
 \end{theorem}
 \begin{proof}
 $\varepsilon(A):B=\varepsilon(A)^T:B^T=\varepsilon(A):B^T$, and the first claim is the mean of the two. Then $2\abs{\varepsilon(A)}^2=2\varepsilon(A):A=A:A+A^T:A$, and $\operatorname{tr}(A^2)=A^T:A\le\abs A^2$ because $\abs{A-A^T}^2\ge0$. The last one is Lemma~\ref{lem:trace} for $\varepsilon(A)$, with the same trace.
-\uses{sq_trace_le, frob_self, frob_adjoint_left, frob_adjoint_adjoint, frob_smul_left, frob_comm, frob_add_left, frob_add_right, trace_symPart, frob_smul_right}
+\uses{symPart_eq_self, sq_trace_le, frob_self, frob_adjoint_left, frob_adjoint_adjoint, frob_smul_left, frob_comm, frob_add_left, frob_add_right, trace_symPart, frob_smul_right}
 \end{proof}
 \begin{theorem}[Energy]\label{thm:hooke}\lean{frob_hooke, le_frob_hooke, frob_hooke_le}
 $\sigma(A):B=2\mu\,\varepsilon(A):\varepsilon(B)+\lambda\operatorname{tr}(A)\operatorname{tr}(B)$, and for $\lambda\ge0$
@@ -5224,8 +5224,8 @@ $W$ is a real vector space of stresses. The deviatoric part $N:W\to X$, the trac
 \begin{definition}\lean{complianceForm, stressNorm}
 $a(\sigma,\tau)=\frac1{2\mu}\langle N\sigma,N\tau\rangle+\frac1{d(2\mu+d\lambda)}\langle T\sigma,T\tau\rangle$ and $\abs\tau_0^2=\norm{N\tau}^2+\frac1d\norm{T\tau}^2$. In Lean $a$ is the form of elasticity of Section~\ref{sec:elasticity} with other constants.
 \end{definition}
-\begin{lemma}\label{lem:complianceform}\lean{complianceForm_apply, complianceForm_isSymm, complianceForm_self_nonneg, complianceForm_self_bounds, stressNorm_sq, stressNorm_nonneg, norm_le_stressNorm, norm_trace_le_stressNorm, stressNorm_neg, stressNorm_add_le, exists_norm_eq_stressNorm, sqrt_mul_formNorm_le, norm_le_sqrt_mul_formNorm}
-$a$ is symmetric and $\norm{N\tau}^2\le2\mu\,a(\tau,\tau)\le\abs\tau_0^2$.
+\begin{lemma}\label{lem:complianceform}\lean{complianceForm_apply, complianceForm_isSymm, complianceForm_self_nonneg, complianceForm_self_bounds, stressNorm_sq, stressNorm_nonneg, norm_le_stressNorm, norm_trace_le_stressNorm, stressNorm_neg, stressNorm_add_le, exists_norm_eq_stressNorm, sqrt_mul_formNorm_le, stressNorm_le_sqrt_mul_formNorm, norm_le_sqrt_mul_formNorm}
+$a$ is symmetric, $\norm{N\tau}^2\le2\mu\,a(\tau,\tau)\le\abs\tau_0^2$ and $\abs\tau_0^2\le(2\mu+d\lambda)\,a(\tau,\tau)$.
 \end{lemma}
 \begin{proof}
 $2\mu\,a(\tau,\tau)=\norm{N\tau}^2+\frac{2\mu}{2\mu+d\lambda}\frac1d\norm{T\tau}^2$.
@@ -5612,6 +5612,14 @@ $G$ and $l$ are the constants of Lam\'e, and $u$ is the exact solution of Sectio
 $\sigma=(S,-f)$ is the exact stress with its divergence, and $\rho=\nabla u-\varepsilon(u)$ is the rotation.
 \uses{IsEquilibrated.continuousOn_stress, IsEquilibrated.continuousOn_force}
 \end{definition}
+\begin{lemma}[Duality of the energies]\label{lem:energyduality}\lean{complianceForm_hooke, abs_inner_strainOp_le}
+Let $G>0$ and $l\ge0$, and let $A$ and $\tau$ be continuous on each simplex, with values in the linear maps. If $S=2G\,\varepsilon(A)+l\operatorname{tr}(A)I$ then $a(S,\tau)=(\tau,\varepsilon(A))$. Hence
+\[ \abs{(\tau,\varepsilon(A))}\le\Bigl(2G\norm{\varepsilon(A)}^2+l\norm{\operatorname{tr}A}^2\Bigr)^{1/2}a(\tau,\tau)^{1/2} . \]
+\end{lemma}
+\begin{proof}
+The compliance inverts Hooke's law at every point. The second claim is the inequality of Cauchy and Schwarz for $a$, with $a(S,S)=(S,\varepsilon(A))=2G\norm{\varepsilon(A)}^2+l\norm{\operatorname{tr}A}^2$.
+\uses{BrokenL2.integral_congr, inner_strain, elasticForm_eq, complianceForm_apply, symPart_eq_self, adjoint_symPart, BrokenL2.inner_eq_integral, frob_comm, complianceForm_self_nonneg, abs_le_formNorm_mul, compliance_hooke, complianceForm_isSymm, frob_hooke, frob_compliance, trace_symPart, devL_apply, simplexAverage_congr, inner_gradL_one}
+\end{proof}
 \begin{theorem}[Consistency]\label{thm:weaksymcons}\lean{IsElasticSolution.isStressSolution, IsElasticSolution.mean_trace}
 Let $G>0$ and $l\ge0$. For every space $W_h$ of stresses with continuous normal components $\sigma$, $u$ and $\rho$ satisfy the equations of Hellinger and Reissner: for all $\tau\in W_h$
 \[ a(\sigma,\tau)+(\operatorname{div}\tau,u)+(\tau,\rho)=0 , \]
@@ -5619,7 +5627,7 @@ and $S$ is orthogonal to the skew-symmetric fields. The trace of $S$ has mean ze
 \end{theorem}
 \begin{proof}
 At every point the energy is $\varepsilon(u):\tau$, because the compliance inverts Hooke's law, and $\varepsilon(u):\tau+\rho:\tau=\nabla u:\tau$. So the sum is the principle of virtual work for the stress $\tau$ and the displacement $u$, Theorem~\ref{thm:virtualwork}. The trace of $S$ is $(2G+dl)\operatorname{div}u$, with mean zero by Lemma~\ref{lem:meandiv}.
-\uses{inner_devOp_eq_zero_of_symm, adjoint_sub_symPart, IsEquilibrated.weak, frob_devPart_of_skew, IsPiecewiseC1.isDisplacement, adjoint_hooke, complianceForm_apply, simplexAverage_smul, IsDisplacement.sum_divergence_eq_zero, BrokenL2.inner_eq_integral, trace_hooke, frob_comm, compliance_hooke, frob_add_right, frob_compliance, devL_apply, frob_smul_right, simplexAverage_congr, inner_gradL_one}
+\uses{complianceForm_hooke, inner_devOp_eq_zero_of_symm, adjoint_sub_symPart, IsEquilibrated.weak, frob_devPart_of_skew, IsPiecewiseC1.isDisplacement, adjoint_hooke, simplexAverage_smul, IsDisplacement.sum_divergence_eq_zero, BrokenL2.inner_eq_integral, trace_hooke, frob_add_right, devL_apply, frob_smul_right, simplexAverage_congr, inner_gradL_one}
 \end{proof}
 \begin{lemma}\label{lem:symmorth}\lean{inner_devOp_eq_zero_of_symm}
 If $S$ is symmetric and $A$ is skew-symmetric on every simplex, $(\operatorname{dev}S,A)=0$.
@@ -5950,6 +5958,144 @@ For the bound, $\abs{T_p(\sigma)}\le h^2\sum_{k,l}\abs{\sigma_{kl}}$ at the vert
 \end{proof}
 \begin{remark}
 The constant element comes from the plate problem, with the bending moments as unknowns: \cite{Herrmann67}, and \cite{Johnson73} for the convergence. The affine element and its use for elasticity are in \cite{PS11}, where the degrees of freedom are in two and three dimensions. Here there are explicit formulas in every dimension $d\ge2$, which have no second source. For $d=1$ they fail, because the only component is the normal one and the mean value depends on it.
+\end{remark}
+
+\subsection*{Jumps and norms}
+The mesh is conforming with boundary $\mathcal B=\mathcal D\cup\mathcal N$, and the faces of $\mathcal B$ belong to one simplex. A pair $p=(K,i)$ is a side of the face $F_p=F^K_i$, with normal $g_p=\nabla\lambda^K_i$. The inner unit normal is $n_p=g_p/\abs{g_p}$ and $\abs{g_p}^{-1}$ is the height of $K$ on the face. Let $\omega_p=\omega_K$.
+\begin{definition}\label{def:normaljump}\lean{faceGrad, faceSides, faceWeight, normalTrace, normalJump, normalNormal, faceNorm, jumpNorm, normalStressNorm}
+$\mathcal S(p)$ is the set of the sides of $F_p$, and $\eta_p=\sum_{q\in\mathcal S(p)}\abs{g_q}$ is the \emph{weight} of the face. For a displacement $v$ with a value on each side, and a stress $S$, let
+\[ J_p(v)=\sum_{q\in\mathcal S(p)}n_q\cdot v_q\ \text{ if }F_p\notin\mathcal N,\qquad J_p(v)=0\ \text{ if }F_p\in\mathcal N,\qquad S_{nn,p}=n_p\cdot S_Kn_p . \]
+For functions $f_p$ on the faces let $\norm f_{\mathcal F}^2=\sum_p\omega_p\,d\,\overline{f_p^2}_{F_p}$. The norms of displacements and stresses are
+\[ \norm v_J^2=\norm{\varepsilon(v)}^2+\norm{(\abs{g_p}J_p(v))_p}_{\mathcal F}^2,\qquad\norm S_W^2=\norm S^2+\norm{S_{nn}}_{\mathcal F}^2 . \]
+\end{definition}
+\begin{remark}
+The area of $F_p$ is $d\,\omega_p\abs{g_p}$, so $\norm{(\abs{g_p}J_p)_p}^2_{\mathcal F}=\sum_p\abs{g_p}\int_{F_p}J_p^2$ and $\norm{S_{nn}}^2_{\mathcal F}=\sum_p\abs{g_p}^{-1}\int_{F_p}S_{nn}^2$. With the diameter in place of the height these are the norms of \cite[(91), (92)]{PS18}, the first one without the term with the supremum, that are used in \cite{PS11}.
+\end{remark}
+\begin{lemma}[The sides of a face]\label{lem:facesides}\lean{norm_faceGrad_pos, mem_faceSides, self_mem_faceSides, faceSides_eq_of_mem, sum_faceSides_comm, faceSides_eq_singleton, IsConformingMesh.exists_faceSides_eq, exists_faceGrad_eq_smul, norm_faceGrad_le_faceWeight, faceWeight_pos, faceWeight_eq_of_mem, volume_mul_norm_faceGrad}
+A face of $\mathcal B$ has one side and the other ones have two. The sets $\mathcal S(p)$ and the weights are the same for all the sides of a face, so $\sum_p\sum_{q\in\mathcal S(p)}F(p,q)=\sum_p\sum_{q\in\mathcal S(p)}F(q,p)$. The vectors $g_p\ne0$ on the two sides are proportional, $0<\abs{g_p}\le\eta_p$, and $\omega_p\abs{g_p}$ is the same on the two sides.
+\end{lemma}
+\begin{proof}
+The mesh is conforming, and the coordinates of two simplices with a common face are proportional on it by Lemma~\ref{lem:traction}. The last claim holds because the area of the face is the same from the two sides.
+\uses{affineGrad_coord_eq_of_face_eq, coord_mul_coord_of_face_eq, affineGrad_coord_ne_zero, measureReal_convexHull_eq_of_face_eq}
+\end{proof}
+\begin{lemma}[Jumps]\label{lem:normaljump}\lean{normalJump_of_mem, normalJump_of_notMem, normalJump_eq_of_mem, continuousOn_normalTrace, continuousOn_normalJump, IsConformingMesh.normalTrace_eq_neg, IsDisplacement.normalJump_eq_zero, normalJump_sub, IsNormalNormal.normalNormal_eq, IsNormalNormal.normalNormal_eq_zero, continuousOn_normalNormal, faceNorm_sq, jumpNorm_sq}
+On a common face $n_q=-n_p$, and $J(v)$ is the difference of the normal components. The jump is the same on the two sides, linear in $v$, and zero for the piecewise smooth displacements that are zero on the faces in $\mathcal D$. If $S$ is normal-normal continuous then $S_{nn}$ is the same on the two sides, and zero on the faces in $\mathcal N$. All these functions are continuous on the faces if $v$ and $S$ are continuous on the simplices.
+\end{lemma}
+\begin{proof}
+The third vertices are on opposite sides of the face, so the ratio between $g_q$ and $g_p$ is negative.
+\uses{exists_faceGrad_eq_smul, faceSides_eq_of_mem, affineGrad_coord_eq_of_face_eq, norm_faceGrad_pos, IsConformingMesh.exists_faceSides_eq, mem_faceSides}
+\end{proof}
+\begin{theorem}[Work with the jumps]\label{thm:jumpwork}\lean{sum_mul_normalTrace, sum_abs_simplexAverage_mul_le, IsNormalNormal.normalWork_eq_jumps, IsNormalNormal.abs_normalWork_le, IsNormalNormal.normalWork_eq_jumpNorm_sq}
+Let $S$ be normal-normal continuous, with $S$, $v$ and $\nabla v$ continuous on each simplex. Then
+\[ W(S,v)=\sum_K\omega_K\,\overline{S:\nabla v}_K+\sum_p\omega_p\,d\,\frac{\abs{g_p}}{\eta_p}\,\overline{S_{nn,p}\,\abs{g_p}J_p(v)}_{F_p} . \]
+If $S$ is symmetric then $\abs{W(S,v)}\le\norm S_W\norm v_J$. If $S_{nn,p}=\eta_pJ_p(v)$ on every face and $\overline{S:\nabla v}_K=\overline{\abs{\varepsilon(v)}^2}_K$ on every simplex, then $W(S,v)=\norm v_J^2$.
+\end{theorem}
+\begin{proof}
+In $W(S,v)$ the term of the side $p$ is $\omega_pd\abs{g_p}\,\overline{S_{nn,p}\,n_p\cdot v}_{F_p}$, and $\omega_p\abs{g_p}$ and $S_{nn}$ are the same on the two sides. Hence one can multiply it by $1=\sum_{q\in\mathcal S(p)}\abs{g_q}/\eta_p$ and exchange $p$ and $q$ in the double sum: the traces become jumps. On the faces in $\mathcal N$ all the terms are zero. For the bound $S:\nabla v=S:\varepsilon(v)$ and $\abs{g_p}\le\eta_p$, then Cauchy and Schwarz on the simplices, on the faces and for the sum of two products.
+\uses{continuousOn_normalJump, gradNorm_sq, continuousOn_normalNormal, frob_self, sum_faceSides_comm, continuousOn_normalTrace, mul_add_mul_le_sqrt_mul_sqrt, normalJump_of_notMem, jumpNorm_sq, frob_of_symm, simplexAverage_mul_sq_le, simplexAverage_smul, simplexAverage_sum, BrokenL2.inner_def, faceWeight_pos, IsNormalNormal.normalNormal_eq_zero, norm_faceGrad_pos, norm_gradOp, faceWeight_eq_of_mem, mem_faceSides, IsNormalNormal.normalNormal_eq, norm_faceGrad_le_faceWeight, volume_mul_norm_faceGrad, simplexAverage_eq_of_range_eq, faceNorm_sq, simplexAverage_congr, inner_gradL_one}
+\end{proof}
+\begin{theorem}[The norm is definite]\label{thm:jumpdefinite}\lean{affine_eq_zero_of_skew, eq_zero_of_jumpNorm_eq_zero}
+Assume that from each simplex one can go to a simplex with a face in $\mathcal D\setminus\mathcal N$, through the common faces. Let $v$ be affine on each simplex, with continuous tangential components, zero on the faces in $\mathcal D$. If $\norm v_J=0$ then $v=0$.
+\end{theorem}
+\begin{proof}
+On each simplex $\nabla v$ is skew-symmetric. An affine map $f$ with skew-symmetric gradient that is zero on a face is zero: if $a$ is the vertex opposite to the face and $b_j$ another one, $f(a)=\nabla f\,(a-b_j)$ is orthogonal to $a-b_j$ for every $j$, and these vectors span $V$. On a face in $\mathcal D\setminus\mathcal N$ the normal component of $v$ is zero, because the jump is, and the tangential components are zero too; on a common face $v$ is continuous for the same reason. So $v=0$ on a simplex with such a face, and if $v=0$ on a simplex then $v=0$ on its neighbours. Korn's inequality is not used.
+\uses{continuousOn_normalJump, linear_eq_of_eq_zero_on_face, inner_affineGrad, faceSides_eq_singleton, normalJump_of_notMem, eq_zero_of_gradL_eq_zero, jumpNorm_sq, affine_ext, eq_zero_of_simplexAverage_eq_zero, IsConformingMesh.normalTrace_eq_neg, measureReal_convexHull_pos, norm_faceGrad_pos, IsConformingMesh.exists_faceSides_eq, BrokenL2.eq_zero_of_norm_eq_zero, norm_gradOp, mem_faceSides, affineGrad_coord_ne_zero, faceNorm_sq}
+\end{proof}
+
+\subsection*{The inf-sup condition}
+The stresses $\Sigma_h$ are symmetric, affine on each simplex and normal-normal continuous, with $S_{nn}=0$ on the faces in $\mathcal N$. The edges of $K$ are at most $h_K$, and $h_K^2\sum_i\abs{\nabla\lambda_i^K}^2\le\gamma$.
+\begin{definition}\label{def:normalstressstab}\lean{normalStressSpace, affineGradient, normalStressStability}
+$\Sigma_h$ is the space of these stresses, $\nabla v$ is constant on each simplex for a piecewise affine $v$, and for $d\ge2$
+\[ C_\gamma=\gamma\,\frac{d+1}{d-1}\sqrt{(d+1)^4+9d(d+1)(1+\gamma)^2} . \]
+\end{definition}
+\begin{lemma}\label{lem:faceweight}\lean{sum_sq_norm_affineGrad, faceWeight_le, exists_affine_normalJump, sum_abs_normalJump_le}
+$\sum_i\abs{\nabla\lambda_i}^2=\sum_{k,i}(\partial_{o_k}\lambda_i)^2$. If $d\ge2$ then $\eta_p\le(1+\gamma)\abs{g_p}$. If $v$ is affine on each simplex then $J_p(v)$ is the restriction of an affine function, and with the sum on the vertices $a$ of $F_p$
+\[ \sum_a\abs{g_p}\abs{J_p(v)(a)}\le\Bigl(d^2(d+1)\,\overline{(\abs{g_p}J_p(v))^2}_{F_p}\Bigr)^{1/2} . \]
+\end{lemma}
+\begin{proof}
+Let $p$ and $q$ be the sides of the face, in the simplices $K$ and $L$. A coordinate of $K$ changes by one along an edge from its vertex, so $1\le\abs{\nabla\lambda^K_i}\,\abs{b_i-b_j}$ for $j\ne i$. For $d\ge2$ the face has an edge $[a,a']$, with $\abs{a-a'}\le h_L$. Let $g_a$ be the gradient of the coordinate of $a$ in $K$: then $1\le\abs{g_a}h_L$ and $1\le\abs{g_p}h_K$, while $\abs{g_q}h_L\le\sqrt\gamma$ and $\abs{g_a}h_K\le\sqrt\gamma$. Hence
+\[ \abs{g_q}\le\abs{g_q}h_L\,\abs{g_a}\le\sqrt\gamma\,\abs{g_a}\le\sqrt\gamma\,\abs{g_a}h_K\,\abs{g_p}\le\gamma\,\abs{g_p} . \]
+For the last claim, $\sum_af(a)^2\le d(d+1)\overline{f^2}$ for an affine function on a simplex with $d$ vertices, and $(\sum_a\abs{f(a)})^2\le d\sum_af(a)^2$.
+\uses{inner_affineGrad, faceSides_eq_singleton, normalJump_of_notMem, coord_linear_sub, normalJump_of_mem, IsConformingMesh.exists_faceSides_eq, simplexAverage_affine_sq}
+\end{proof}
+\begin{theorem}[From the simplices to the mesh]\label{thm:localstress}\lean{exists_stress_of_local}
+Let $v$ be affine on each simplex and $C\ge0$. Assume that on each $K$ there is an affine symmetric stress $S_K$ with $n_p\cdot S_K(a)n_p=\eta_pJ_p(v)(a)$ in the vertices $a$ of each face, $\overline{S_K:\nabla v}_K=\abs{\varepsilon(v)}^2$, and
+\[ \abs{S_K}^2\le C^2\Bigl(\abs{\varepsilon(v)}^2+d\sum_i\overline{(\abs{g_p}J_p(v))^2}_{F^K_i}\Bigr)\quad\text{in }K . \]
+Then $S=(S_K)\in\Sigma_h$, $W(S,v)=\norm v_J^2$ and $\norm S\le C\norm v_J$.
+\end{theorem}
+\begin{proof}
+The normal-normal components and the jumps are affine on the faces, so they are equal on the whole faces, and the jumps and the weights are the same on the two sides. Then Theorem~\ref{thm:jumpwork}, and the sum of the bounds.
+\uses{gradNorm_sq, IsNormalNormal.normalWork_eq_jumpNorm_sq, frob_self, affine_eqOn_convexHull, jumpNorm_sq, exists_faceGrad_eq_smul, normalJump_of_mem, normalJump_eq_of_mem, norm_faceGrad_pos, faceWeight_eq_of_mem, simplexAverage_mono, mem_faceSides, simplexAverage_const, faceNorm_sq, exists_affine_normalJump, inner_gradL_one}
+\end{proof}
+\begin{theorem}[Inf-sup condition]\label{thm:tdnnsinfsup}\lean{exists_normalStress_of_jumps}
+Let $d\ge2$. For every $v$ that is affine on each simplex there is $S\in\Sigma_h$ with
+\[ W(S,v)=\norm v_J^2,\qquad\norm S\le C_\gamma\norm v_J . \]
+\end{theorem}
+\begin{proof}
+On $K$ take the stress of Theorem~\ref{thm:normalstress} with $M=\varepsilon(v)$ and $m_{ak}=\abs{g_k}^2\eta_kJ_k(v)(b_a)$. Let $B=d\sum_i\overline{(\abs{g_i}J_i(v))^2}_{F_i}$. By Lemma~\ref{lem:faceweight}
+\[ h_K^2\sum_{a,k}\abs{m_{ak}}\le h_K^2\sum_k\abs{g_k}^2\,(1+\gamma)\sqrt{d(d+1)B}\le\gamma(1+\gamma)\sqrt{d(d+1)B} , \]
+so that in $K$
+\[ \abs{S_K}\le\gamma\,\frac{d+1}{d-1}\Bigl((d+1)^2\abs{\varepsilon(v)}+3(1+\gamma)\sqrt{d(d+1)}\,\sqrt B\Bigr)\le C_\gamma\sqrt{\abs{\varepsilon(v)}^2+B} , \]
+and Theorem~\ref{thm:localstress} gives the claim.
+\uses{frob_self, mul_add_mul_le_sqrt_mul_sqrt, frob_of_symm, adjoint_symPart, sum_sq_norm_affineGrad, faceWeight_le, faceWeight_pos, exists_normalStress, exists_stress_of_local, sum_abs_normalJump_le, simplexAverage_congr, inner_gradL_one}
+\end{proof}
+
+\subsection*{The discrete problem}
+$V_h$ is the space of the displacements that are affine on each simplex, with continuous tangential components, zero on the faces in $\mathcal D$. $G$ and $l$ are the constants of Lam\'e, $\sigma(A)=2G\,\varepsilon(A)+l\operatorname{tr}(A)I$ and $a$ is the product of Section~\ref{sec:stress} with the inverse of Hooke's law, with norm $\norm\tau_a=a(\tau,\tau)^{1/2}$.
+\begin{definition}\label{def:tdnns}\lean{tangentialSpace, stressField, displacementJet, normalWorkForm, IsNormalStressSolution, IsNormalStressStable}
+The \emph{discrete problem} of Pechstein and Sch\"oberl is: find $S_h\in\Sigma_h$ and $u_h\in V_h$ with
+\[ a(S_h,T)=W(T,u_h)\ \text{ for }T\in\Sigma_h,\qquad W(S_h,w)=\sum_K\omega_K\,\overline{f\cdot w}_K\ \text{ for }w\in V_h . \]
+The space $\Sigma_h$ is \emph{stable} with constant $C$ if for every $v$ that is affine on each simplex there is $S\in\Sigma_h$ with $W(S,v)=\norm v_J^2$ and $\norm S\le C\norm v_J$.
+\uses{frob_smul_left, frob_add_left, hasFDerivAt_affineMap, normalWork_congr_add, frob_add_right, normalWork_congr_smul, frob_smul_right}
+\end{definition}
+\begin{lemma}\label{lem:tdnnsform}\lean{normalWork_congr_add, normalWork_congr_smul, normalWorkForm_apply, inner_strainOp_of_symm, formNorm_stressField_le, IsElasticSolution.normalStress_constitutive}
+$W$ is bilinear. If $S$ is symmetric then $\sum_K\omega_K\overline{S:\nabla v}_K=(S,\varepsilon(v))$. Moreover $\sqrt{2G}\,\norm\tau_a\le\norm\tau$. The stress $\sigma(\nabla u)$ of an exact solution and $u$ satisfy the first equation of the discrete problem, for $T\in\Sigma_h$.
+\end{lemma}
+\begin{proof}
+$a(\sigma(\nabla u),T)=(T,\varepsilon(u))=\sum_K\omega_K\overline{T:\nabla u}_K$ by Lemma~\ref{lem:energyduality}, and this is $W(T,u)$ by Theorem~\ref{thm:normalwork}, because $u$ is continuous.
+\uses{IsNormalNormal.work_eq, IsPiecewiseC1.isDisplacement, frob_of_symm, simplexAverage_smul, simplexAverage_add, sqrt_mul_formNorm_le, complianceForm_hooke, norm_gradOp, simplexAverage_congr, stressNorm_devOp, inner_gradL_one}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:tdnnswell}\lean{isNormalStressStable, existsUnique_normalStressSolution}
+If $d\ge2$ the space $\Sigma_h$ is stable with constant $C_\gamma$. Let $\Sigma_h$ be stable, $G>0$, $l\ge0$, and assume that from each simplex one can go to a face in $\mathcal D\setminus\mathcal N$ through the common faces. Then the discrete problem has exactly one solution for every force that is continuous on each simplex.
+\end{theorem}
+\begin{proof}
+The first claim is Theorem~\ref{thm:tdnnsinfsup}. The spaces have finite dimension, $a$ is definite on $\Sigma_h$, and if $W(S,v)=0$ for every $S\in\Sigma_h$ then $\norm v_J=0$ by the stability, and $v=0$ by Theorem~\ref{thm:jumpdefinite}.
+\uses{exists_normalStress_of_jumps, complianceForm_apply, eq_zero_of_gradL_eq_zero, affine_ext, measureReal_convexHull_pos, eq_zero_of_jumpNorm_eq_zero, complianceForm_self_nonneg, existsUnique_mixed_form, BrokenL2.eq_zero_of_norm_eq_zero, stressNorm_devOp}
+\end{proof}
+\begin{theorem}[Error]\label{thm:tdnnserror}\lean{normalStress_error}
+Let $\Sigma_h$ be stable with constant $C$, $G>0$, $l\ge0$, $u$ an exact solution with stress $\sigma$, $S\in\Sigma_h$, and let $w\in V_h$ be continuous. With $c=C/\sqrt{2G}$ and
+\[ E=\norm{\sigma-S}_a,\qquad\delta=\bigl(2G\norm{\varepsilon(u-w)}^2+l\norm{\operatorname{div}(u-w)}^2\bigr)^{1/2},\qquad\theta=\norm{\sigma-S}_W \]
+one has
+\[ \norm{S-S_h}_a\le\tfrac54(E+\delta+c\,\theta),\qquad\norm{w-u_h}_J\le c\,\bigl(E+\norm{S-S_h}_a+\delta\bigr) . \]
+\end{theorem}
+\begin{proof}
+For $T\in\Sigma_h$ the first equations give $a(\sigma-S_h,T)=W(T,u-u_h)$. As $u-w$ is continuous, $W(T,u-w)=(T,\varepsilon(u-w))\le\delta\norm T_a$ by Lemma~\ref{lem:energyduality}. The second equation of $S_h$ and the principle of virtual work for displacements with jumps, Theorem~\ref{thm:normalwork}, give $W(\sigma-S_h,w-u_h)=0$, thus $W(S-S_h,w-u_h)=-W(\sigma-S,w-u_h)\le\theta\norm{w-u_h}_J$ by Theorem~\ref{thm:jumpwork}. Then Theorem~\ref{thm:stabform}, with the stress given by the stability for $v=w-u_h$.
+\uses{IsElasticSolution.normalStress_constitutive, IsNormalNormal.work_eq, formNorm_stressField_le, IsPiecewiseC1.isDisplacement, adjoint_hooke, IsDisplacement.sub, stabilized_mixed_error_form, formNorm_nonneg, complianceForm_self_nonneg, abs_inner_strainOp_le, IsEquilibrated.isNormalNormal, complianceForm_isSymm, IsDisplacement.isTangential, inner_strainOp_of_symm, IsEquilibrated.normalWork_eq, IsNormalNormal.abs_normalWork_le}
+\end{proof}
+
+\subsection*{Order of convergence}
+\begin{lemma}[Interpolants]\label{lem:tdnnsinterp}\lean{IsDisplacement.p1Interp, IsNormalNormal.p1Interp_mem, IsEquilibrated.norm_gradL_sub_p1Interp_sq_le, normalStressNorm_sq_le, IsDisplacement.jumpNorm_le}
+The nodal interpolant of a piecewise smooth displacement is a continuous element of $V_h$, and the one of a symmetric stress with continuous normal-normal component is in $\Sigma_h$. If $\sigma$ is in equilibrium, and the derivative of its row $i$ is at most $M_{iK}$ on $K$, then $\abs{\sigma-I\sigma}^2\le\sum_i(M_{iK}h_K)^2$ on $K$. If $\abs{A}^2\le Q_K$ on each simplex, then
+\[ \norm A_W^2\le\bigl(1+d(d+1)\bigr)\sum_K\omega_KQ_K . \]
+If $v-z$ is a piecewise smooth displacement, zero on the faces in $\mathcal D$, then $\norm v_J\le\norm{\varepsilon(v-z)}+\norm z_J$.
+\end{lemma}
+\begin{proof}
+The interpolants are affine on the faces, and equal to the functions at the vertices. The rows of $\sigma(x)-\sigma(b_j)$ are at most $M_{iK}h_K$, and $I\sigma(x)$ is a convex combination of the values $\sigma(b_j)$. In $\norm A_W$ each of the $d+1$ faces of $K$ gives at most $d\,\omega_KQ_K$, because $\abs{A_{nn}}\le\abs A$. Finally $J(v)=J(z)$, and $(x+y)^2+c^2\le(x+\sqrt{y^2+c^2})^2$ for $x,y\ge0$.
+\uses{continuousOn_normalNormal, norm_sub_le_of_mem_convexHull, frob_self, norm_strainOp, affine_eqOn_convexHull, frob_adjoint_adjoint, jumpNorm_sq, norm_map_sub_vertexAffine_le, gradNorm_sq_le, hasFDerivAt_affineMap, norm_faceGrad_pos, p1Interp_apply, normalJump_sub, p1Interp_of_mem_meshFace, simplexAverage_mono, abs_inner_apply_le, simplexAverage_const, faceNorm_sq, simplexAverage_congr, IsDisplacement.normalJump_eq_zero, inner_gradL_one}
+\end{proof}
+\begin{theorem}[First order]\label{thm:tdnnsorder}\lean{normalStress_fem_error}
+In Theorem~\ref{thm:tdnnserror} let $N_K$ be a Lipschitz constant of $\nabla u$ on $K$, $M_{iK}$ as in Lemma~\ref{lem:tdnnsinterp}, and
+\[ E_1=\Bigl(\sum_K\omega_Kh_K^2\sum_iM_{iK}^2\Bigr)^{1/2},\qquad E_2=\tfrac12\sqrt{d(d+1)\gamma}\,\Bigl(\sum_K\omega_KN_K^2h_K^2\Bigr)^{1/2} , \]
+\[ R=\frac{1+C\sqrt{1+d(d+1)}}{\sqrt{2G}}\,E_1+\sqrt{2G+dl}\;E_2 . \]
+Then
+\[ \norm{\sigma-S_h}\le\tfrac94\sqrt{2G+dl}\;R,\qquad\norm{u-u_h}_J\le E_2+\frac94\,\frac C{\sqrt{2G}}\,R . \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:tdnnserror} with the interpolants of $\sigma$ and $u$. By Lemmas~\ref{lem:tdnnsform} and~\ref{lem:tdnnsinterp}, $E\le E_1/\sqrt{2G}$ and $\theta\le\sqrt{1+d(d+1)}\,E_1$. By Lemmas~\ref{lem:stokesinterp} and~\ref{lem:heights}, $\norm{\varepsilon(u-Iu)}\le E_2$, and $\delta\le\sqrt{2G+dl}\,E_2$ because $\norm{\operatorname{div}v}^2\le d\norm{\varepsilon(v)}^2$. So $E+\delta+c\,\theta\le R$, and $\norm{\sigma-S_h}_a\le E+\frac54R\le\frac94R$. Use $\norm\tau\le\sqrt{2G+dl}\,\norm\tau_a$ for the stress, and Lemma~\ref{lem:tdnnsinterp} with $v=u-u_h$ and $z=Iu-u_h$ for the displacement.
+\uses{norm_divOp_le_strain, norm_strainOp, mul_sum_abs_coord_linear_le, formNorm_stressField_le, IsPiecewiseC1.isDisplacement, adjoint_hooke, elasticForm_self_bounds, formNorm_sub_le, stressNorm_le_sqrt_mul_formNorm, normalStressNorm_sq_le, normalStress_error, IsDisplacement.p1Interp, IsDisplacement.sub, IsNormalNormal.p1Interp_mem, fderiv_affineMap, complianceForm_self_nonneg, strainNorm_le, IsEquilibrated.isNormalNormal, norm_gradOp, complianceForm_isSymm, gradNorm_sub_interp_le, IsEquilibrated.norm_gradL_sub_p1Interp_sq_le, IsDisplacement.jumpNorm_le, stressNorm_devOp}
+\end{proof}
+\begin{remark}
+The element is in \cite{PS11}, with the stability in the norm of $L^2$ for the stresses and in the norm with the jumps for the displacements; \cite{PS18} has another analysis, with natural norms, for the degree $k$. Here the degree is one for both the unknowns, the dimension is any $d\ge2$, and the constants are explicit, without a second source for their values. The discrete norm controls the displacement without Korn's inequality. The constants grow with $l$: the estimates are not uniform for nearly incompressible materials. For $G$, $l$ fixed and $\gamma$ bounded the error is of order one. On the mesh of two simplices there is a problem with an exact solution $u\ne0$ that satisfies all the hypotheses, \texttt{NumericalAnalysisTest/PechsteinSchoberl.lean}.
 \end{remark}
 
 \section{Hilbert complexes and the Hodge Laplacian}\label{sec:hilbertcomplex}
@@ -6788,6 +6934,7 @@ Theorem 15.6.
 \bibitem{Krizek82} M.~K\v{r}\'i\v{z}ek, An equilibrium finite element method in three-dimensional elasticity, \emph{Apl. Mat.} 27 (1982), 46--75, doi:10.21136/AM.1982.103944.
 \bibitem{Herrmann67} L.~R.~Herrmann, Finite-element bending analysis for plates, \emph{J. Engrg. Mech. Div.} 93 (1967), no. 5, 13--26, doi:10.1061/jmcea3.0000891.
 \bibitem{Johnson73} C.~Johnson, On the convergence of a mixed finite-element method for plate bending problems, \emph{Numer. Math.} 21 (1973), 43--62, doi:10.1007/bf01436186.
+\bibitem{PS18} A.~S.~Pechstein, J.~Sch\"oberl, An analysis of the TDNNS method using natural norms, \emph{Numer. Math.} 139 (2018), no. 1, 93--120, doi:10.1007/s00211-017-0933-3.
 \bibitem{PS11} A.~Pechstein, J.~Sch\"oberl, Tangential-displacement and normal-normal-stress continuous mixed finite elements for elasticity, \emph{Math. Models Methods Appl. Sci.} 21 (2011), no. 8, 1761--1782, doi:10.1142/s0218202511005568.
 \bibitem{GGL25} J.~Gopalakrishnan, J.~Guzm\'an, J.~J.~Lee, The Johnson--K\v{r}\'i\v{z}ek--Mercier elasticity element in higher dimensions, \emph{J. Numer. Math.} 34 (2026), no. 3, 395--424, doi:10.1515/jnma-2025-0020, arXiv:2403.13189.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.

@@ -282,15 +282,6 @@ theorem norm_nodalAverage_sub_sq_le [Fintype 𝒯] (hu : IsPiecewiseC1 b u u') {
 variable {H κ : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Fintype κ]
 
 omit [CompleteSpace E] in
-theorem vertexAffine_linear (b : AffineBasis (Fin (n + 2)) ℝ X) (c : Fin (n + 2) → E) (w : X) :
-    (vertexAffine b c).linear w = ∑ i, (b.coord i).linear w • c i := by
-  have h := fun x => (vertexAffine b c).linear_apply_vsub x 0
-  have h1 := fun i => coord_linear_sub b i w 0
-  simp only [vsub_eq_sub, sub_zero] at h h1
-  rw [h, vertexAffine_apply, vertexAffine_apply, ← sum_sub_distrib]
-  exact sum_congr rfl fun i _ => by rw [h1, sub_smul]
-
-omit [CompleteSpace E] in
 /-- The energy of an affine function, for any constant `m`. -/
 theorem sum_norm_vertexAffine_linear_sq_le (b : AffineBasis (Fin (n + 2)) ℝ X)
     (c : Fin (n + 2) → E) (m : E) (o : κ → X) :
@@ -322,9 +313,7 @@ theorem simplexAverage_norm_sub_vertexAffine_sq_le
     simp only [vertexAffine_apply, smul_eq_mul, δ]
   have h2 : ∀ x ∈ convexHull ℝ (Set.range b), ‖u x - vertexAffine b c x‖ ^ 2 ≤
       (2 : ℝ) • ‖u x - m‖ ^ 2 + (2 : ℝ) • vertexAffine b δ x := fun x hx => by
-    have h0 : ∀ i, 0 ≤ b.coord i x := by
-      rw [AffineBasis.convexHull_eq_nonneg_coord] at hx
-      exact hx
+    have h0 : ∀ i, 0 ≤ b.coord i x := coord_nonneg_of_mem hx
     have h3 : vertexAffine b c x - m = ∑ i, b.coord i x • (c i - m) := by
       simp only [vertexAffine_apply, smul_sub, sum_sub_distrib, ← sum_smul,
         b.sum_coord_apply_eq_one, one_smul]

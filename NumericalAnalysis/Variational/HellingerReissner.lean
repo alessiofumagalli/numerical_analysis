@@ -116,6 +116,19 @@ theorem sqrt_mul_formNorm_le (hμ : 0 < μ) (hl : 0 ≤ l) (hd : 0 < d) (τ : W)
   rw [formNorm, ← Real.sqrt_mul (by positivity)]
   exact Real.sqrt_le_iff.2 ⟨stressNorm_nonneg τ, (complianceForm_self_bounds hμ hl hd τ).2⟩
 
+/-- The seminorms in terms of the energy, with a constant that depends on `l`. -/
+theorem stressNorm_le_sqrt_mul_formNorm (hμ : 0 < μ) (hl : 0 ≤ l) (hd : 0 < d) (τ : W) :
+    stressNorm N T d τ ≤ √(2 * μ + d * l) * formNorm (complianceForm N T μ l d) τ := by
+  rw [formNorm, ← Real.sqrt_mul (by positivity), stressNorm]
+  refine Real.sqrt_le_sqrt ?_
+  have h1 : (2 * μ + d * l) * complianceForm N T μ l d τ τ =
+      ‖N τ‖ ^ 2 + ‖T τ‖ ^ 2 / d + d * l / (2 * μ) * ‖N τ‖ ^ 2 := by
+    rw [complianceForm_apply, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+    field_simp
+    ring
+  rw [h1]
+  exact le_add_of_nonneg_right (by positivity)
+
 theorem norm_le_sqrt_mul_formNorm (hμ : 0 < μ) (hl : 0 ≤ l) (hd : 0 < d) (τ : W) :
     ‖N τ‖ ≤ √(2 * μ) * formNorm (complianceForm N T μ l d) τ := by
   rw [formNorm, ← Real.sqrt_mul (by positivity)]

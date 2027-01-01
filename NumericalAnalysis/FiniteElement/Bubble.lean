@@ -74,9 +74,7 @@ theorem simplexAverage_bubble : simplexAverage b (bubble b) = n ! / (2 * n + 1)!
 /-- The bubble is nonnegative, with maximum in the barycentre. -/
 theorem bubble_le {x : X} (hx : x ∈ convexHull ℝ (Set.range b)) :
     0 ≤ bubble b x ∧ bubble b x ≤ (1 / (n + 1 : ℝ)) ^ (n + 1) := by
-  have h0 : ∀ i, 0 ≤ b.coord i x := by
-    rw [AffineBasis.convexHull_eq_nonneg_coord] at hx
-    exact hx
+  have h0 : ∀ i, 0 ≤ b.coord i x := coord_nonneg_of_mem hx
   refine ⟨prod_nonneg fun i _ => h0 i, ?_⟩
   -- arithmetic and geometric mean
   have h1 := Real.geom_mean_le_arith_mean_weighted univ (fun _ : Fin (n + 1) => ((n + 1 : ℕ) : ℝ)⁻¹)

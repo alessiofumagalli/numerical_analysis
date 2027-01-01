@@ -112,9 +112,8 @@ theorem hasFDerivWithinAt_affineMap [FiniteDimensional ℝ V] (g : V →ᵃ[ℝ]
   have h1 : innerSL ℝ (affineGrad g) = g.linear.toContinuousLinearMap := by
     ext v
     exact inner_affineGrad g v
-  have h2 : (g : V → ℝ) = fun x => g.linear.toContinuousLinearMap x + g 0 := g.decomp
-  rw [h1, h2]
-  exact ((ContinuousLinearMap.hasFDerivAt _).add_const _).hasFDerivWithinAt
+  rw [h1]
+  exact (hasFDerivAt_affineMap g x).hasFDerivWithinAt
 
 omit [MeasurableSpace V] [Fintype 𝒯] in
 theorem affineGrad_sub (g w : V →ᵃ[ℝ] ℝ) : affineGrad (g - w) = affineGrad g - affineGrad w := by
@@ -405,19 +404,21 @@ theorem supg_error (hd : d.IsAdmissible b ρ) (hb : IsConformingMesh b 𝓑)
 /-! ### Order of convergence -/
 
 omit [MeasurableSpace V] [BorelSpace V] [Fintype 𝒯] [FiniteDimensional ℝ V] in
+/-- The nodal interpolant in the vertices of a face. -/
+theorem p1Interp_of_mem_meshFace {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (g : V → E)
+    {K : 𝒯} {i : Fin (n + 2)} {a : V} (ha : a ∈ meshFace b K i) : p1Interp (b K) g a = g a := by
+  obtain ⟨l, rfl⟩ := ha
+  exact p1Interp_vertex _ _ _
+
+omit [MeasurableSpace V] [BorelSpace V] [Fintype 𝒯] [FiniteDimensional ℝ V] in
 /-- **The nodal interpolant** is a discrete function. -/
 theorem isP1Family_vertexAffine {c : V → ℝ}
     (hc : ∀ K i, meshFace b K i ∈ 𝓑 → ∀ a ∈ meshFace b K i, c a = 0) :
     IsP1Family b 𝓑 fun K => vertexAffine (b K) fun i => c (b K i) := by
-  have h1 : ∀ K, ∀ a ∈ Set.range (b K), vertexAffine (b K) (fun i => c (b K i)) a = c a := by
-    rintro K _ ⟨i, rfl⟩
-    exact vertexAffine_vertex _ _ i
   refine ⟨fun K L i j h x hx => affine_eqOn_convexHull (fun a ha => ?_) hx, fun K i h x hx =>
     affine_eqOn_convexHull (g := 0) (fun a ha => ?_) hx⟩
-  · rw [h1 K a (Set.range_comp_subset_range _ _ ha),
-      h1 L a (Set.range_comp_subset_range _ _ (h ▸ ha : a ∈ meshFace b L j))]
-  · rw [h1 K a (Set.range_comp_subset_range _ _ ha), hc K i h a ha]
-    rfl
+  · exact (p1Interp_of_mem_meshFace c ha).trans (p1Interp_of_mem_meshFace c (h ▸ ha)).symm
+  · exact (p1Interp_of_mem_meshFace c ha).trans (hc K i h a ha)
 
 omit [MeasurableSpace V] [Fintype 𝒯] [BorelSpace V] in
 /-- The trace is at most the dimension times the norm. -/
@@ -457,7 +458,7 @@ theorem IsTransportSolution.interp_error (hd : d.IsAdmissible b ρ)
       exact h1
   refine ⟨?_, ?_, ?_⟩
   · have h1 := norm_sub_p1Interp_le hM0 (hu.hasFDerivWithinAt K) hL hh hx
-    rw [p1Interp, ← vertexAffine_apply, ← norm_neg, neg_sub, Real.norm_eq_abs] at h1
+    rw [← norm_neg, neg_sub, Real.norm_eq_abs] at h1
     refine h1.trans ?_
     have h2 : (0 : ℝ) ≤ 1 / Fintype.card (Fin (n + 2)) := by positivity
     have h3 : 0 ≤ M * h ^ 2 / 4 := by positivity

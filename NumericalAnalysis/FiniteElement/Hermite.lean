@@ -396,9 +396,7 @@ theorem abs_hermiteSimplex_le {A B C : ℝ} (hG : ∀ i, G i i = 0) (hF : ∀ i,
     (hx : x ∈ convexHull ℝ (Set.range b)) :
     |hermiteSimplex b F G H x| ≤ 7 / 2 * A + B + 9 / 2 * C := by
   classical
-  have h0 : ∀ i, 0 ≤ b.coord i x := by
-    rw [AffineBasis.convexHull_eq_nonneg_coord] at hx
-    exact hx
+  have h0 : ∀ i, 0 ≤ b.coord i x := coord_nonneg_of_mem hx
   have h1 : ∀ i, b.coord i x ≤ 1 := fun i => by
     rw [← b.sum_coord_apply_eq_one x]
     exact single_le_sum (fun i _ => h0 i) (mem_univ i)

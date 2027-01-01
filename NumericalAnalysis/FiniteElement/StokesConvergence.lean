@@ -60,23 +60,13 @@ theorem gradNorm_sub_interp_le (hu : IsPiecewiseC1 b u u') (hM : ∀ K, 0 ≤ M 
     refine pow_le_pow_left₀ (norm_nonneg _) (h2.trans ?_) 2
     have h4 := mul_le_mul_of_nonneg_left h3 (mul_nonneg (hM K) (hh0 K))
     linarith
-  refine le_of_sq_le_sq ?_ (by positivity)
-  rw [gradNorm_sq, mul_pow, Real.sq_sqrt (sum_nonneg fun K _ =>
-    mul_nonneg measureReal_nonneg (sq_nonneg _)), mul_sum]
-  refine sum_le_sum fun K _ => ?_
-  rw [mul_left_comm]
-  refine mul_le_mul_of_nonneg_left ?_ measureReal_nonneg
-  have h2 : ∀ x ∈ convexHull ℝ (Set.range (b K)), ∑ k, ‖(u' K x -
-      fderiv ℝ (vertexAffine (b K) fun i => u (b K i)) x) (o k)‖ ^ 2 ≤
-        Fintype.card κ * (M K * h K * s / 2) ^ 2 := fun x hx =>
-    (sum_le_card_nsmul _ _ _ fun k _ => h1 K x hx k).trans_eq (by rw [card_univ, nsmul_eq_mul])
-  have h3 : ContDiff ℝ 1 (vertexAffine (b K) fun i => u (b K i)) := contDiff_affineMap _
-  refine (simplexAverage_mono (continuousOn_finsetSum _ fun k _ =>
-    (((hu.continuousOn K).sub (h3.continuous_fderiv one_ne_zero).continuousOn).clm_apply
-      continuousOn_const).norm.pow 2) continuousOn_const h2).trans_eq ?_
-  have h4 := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) (Fintype.card κ))
-  rw [simplexAverage_const]
-  linear_combination (-(s / 2) ^ 2 * (M K * h K) ^ 2) * h4
+  refine le_of_sq_le_sq ((gradNorm_sq_le (Q := fun K => Fintype.card κ * (M K * h K * s / 2) ^ 2)
+    (fun K => (hu.continuousOn K).sub ((contDiff_affineMap _).continuous_fderiv
+      one_ne_zero).continuousOn) fun K x hx => (sum_le_card_nsmul _ _ _ fun k _ =>
+        h1 K x hx k).trans_eq (by rw [card_univ, nsmul_eq_mul])).trans_eq ?_) (by positivity)
+  rw [mul_pow, Real.sq_sqrt (sum_nonneg fun K _ => mul_nonneg measureReal_nonneg (sq_nonneg _)),
+    div_pow, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _), mul_sum]
+  exact sum_congr rfl fun K _ => by ring
 
 omit [FiniteDimensional ℝ V] [Fintype 𝒯] [MeasurableSpace V] in
 /-- A Lipschitz function at a vertex. -/
@@ -93,20 +83,9 @@ theorem abs_sub_vertexAffine_le {b : AffineBasis (Fin (n + 2)) ℝ V} {h R : ℝ
     (hL : ∀ x ∈ convexHull ℝ (Set.range b), ∀ y ∈ convexHull ℝ (Set.range b),
       |p y - p x| ≤ R * ‖y - x‖) (hh : ∀ i j, ‖b i - b j‖ ≤ h) {x : V}
     (hx : x ∈ convexHull ℝ (Set.range b)) :
-    |p x - vertexAffine b (fun i => p (b i)) x| ≤ R * h := by
-  have hw : ∀ i, 0 ≤ b.coord i x := by
-    have h2 := hx
-    rw [AffineBasis.convexHull_eq_nonneg_coord] at h2
-    exact h2
-  have h1 := b.sum_coord_apply_eq_one x
-  have h2 : vertexAffine b (fun i => p (b i)) x - p x = ∑ i, b.coord i x * (p (b i) - p x) := by
-    simp only [vertexAffine_apply, smul_eq_mul, mul_sub, sum_sub_distrib]
-    rw [← sum_mul, h1, one_mul]
-  rw [abs_sub_comm, h2]
-  refine (abs_sum_le_sum_abs _ _).trans ((sum_le_sum (g := fun i => b.coord i x * (R * h))
-    fun i _ => ?_).trans_eq (by rw [← sum_mul, h1, one_mul]))
-  rw [abs_mul, abs_of_nonneg (hw i)]
-  exact mul_le_mul_of_nonneg_left (abs_sub_vertex_le hR hL hh hx i) (hw i)
+    |p x - vertexAffine b (fun i => p (b i)) x| ≤ R * h :=
+  norm_map_sub_vertexAffine_le (Z := ℝ) LinearMap.id (fun i => (abs_sub_comm _ _).trans_le
+    (abs_sub_vertex_le hR hL hh hx i)) hx
 
 /-- **The interpolation error of the pressure**: `R K` is a Lipschitz constant. -/
 theorem meshNorm_sub_interp_le (hp : ∀ K, ContinuousOn p (convexHull ℝ (Set.range (b K))))

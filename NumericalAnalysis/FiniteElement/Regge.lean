@@ -232,10 +232,8 @@ theorem reggeInterp_strain {E : X → X →L[ℝ] ℝ} {E' : X → X →L[ℝ] X
     reggeInterp b (fun y => (2⁻¹ : ℝ) • (E' y + (E' y).flip)) =
       (2⁻¹ : ℝ) • (fderiv ℝ (p1Interp b E) x + (fderiv ℝ (p1Interp b E) x).flip) := by
   have h1 : ∀ u v, fderiv ℝ (p1Interp b E) x (b v - b u) = E (b v) - E (b u) := fun i j => by
-    have h2 : p1Interp b E = vertexAffine b fun i => E (b i) :=
-      funext fun y => (vertexAffine_apply b _ y).symm
-    rw [h2, fderiv_affineMap, ← vsub_eq_sub (b j),
-      AffineMap.linear_apply_vsub, vertexAffine_vertex, vertexAffine_vertex, vsub_eq_sub]
+    rw [fderiv_affineMap, ← vsub_eq_sub (b j), AffineMap.linear_apply_vsub, p1Interp_vertex,
+      p1Interp_vertex, vsub_eq_sub]
   have h3 : ∀ (A : X →L[ℝ] X →L[ℝ] ℝ) u v, ((2⁻¹ : ℝ) • (A + A.flip)) u v =
       ((2⁻¹ : ℝ) • (A + A.flip)) v u := fun A u v => by
     simp only [_root_.smul_apply, _root_.add_apply, ContinuousLinearMap.flip_apply, add_comm]

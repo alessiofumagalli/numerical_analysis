@@ -151,9 +151,7 @@ theorem simplexAverage_edgeBubbleDeriv_sq_le (hχ : ∀ i j, 0 ≤ χ i j ∧ χ
   have hc : ∀ j, Continuous (b.coord j) := fun j => (b.coord j).continuous_of_finiteDimensional
   have h1 : ∀ x ∈ convexHull ℝ (Set.range b), ‖edgeBubbleDeriv b χ q w x‖ ^ 2 ≤
       ∑ j, ‖z j‖ ^ 2 • b.coord j x := fun x hx => by
-    have h2 : ∀ j, 0 ≤ b.coord j x := by
-      rw [AffineBasis.convexHull_eq_nonneg_coord] at hx
-      exact hx
+    have h2 : ∀ j, 0 ≤ b.coord j x := coord_nonneg_of_mem hx
     have h3 := (convexOn_univ_norm (E := X)).pow (fun _ _ => norm_nonneg _) 2 |>.map_sum_le
       (t := univ) (w := fun j => b.coord j x) (p := z) (fun j _ => h2 j)
       (b.sum_coord_apply_eq_one x) fun _ _ => Set.mem_univ _

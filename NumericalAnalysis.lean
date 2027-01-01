@@ -50,8 +50,10 @@ public import NumericalAnalysis.FiniteElement.MimeticSimplex
 public import NumericalAnalysis.FiniteElement.MiniStokes
 public import NumericalAnalysis.FiniteElement.Nedelec
 public import NumericalAnalysis.FiniteElement.NedelecInterpolation
+public import NumericalAnalysis.FiniteElement.NormalJump
 public import NumericalAnalysis.FiniteElement.NormalNormal
 public import NumericalAnalysis.FiniteElement.OneDimensional
+public import NumericalAnalysis.FiniteElement.PechsteinSchoberl
 public import NumericalAnalysis.FiniteElement.PolynomialStress
 public import NumericalAnalysis.FiniteElement.QuasiInterpolation
 public import NumericalAnalysis.FiniteElement.RaviartThomas
@@ -68,6 +70,7 @@ public import NumericalAnalysis.FiniteElement.StressError
 public import NumericalAnalysis.FiniteElement.StressStability
 public import NumericalAnalysis.FiniteElement.StressTrace
 public import NumericalAnalysis.FiniteElement.StrongSymmetry
+public import NumericalAnalysis.FiniteElement.TangentialNormal
 public import NumericalAnalysis.FiniteElement.TaylorHood
 public import NumericalAnalysis.FiniteElement.TransportForm
 public import NumericalAnalysis.FiniteElement.WeakSymmetry

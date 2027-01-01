@@ -153,6 +153,17 @@ theorem gradNorm_sq (A : 𝒯 → V → V →L[ℝ] V) :
     (smul_nonneg (by positivity) (integral_nonneg fun _ => sum_nonneg fun _ _ => sq_nonneg _)))
 
 omit [FiniteDimensional ℝ V] in
+/-- The norm of a gradient from a bound on each simplex. -/
+theorem gradNorm_sq_le {A : 𝒯 → V → V →L[ℝ] V} {Q : 𝒯 → ℝ}
+    (hA : ∀ K, ContinuousOn (A K) (convexHull ℝ (Set.range (b K))))
+    (hQ : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)), ∑ k, ‖A K x (o k)‖ ^ 2 ≤ Q K) :
+    gradNorm μ b o A ^ 2 ≤ ∑ K, μ.real (convexHull ℝ (Set.range (b K))) * Q K := by
+  rw [gradNorm_sq]
+  exact sum_le_sum fun K _ => mul_le_mul_of_nonneg_left ((simplexAverage_mono
+    (continuousOn_finsetSum _ fun k _ => ((hA K).clm_apply continuousOn_const).norm.pow 2)
+      continuousOn_const (hQ K)).trans_eq (simplexAverage_const _ _)) measureReal_nonneg
+
+omit [FiniteDimensional ℝ V] in
 theorem norm_gradOp {ν : ℝ} (hν : 0 ≤ ν) (A : brokenContinuous b (V →L[ℝ] V)) :
     ‖gradOp μ b o ν A‖ = √ν * gradNorm μ b o A.val := by
   have h0 : 0 ≤ gradNorm μ b o A.val := Real.sqrt_nonneg _

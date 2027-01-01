@@ -154,6 +154,11 @@ theorem adjoint_symPart : ContinuousLinearMap.adjoint (symPart A) = symPart A :=
   rw [symPart_eq_selfAdjointPart]
   exact (selfAdjointPart ℝ A).property
 
+omit [Fintype κ] in
+theorem symPart_eq_self (hA : ContinuousLinearMap.adjoint A = A) : symPart A = A := by
+  rw [symPart, hA]
+  module
+
 /-- The rest is skew-symmetric. -/
 theorem adjoint_sub_symPart :
     ContinuousLinearMap.adjoint (A - symPart A) = -(A - symPart A) := by
@@ -174,6 +179,11 @@ theorem frob_symPart_left : frob o (symPart A) B = frob o (symPart A) (symPart B
   simp only [symPart, frob_smul_left, frob_smul_right, frob_add_left, frob_add_right]
   rw [h1, frob_adjoint_adjoint]
   ring
+
+/-- The product with a symmetric map. -/
+theorem frob_of_symm (hA : ContinuousLinearMap.adjoint A = A) :
+    frob o A B = frob o A (symPart B) := by
+  rw [← symPart_eq_self A hA, frob_symPart_left]
 
 /-- **The norm of the strain**: `2 |ε(A)|² = |A|² + tr(A²)`. -/
 theorem two_mul_frob_symPart : 2 * frob o (symPart A) (symPart A) =

@@ -72,6 +72,62 @@ theorem inner_devOp_eq_zero_of_symm {τ : brokenContinuous b (V →L[ℝ] V) × 
   rw [devL_apply, frob_devPart_of_skew o _ (hA K x hx)]
   exact frob_eq_zero_of_skew o (hτ K x hx) (hA K x hx)
 
+omit [BorelSpace V] [μ.IsAddHaarMeasure] in
+/-- **The compliance inverts Hooke's law**: the product of energy with the stress of a displacement
+is the integral of the product with its strain. -/
+theorem complianceForm_hooke (hG : 0 < G) (hl : 0 ≤ l)
+    {σ : brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V} {A : brokenContinuous b (V →L[ℝ] V)}
+    (hσ : ∀ K x, σ.1.val K x = hooke G l (A.val K x))
+    (τ : brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V) :
+    complianceForm (devOp μ b o) (traceOp μ b) G l (Fintype.card κ) σ τ =
+      ⟪gradOp μ b o 1 τ.1, strainOp μ b o A⟫_ℝ := by
+  have hd : (Module.finrank ℝ V : ℝ) = Fintype.card κ := by
+    rw [Module.finrank_eq_card_basis o.toBasis]
+  have key : ∀ (c₁ c₂ : ℝ) (g₁ g₂ : brokenContinuous b ℝ),
+      c₁ * BrokenL2.integral μ g₁ + c₂ * BrokenL2.integral μ g₂ =
+        BrokenL2.integral μ (c₁ • g₁ + c₂ • g₂) := fun _ _ _ _ => by
+    simp only [map_add, map_smul, smul_eq_mul]
+  rw [complianceForm_apply, BrokenL2.inner_eq_integral, BrokenL2.inner_eq_integral,
+    BrokenL2.inner_eq_integral, key]
+  refine sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => ?_)
+  set T := τ.1.val K x
+  have h1 : symPart (A.val K x) = compliance G l (hooke G l (A.val K x)) :=
+    (compliance_hooke _ (by positivity) hG.ne').symm
+  change 1 / (2 * G) * ⟪gradL o 1 (devL V (σ.1.val K x)), gradL o 1 (devL V T)⟫_ℝ +
+    1 / (Fintype.card κ * (2 * G + Fintype.card κ * l)) *
+      ⟪LinearMap.trace ℝ V (σ.1.val K x), LinearMap.trace ℝ V T⟫_ℝ =
+    ⟪gradL o 1 T, gradL o 1 (symPart (A.val K x))⟫_ℝ
+  rw [hσ, inner_gradL_one, inner_gradL_one, devL_apply, devL_apply, h1, frob_comm o T,
+    frob_compliance o _ T (by positivity) hG.ne', hd]
+  change _ + _ * (LinearMap.trace ℝ V T * LinearMap.trace ℝ V _) = _
+  ring
+
+omit [BorelSpace V] [μ.IsAddHaarMeasure] in
+/-- **Duality of the energies**: the product of a stress with a strain against the energy of the
+stress and the one of the displacement. -/
+theorem abs_inner_strainOp_le [Nonempty κ] (hG : 0 < G) (hl : 0 ≤ l)
+    (τ : brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V)
+    (A : brokenContinuous b (V →L[ℝ] V)) : |⟪gradOp μ b o 1 τ.1, strainOp μ b o A⟫_ℝ| ≤
+      formNorm (elasticForm (strainOp μ b o) (divOp μ b) G l) A *
+        formNorm (complianceForm (devOp μ b o) (traceOp μ b) G l (Fintype.card κ)) τ := by
+  let H : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V := (2 * G) • symPartL V +
+    (l • traceL V).smulRight (ContinuousLinearMap.id ℝ V)
+  let σ : brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V :=
+    (⟨fun K x => hooke G l (A.val K x), fun K => H.continuous.comp_continuousOn (A.property K)⟩, 0)
+  have h1 := complianceForm_hooke (μ := μ) (o := o) hG hl (σ := σ) (A := A) fun _ _ => rfl
+  have h2 : formNorm (complianceForm (devOp μ b o) (traceOp μ b) G l (Fintype.card κ)) σ =
+      formNorm (elasticForm (strainOp μ b o) (divOp μ b) G l) A := by
+    rw [formNorm, formNorm, h1, elasticForm_eq, BrokenL2.inner_eq_integral]
+    refine congrArg _ (BrokenL2.integral_congr fun K x _ => ?_)
+    change ⟪gradL o 1 (hooke G l (A.val K x)), gradL o 1 (symPart (A.val K x))⟫_ℝ =
+      2 * G * ⟪(gradL o 1 ∘L symPartL V) (A.val K x), (gradL o 1 ∘L symPartL V) (A.val K x)⟫_ℝ +
+        l * (LinearMap.trace ℝ V (A.val K x) * LinearMap.trace ℝ V (A.val K x))
+    rw [inner_gradL_one, frob_hooke, inner_strain, trace_symPart,
+      symPart_eq_self _ (adjoint_symPart _)]
+  rw [← h1 τ, ← h2]
+  exact abs_le_formNorm_mul complianceForm_isSymm (complianceForm_self_nonneg hG hl
+    (Nat.cast_pos.2 Fintype.card_pos)) σ τ
+
 /-- **Consistency**: the exact solution satisfies the equations of the discrete problem. -/
 theorem IsElasticSolution.isStressSolution (hu : IsElasticSolution b 𝓑 ∅ o G l f u u' s s')
     (hb : IsConformingMesh b 𝓑) (hG : 0 < G) (hl : 0 ≤ l)
@@ -82,32 +138,21 @@ theorem IsElasticSolution.isStressSolution (hu : IsElasticSolution b 𝓑 ∅ o 
       (hu.field μ) (gradOp μ b o 1 hu.rotation) where
   constitutive τ hτ := by
     obtain ⟨r, r', h⟩ := hW τ hτ
-    have hd : (Module.finrank ℝ V : ℝ) = Fintype.card κ := by
-      rw [Module.finrank_eq_card_basis o.toBasis]
     have hw := h.weak μ (𝓓 := 𝓑) (by rwa [Set.union_empty])
       (hu.displacement.isDisplacement hu.eq_zero)
-    have key : ∀ (c₁ c₂ : ℝ) (g₁ g₂ g₃ g₄ : brokenContinuous b ℝ),
-        c₁ * BrokenL2.integral μ g₁ + c₂ * BrokenL2.integral μ g₂ + BrokenL2.integral μ g₃ +
-          BrokenL2.integral μ g₄ = BrokenL2.integral μ (c₁ • g₁ + c₂ • g₂ + g₃ + g₄) :=
-      fun _ _ _ _ _ _ => by simp only [map_add, map_smul, smul_eq_mul]
-    rw [complianceForm_apply, BrokenL2.inner_eq_integral, BrokenL2.inner_eq_integral,
-      BrokenL2.inner_eq_integral, BrokenL2.inner_eq_integral, key]
+    have key : ∀ g₁ g₂ g₃ : brokenContinuous b ℝ, BrokenL2.integral μ g₁ +
+        BrokenL2.integral μ g₂ + BrokenL2.integral μ g₃ = BrokenL2.integral μ (g₁ + g₂ + g₃) :=
+      fun _ _ _ => by simp only [map_add]
+    rw [complianceForm_hooke hG hl (A := ⟨u', hu.displacement.continuousOn⟩) fun _ _ => rfl,
+      BrokenL2.inner_eq_integral, BrokenL2.inner_eq_integral, BrokenL2.inner_eq_integral, key]
     refine Eq.trans (sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => ?_)) hw
-    set S := hooke G l (u' K x)
     set T := τ.1.val K x
-    have h1 : symPart (u' K x) = compliance G l S :=
-      (compliance_hooke _ (by positivity) hG.ne').symm
-    change 1 / (2 * G) * ⟪gradL o 1 (devL V S), gradL o 1 (devL V T)⟫_ℝ +
-      1 / (Fintype.card κ * (2 * G + Fintype.card κ * l)) *
-        ⟪LinearMap.trace ℝ V S, LinearMap.trace ℝ V T⟫_ℝ + ⟪τ.2.val K x, u x⟫_ℝ +
+    change ⟪gradL o 1 T, gradL o 1 (symPart (u' K x))⟫_ℝ + ⟪τ.2.val K x, u x⟫_ℝ +
         ⟪gradL o 1 (devL V T), gradL o 1 (u' K x - symPart (u' K x))⟫_ℝ =
       frob o T (u' K x) - ⟪-τ.2.val K x, u x⟫_ℝ
-    have hskew := adjoint_sub_symPart (u' K x)
-    have h2 := frob_compliance o S T (by positivity) hG.ne' (l := l)
-    rw [inner_gradL_one, inner_gradL_one, devL_apply, devL_apply, frob_devPart_of_skew o _ hskew,
-      sub_eq_add_neg (u' K x), ← neg_one_smul ℝ (symPart _), frob_add_right, frob_smul_right, h1,
-      frob_comm o T (compliance _ _ _), h2, hd, inner_neg_left]
-    change _ + _ * (LinearMap.trace ℝ V T * LinearMap.trace ℝ V S) + _ + _ = _
+    rw [inner_gradL_one, inner_gradL_one, devL_apply,
+      frob_devPart_of_skew o _ (adjoint_sub_symPart (u' K x)), sub_eq_add_neg (u' K x),
+      ← neg_one_smul ℝ (symPart _), frob_add_right, frob_smul_right, inner_neg_left]
     ring
   equilibrium _ _ := rfl
   symmetry := by

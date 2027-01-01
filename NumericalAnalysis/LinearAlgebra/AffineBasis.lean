@@ -67,6 +67,14 @@ theorem affine_apply_eq_sum {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (f : X �
     ← map_smul, ← map_sum, b.linear_combination_coord_eq_self]
   exact h x
 
+omit [Fintype ι] in
+variable {b} in
+/-- The barycentric coordinates are not negative on the simplex. -/
+theorem coord_nonneg_of_mem {x : X} (hx : x ∈ convexHull ℝ (Set.range b)) (i : ι) :
+    0 ≤ b.coord i x := by
+  rw [AffineBasis.convexHull_eq_nonneg_coord] at hx
+  exact hx i
+
 /-- The affine map with given values at the vertices. -/
 noncomputable def vertexAffine {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (c : ι → Y) : X →ᵃ[ℝ] Y :=
   ∑ i, (LinearMap.toSpanSingleton ℝ Y (c i)).toAffineMap.comp (b.coord i)
@@ -79,6 +87,30 @@ theorem vertexAffine_vertex {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (c : ι 
     vertexAffine b c (b i) = c i := by
   classical
   simp [vertexAffine_apply, AffineBasis.coord_apply, ite_smul]
+
+theorem vertexAffine_linear {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (c : ι → Y) (w : X) :
+    (vertexAffine b c).linear w = ∑ i, (b.coord i).linear w • c i := by
+  have h := fun x => (vertexAffine b c).linear_apply_vsub x 0
+  have h1 := fun i => coord_linear_sub b i w 0
+  simp only [vsub_eq_sub, sub_zero] at h h1
+  rw [h, vertexAffine_apply, vertexAffine_apply, ← sum_sub_distrib]
+  exact sum_congr rfl fun i _ => by rw [h1, sub_smul]
+
+variable {b} in
+/-- **The distance from the values of an affine map** is at most the largest one from its values at
+the vertices, also in a seminorm. -/
+theorem norm_map_sub_vertexAffine_le {Y Z : Type*} [AddCommGroup Y] [Module ℝ Y]
+    [SeminormedAddCommGroup Z] [NormedSpace ℝ Z] (L : Y →ₗ[ℝ] Z) {c : ι → Y} {y : Y} {R : ℝ}
+    (h : ∀ i, ‖L (y - c i)‖ ≤ R) {x : X} (hx : x ∈ convexHull ℝ (Set.range b)) :
+    ‖L (y - vertexAffine b c x)‖ ≤ R := by
+  have h1 : y - vertexAffine b c x = ∑ i, b.coord i x • (y - c i) := by
+    simp only [vertexAffine_apply, smul_sub, sum_sub_distrib]
+    rw [← sum_smul, b.sum_coord_apply_eq_one, one_smul]
+  rw [h1, map_sum]
+  refine (norm_sum_le _ _).trans ((sum_le_sum fun i _ => ?_).trans_eq
+    (by rw [← sum_mul, b.sum_coord_apply_eq_one, one_mul] : ∑ i, b.coord i x * R = R))
+  rw [map_smul, norm_smul, Real.norm_eq_abs, abs_of_nonneg (coord_nonneg_of_mem hx i)]
+  exact mul_le_mul_of_nonneg_left (h i) (coord_nonneg_of_mem hx i)
 
 omit [Fintype ι] in
 /-- An affine map is determined by its values at the vertices. -/
@@ -96,13 +128,16 @@ theorem contDiff_affineMap [FiniteDimensional ℝ X] {Y : Type*} [NormedAddCommG
   exact (ContinuousLinearMap.contDiff _).add contDiff_const
 
 /-- The derivative of an affine map. -/
+theorem hasFDerivAt_affineMap [FiniteDimensional ℝ X] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (g : X →ᵃ[ℝ] E) (x : X) :
+    HasFDerivAt g g.linear.toContinuousLinearMap x := by
+  have h1 : (g : X → E) = fun x => g.linear.toContinuousLinearMap x + g 0 := g.decomp
+  rw [h1]
+  exact (ContinuousLinearMap.hasFDerivAt _).add_const _
+
 theorem fderiv_affineMap [FiniteDimensional ℝ X] {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] (g : X →ᵃ[ℝ] E) (x v : X) : fderiv ℝ g x v = g.linear v := by
-  have h1 : (g : X → E) = fun x => g.linear.toContinuousLinearMap x + g 0 := g.decomp
-  have h2 : HasFDerivAt g g.linear.toContinuousLinearMap x := by
-    rw [h1]
-    exact (ContinuousLinearMap.hasFDerivAt _).add_const _
-  rw [h2.fderiv]
+  rw [(hasFDerivAt_affineMap g x).fderiv]
   rfl
 
 omit [Fintype ι] in

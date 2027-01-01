@@ -219,21 +219,12 @@ theorem edgeFieldDeriv_circulation {τ : ι → ι → ℝ} (i j k : ι) :
 the vertices as degrees of freedom. -/
 theorem edgeField_gradient (g : X → ℝ) (x : X) :
     HasFDerivAt (p1Interp b g) (edgeField b (fun i j => g (b j) - g (b i)) x) x := by
-  have h1 : edgeField b (fun i j => g (b j) - g (b i)) x =
-      ∑ j, (b.coord j).linear.toContinuousLinearMap.smulRight (g (b j)) := by
-    ext v
-    rw [edgeField_apply, sum_apply]
-    simp only [sub_mul, sum_sub_distrib, ← mul_sum, sum_coord_linear, mul_zero, sub_zero]
-    rw [← sum_mul, b.sum_coord_apply_eq_one, one_mul]
-    exact sum_congr rfl fun j _ => mul_comm _ _
-  rw [h1]
-  refine HasFDerivAt.fun_sum fun i _ => ?_
-  have h2 : HasFDerivAt (b.coord i) (b.coord i).linear.toContinuousLinearMap x := by
-    have h3 : (b.coord i : X → ℝ) = fun x => (b.coord i).linear.toContinuousLinearMap x +
-        b.coord i 0 := (b.coord i).decomp
-    rw [h3]
-    exact ((b.coord i).linear.toContinuousLinearMap.hasFDerivAt).add_const _
-  exact h2.smul_const _
+  refine (hasFDerivAt_affineMap (p1Interp b g) x).congr_fderiv ?_
+  ext v
+  rw [edgeField_apply, LinearMap.coe_toContinuousLinearMap', p1Interp, vertexAffine_linear]
+  simp only [sub_mul, sum_sub_distrib, ← mul_sum, sum_coord_linear, mul_zero, sub_zero]
+  rw [← sum_mul, b.sum_coord_apply_eq_one, one_mul]
+  exact sum_congr rfl fun j _ => mul_comm _ _
 
 /-! ### Three dimensions -/
 

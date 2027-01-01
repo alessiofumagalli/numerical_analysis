@@ -211,9 +211,7 @@ theorem trace_crInterp {u : X → X} {u' : X → X →L[ℝ] X} (hu : ∀ x ∈ 
 /-- The shape functions on the simplex: the sum of the moduli is at most `2 d - 1`. -/
 theorem sum_abs_cr_le {x : X} (hx : x ∈ convexHull ℝ (Set.range b)) :
     ∑ i, |1 - (n + 1) * b.coord i x| ≤ 2 * n + 1 := by
-  have h0 : ∀ i, 0 ≤ b.coord i x := by
-    rw [AffineBasis.convexHull_eq_nonneg_coord] at hx
-    exact hx
+  have h0 : ∀ i, 0 ≤ b.coord i x := coord_nonneg_of_mem hx
   have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have h1 : ∀ i, |1 - (n + 1) * b.coord i x| ≤ 1 + (n - 1) * b.coord i x := fun i => by
     have h2 : b.coord i x ≤ 1 := by
