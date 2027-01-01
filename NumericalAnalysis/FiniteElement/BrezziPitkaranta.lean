@@ -123,7 +123,7 @@ def p1Pressure (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) : Submodule ℝ (�
     rw [mul_left_comm, ← smul_eq_mul r, ← simplexAverage_smul]
     rfl
 
-instance finiteDimensional_p1Pressure [FiniteDimensional ℝ V] :
+instance finiteDimensional_p1Pressure :
     FiniteDimensional ℝ (p1Pressure μ b) := by
   let P : p1Pressure μ b →ₗ[ℝ] 𝒯 → Fin (n + 2) → ℝ :=
     { toFun := fun q K i => q.val K (b K i)
@@ -225,7 +225,7 @@ variable [Fintype κ] {o : OrthonormalBasis κ ℝ V}
 
 /-- The norm of the gradient is definite on the discrete velocities, if every simplex is connected
 to the boundary through the faces. -/
-theorem eq_zero_of_gradNorm_eq_zero [FiniteDimensional ℝ V] [BorelSpace V] [μ.IsAddHaarMeasure]
+theorem eq_zero_of_gradNorm_eq_zero [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure]
     {v : 𝒯 → V → V} (hv : v ∈ lagrangeVelocity b 𝓑 1)
     (hc : ∀ K, ∃ L i, (faceGraph b).Reachable K L ∧ meshFace b L i ∈ 𝓑)
     (h : gradNorm μ b o (fun K => fderiv ℝ (v K)) = 0) : v = 0 := by
@@ -269,37 +269,9 @@ theorem existsUnique_stokesFEM [FiniteDimensional ℝ 𝓥] [FiniteDimensional �
     (hv0 : ∀ v ∈ 𝓥, gradNorm μ b o (fun K => fderiv ℝ (v K)) = 0 → v = 0)
     (hq0 : ∀ q ∈ 𝓠, meshNorm μ b (fun K => q K) = 0 → q = 0) :
     ∃! z : (𝒯 → V → V) × (𝒯 → V →ᵃ[ℝ] ℝ), IsStokesFEM μ b o ν δ f 𝓥 𝓠 z.1 z.2 := by
-  have hd : ∀ v ∈ 𝓥, ∀ K, Differentiable ℝ (v K) := fun v hv K =>
-    ((h𝓥 v hv).contDiff K).differentiable one_ne_zero
-  let J₁ : 𝓥 →ₗ[ℝ] brokenContinuous b (V →L[ℝ] V) :=
-    { toFun := fun v => (h𝓥 v v.property).grad
-      map_add' := fun v w => Subtype.ext (funext fun K => funext fun x =>
-        fderiv_add (hd v v.property K x) (hd w w.property K x))
-      map_smul' := fun r v => Subtype.ext (funext fun K => funext fun x =>
-        fderiv_const_smul (hd v v.property K x) r) }
-  let J₂ : 𝓠 →ₗ[ℝ] brokenContinuous b (ℝ × V) :=
-    { toFun := fun q => pressureJet b q
-      map_add' := fun q r => Subtype.ext (funext fun K => funext fun x => Prod.ext rfl
-        (ext_inner_right ℝ fun w => by
-          change ⟪affineGrad (q.val K + r.val K), w⟫_ℝ =
-            ⟪affineGrad (q.val K) + affineGrad (r.val K), w⟫_ℝ
-          rw [inner_add_left, inner_affineGrad, inner_affineGrad, inner_affineGrad]
-          rfl))
-      map_smul' := fun t q => Subtype.ext (funext fun K => funext fun x => Prod.ext rfl
-        (ext_inner_right ℝ fun w => by
-          change ⟪affineGrad (t • q.val K), w⟫_ℝ = ⟪t • affineGrad (q.val K), w⟫_ℝ
-          rw [real_inner_smul_left, inner_affineGrad, inner_affineGrad]
-          rfl)) }
-  let ψ : 𝓥 → brokenContinuous b ℝ := fun v => ⟨fun K x => ⟪f K x, v.val K x⟫_ℝ, fun K =>
-    (hf K).inner (𝕜 := ℝ) ((h𝓥 v v.property).contDiff K).continuous.continuousOn⟩
-  let F : 𝓥 →ₗ[ℝ] ℝ :=
-    { toFun := fun v => BrokenL2.integral μ (ψ v)
-      map_add' := fun v w => by
-        rw [← map_add]
-        exact BrokenL2.integral_congr fun K x _ => inner_add_right _ _ _
-      map_smul' := fun r v => by
-        rw [← map_smul]
-        exact BrokenL2.integral_congr fun K x _ => real_inner_smul_right _ _ _ }
+  let J₁ := velocityGrad h𝓥
+  let J₂ := pressureJetL b 𝓠
+  let F := velocityLoad μ h𝓥 hf
   have h1 := existsUnique_stabilized_mixed (G := gradOp μ b o ν ∘ₗ J₁) (D := divOp μ b ∘ₗ J₁)
     (P := pressureOp μ b ∘ₗ J₂) (T := stabilizationOp μ b δ ∘ₗ J₂) (C₁ := C₁)
     (fun v h => by
@@ -321,7 +293,7 @@ theorem existsUnique_stokesFEM [FiniteDimensional ℝ 𝓥] [FiniteDimensional �
         fderiv ℝ (w.val K) x (o k)⟫_ℝ - q.val K x * LinearMap.trace ℝ V (fderiv ℝ (w.val K) x) -
           ⟪f K x, w.val K x⟫_ℝ) = ⟪gradOp μ b o ν (J₁ v), gradOp μ b o ν (J₁ w)⟫_ℝ -
             ⟪pressureOp μ b (J₂ q), divOp μ b (J₁ w)⟫_ℝ - F w := fun v w q => by
-    change _ = _ - _ - BrokenL2.integral μ (ψ w)
+    change _ = _ - _ - BrokenL2.integral μ _
     rw [BrokenL2.inner_eq_integral, BrokenL2.inner_eq_integral, ← map_sub, ← map_sub]
     refine sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => ?_)
     change _ = ⟪gradL o ν (fderiv ℝ (v.val K) x), gradL o ν (fderiv ℝ (w.val K) x)⟫_ℝ -

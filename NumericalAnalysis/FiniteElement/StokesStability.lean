@@ -135,16 +135,19 @@ theorem contDiff_of_mem_polySimplex [FiniteDimensional ℝ V] {b : AffineBasis (
   rintro _ ⟨α, rfl⟩
   exact contDiff_prod fun i _ => (contDiff_affineMap (b.coord i)).pow _
 
+theorem contDiff_of_mem_lagrange [FiniteDimensional ℝ V] {k : ℕ} {m : WithTop ℕ∞}
+    (hv : v ∈ lagrangeVelocity b 𝓑 k) (K : 𝒯) : ContDiff ℝ m (v K) := by
+  have h1 : v K = fun x => ∑ i, ⟪stdOrthonormalBasis ℝ V i, v K x⟫_ℝ •
+      stdOrthonormalBasis ℝ V i := funext fun x => by
+    simpa only [OrthonormalBasis.repr_apply_apply] using
+      ((stdOrthonormalBasis ℝ V).sum_repr (v K x)).symm
+  rw [h1]
+  exact ContDiff.sum fun i _ => (contDiff_of_mem_polySimplex
+    (hv.mem K (innerSL ℝ (stdOrthonormalBasis ℝ V i) : V →ₗ[ℝ] ℝ))).smul contDiff_const
+
 theorem isVelocity_of_mem_lagrange [FiniteDimensional ℝ V] {k : ℕ}
     (hv : v ∈ lagrangeVelocity b 𝓑 k) : IsVelocity b 𝓑 v where
-  contDiff K := by
-    have h1 : v K = fun x => ∑ i, ⟪stdOrthonormalBasis ℝ V i, v K x⟫_ℝ •
-        stdOrthonormalBasis ℝ V i := funext fun x => by
-      simpa only [OrthonormalBasis.repr_apply_apply] using
-        ((stdOrthonormalBasis ℝ V).sum_repr (v K x)).symm
-    rw [h1]
-    exact ContDiff.sum fun i _ => (contDiff_of_mem_polySimplex
-      (hv.mem K (innerSL ℝ (stdOrthonormalBasis ℝ V i) : V →ₗ[ℝ] ℝ))).smul contDiff_const
+  contDiff := contDiff_of_mem_lagrange hv
   trace_eq := hv.trace_eq
   trace_eq_zero := hv.trace_eq_zero
 

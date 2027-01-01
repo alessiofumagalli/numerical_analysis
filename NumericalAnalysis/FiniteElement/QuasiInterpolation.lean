@@ -301,7 +301,7 @@ theorem sum_norm_vertexAffine_linear_sq_le (b : AffineBasis (Fin (n + 2)) ℝ X)
   simp only [sq_abs]
 
 /-- The error of an affine function with nodal values `c`. -/
-theorem simplexAverage_norm_sub_vertexAffine_sq_le [CompleteSpace H]
+theorem simplexAverage_norm_sub_vertexAffine_sq_le
     (b : AffineBasis (Fin (n + 2)) ℝ X) {u : X → H}
     (hu : ContinuousOn u (convexHull ℝ (Set.range b))) (c : Fin (n + 2) → H) :
     simplexAverage b (fun x => ‖u x - vertexAffine b c x‖ ^ 2) ≤

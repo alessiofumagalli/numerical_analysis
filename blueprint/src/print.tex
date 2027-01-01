@@ -1,6 +1,6 @@
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
-\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,array,booktabs,longtable}
+\usepackage{lmodern,amsmath,amssymb,amsthm,mathtools,array,booktabs,longtable,etoolbox}
 \usepackage{underscore}
 \usepackage[margin=2.6cm]{geometry}
 \usepackage[hidelinks]{hyperref}
@@ -11,15 +11,19 @@
 \theoremstyle{remark}
 \newtheorem{remark}[theorem]{Remark}
 % Same macro names as leanblueprint; here they print the Lean declaration.
-\newcommand{\lean}[1]{\par\noindent{\footnotesize\raggedleft\hbadness=10000\texttt{\detokenize{#1}}\par}\noindent\ignorespaces}
+\newcommand{\lean}[1]{\par\noindent{\footnotesize\raggedright Lean: \texttt{\detokenize{#1}}.\par}\noindent\ignorespaces}
 % Results used by a proof: \uses for this library, \mathlib for mathlib.
 \DeclareUnicodeCharacter{2080}{\textsubscript{0}}
 \DeclareUnicodeCharacter{2081}{\textsubscript{1}}
 \DeclareUnicodeCharacter{2082}{\textsubscript{2}}
 \DeclareUnicodeCharacter{2083}{\textsubscript{3}}
 \newcommand{\names}[1]{\texttt{#1}}
-\newcommand{\uses}[1]{\par\noindent{\footnotesize\raggedright Uses: \names{#1}.\par}}
-\newcommand{\mathlib}[1]{\par\noindent{\footnotesize\raggedright From mathlib: \names{#1}.\par}}
+% The box at the end of a proof goes before the list of the results used.
+\newif\ifproofbox
+\AtBeginEnvironment{proof}{\proofboxtrue}
+\newcommand{\closeproof}{\ifproofbox\qedhere\proofboxfalse\fi}
+\newcommand{\uses}[1]{\closeproof\par\noindent{\footnotesize\raggedright Uses: \names{#1}.\par}}
+\newcommand{\mathlib}[1]{\closeproof\par\noindent{\footnotesize\raggedright From mathlib: \names{#1}.\par}}
 \newcommand{\norm}[1]{\lVert #1\rVert}
 \newcommand{\abs}[1]{\lvert #1\rvert}
 \DeclareMathOperator{\cond}{cond}

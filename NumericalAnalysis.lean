@@ -32,8 +32,13 @@ public import NumericalAnalysis.FiniteElement.Bubble
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviartMixed
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviartPoisson
+public import NumericalAnalysis.FiniteElement.ElasticityError
+public import NumericalAnalysis.FiniteElement.ElasticityMixed
+public import NumericalAnalysis.FiniteElement.Equilibrium
 public import NumericalAnalysis.FiniteElement.Hermite
+public import NumericalAnalysis.FiniteElement.Korn
 public import NumericalAnalysis.FiniteElement.Lagrange
+public import NumericalAnalysis.FiniteElement.Locking
 public import NumericalAnalysis.FiniteElement.MeshIntegration
 public import NumericalAnalysis.FiniteElement.MimeticSimplex
 public import NumericalAnalysis.FiniteElement.MiniStokes
@@ -69,6 +74,7 @@ public import NumericalAnalysis.LinearAlgebra.MimeticInnerProduct
 public import NumericalAnalysis.LinearAlgebra.NeumannSeries
 public import NumericalAnalysis.LinearAlgebra.PowerMethod
 public import NumericalAnalysis.LinearAlgebra.Richardson
+public import NumericalAnalysis.LinearAlgebra.Strain
 public import NumericalAnalysis.MeasureTheory.DivergenceSimplex
 public import NumericalAnalysis.MeasureTheory.Poincare
 public import NumericalAnalysis.MeasureTheory.SimplexIntegral
@@ -97,6 +103,7 @@ public import NumericalAnalysis.Variational.AubinNitsche
 public import NumericalAnalysis.Variational.Babuska
 public import NumericalAnalysis.Variational.Brezzi
 public import NumericalAnalysis.Variational.Cea
+public import NumericalAnalysis.Variational.Elasticity
 public import NumericalAnalysis.Variational.Fortin
 public import NumericalAnalysis.Variational.HeatGalerkin
 public import NumericalAnalysis.Variational.HilbertComplex

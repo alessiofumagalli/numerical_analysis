@@ -155,6 +155,13 @@ Brezzi--Pitk\"aranta, weak inf-sup & $\frac{1}{\beta}\sqrt{\nu C_e/\alpha}$; $\f
 Brezzi--Pitk\"aranta, first order & $(1+\sqrt d(A_1+A_2))\frac{\sqrt d\,t}2$; $\sqrt d+\sqrt\alpha\,t$ & times $h_KM_K$; $h_KR_K$: $A_1=\frac1\beta\sqrt{\frac{C_e}{\alpha(d+1)}}$, $A_2=\frac{\sqrt{C_s}}\beta$, $t=\sqrt{(d+1)\gamma}$, not on $\nu$, Thm.~\ref{thm:bp} \\
 Centred scheme for advection and diffusion & $1$ & bound for $P=\frac{bh}{2m}$: monotone if $P<1$, oscillating if $P>1$ \\
 Fitted scheme, viscosity & $\mu P\coth P$ & $P=\frac{bh}{2\mu}$; the P\'eclet number of the scheme is $\tanh P<1$ \\
+Korn, zero on the boundary & $\sqrt2$ & nothing, any dimension, Thm.~\ref{thm:korn} \\
+Elasticity, stability & $\frac{K^2}{2\mu}$ & constant $K$ of Korn, not on $\lambda$, Thm.~\ref{thm:elwell} \\
+Elasticity, pressure $\lambda Du$ & $\frac{1+K\norm E}\beta$ & inf-sup $\beta$, not on $\lambda$, Thm.~\ref{thm:elpressure} \\
+Elasticity, C\'ea for the strain & $\sqrt{1+\frac{d\lambda}{2G}}$ & Thm.~\ref{thm:elerr} \\
+Elasticity, locking, lower bound & $\frac{\lambda}{\lambda+2\mu C^2}$ & $\norm{Ev}\le C\norm{Dv}$ on $V_h$, Thm.~\ref{thm:locking} \\
+Elasticity, displacement-pressure, $\nabla u$ & $(1+\sqrt d(A_1+A_2))\frac{\sqrt d\,t}2$ & times $2Gh_KM_K$: weak stability $\sqrt{2G}A_1,\sqrt{2G}A_2$, Thm.~\ref{thm:elmixedinterp} \\
+Elasticity, displacement-pressure, $p$ & $\sqrt d+\sqrt{2G/\lambda}+\sqrt\alpha\,t$ & times $h_KR_K$: robust for $\lambda\to\infty$, Thm.~\ref{thm:elmixedinterp} \\
 \bottomrule
 \end{longtable}}}
 
@@ -3342,7 +3349,7 @@ The definition, and $\nabla q$ is constant.
 \begin{theorem}[Energy of the correction]\label{thm:minienergy}\lean{miniCorrection_energy_le, sum_miniCorrection_energy_le}
 Let $v$ be continuous on $K$, with values in a Hilbert space. Then
 \[ \overline{\abs{\nabla R_Kv}^2}\le C_d\Bigl(\sum_{i=0}^dh_i^{-2}\Bigr)\overline{\norm v^2}. \]
-On a mesh of simplices $K$ of volumes $\omega_K$, if $r_K$ are continuous fields with $\sum_K\omega_K\bigl(\sum_ih_{K,i}^{-2}\bigr)\overline{\norm{r_K}^2}\le c^2A$, then $\sum_K\omega_K\overline{\abs{\nabla R_Kr_K}^2}\le C_dc^2A$.
+On a mesh of simplices $K$ of volumes $\omega_K$, if $r_K$ are continuous fields, \[ \sum_K\omega_K\Bigl(\sum_ih_{K,i}^{-2}\Bigr)\overline{\norm{r_K}^2}\le c^2A\quad\text{implies}\quad\sum_K\omega_K\overline{\abs{\nabla R_Kr_K}^2}\le C_dc^2A . \]
 \end{theorem}
 \begin{proof}
 By Theorem~\ref{thm:bubble}, $\overline{\abs{\nabla R_Kv}^2}=\norm{\bar v}^2\,\overline{\abs{\nabla b_K}^2}/\overline{b_K}^2=C_d\bigl(\sum_ih_i^{-2}\bigr)\norm{\bar v}^2$, and $\norm{\bar v}^2\le\overline{\norm v^2}$. Then sum on $K$.
@@ -3546,7 +3553,7 @@ On the faces the bubble is zero, and for $Pu$ use Lemma~\ref{lem:quasiface}.
 Let $u$ be piecewise $C^1$ and zero on the faces in $\mathcal B$. For every pressure $q$ of the MINI element, $\sum_K\omega_K\overline{q_K\operatorname{div}Iu}_K=\sum_K\omega_K\overline{q_K\operatorname{div}u}_K$.
 \end{theorem}
 \begin{proof}
-Integrate by parts with $v=u-Iu$, by Theorem~\ref{thm:meshparts}: the difference is $-\sum_K\omega_K\overline{(r-R_Kr)\cdot\nabla q_K}_K$ with $r=u-Pu$, and it is zero by Theorem~\ref{thm:minicorr}.
+Integrate by parts with $v=u-Iu$, by Theorem~\ref{thm:meshparts}: the difference is \[ -\sum_K\omega_K\,\overline{(r-R_Kr)\cdot\nabla q_K}_K,\qquad r=u-Pu, \] and it is zero by Theorem~\ref{thm:minicorr}.
 \uses{simplexAverage_clm_miniCorrection, contDiff_miniMeshField, isMiniFamily_miniInterp, sum_integral_mul_divergence, miniMeshField_miniInterp, trace_eq_sum_coord, simplexAverage_sub}
 \end{proof}
 \begin{theorem}[Stability]\label{thm:minifortin}\lean{simplexAverage_norm_add_sq_le, mini_fortin}
@@ -4029,11 +4036,28 @@ Replace $u-u_h=\eta+e$ and $p-p_h=\theta+s$, use the Cauchy--Schwarz inequality 
 With $G=\sqrt\nu\,\nabla$ and no grad-div term the error of the velocity $\nabla(u-u_h)$ contains $\frac1\nu\norm\theta$. With $\gamma$ of order one the factor is $\frac1{\sqrt{\nu\gamma}}$; see \cite{OR04} for this stabilization.
 \end{remark}
 
+\subsection*{Stresses in equilibrium}
+\begin{definition}\lean{IsVelocity, traceL, IsEquilibrated}
+\begin{itemize}
+\item A \emph{conforming velocity} (or displacement) is a family $(v_K)$ of functions of class $C^1$, with $v_K=v_L$ on the common faces and $v_K=0$ on the faces in a set $\mathcal B$.
+\item The trace of a linear map is a continuous function of the map.
+\item The stress $S_K(x)$, a linear map at every point, is \emph{in equilibrium} with $f$, without traction on the faces in $\mathcal N$, if its rows $\sigma_i=S^To_i$ are piecewise $C^1$ with continuous normal components, zero on the faces in $\mathcal N$, and $-\operatorname{div}\sigma_i=f_i$.
+\end{itemize}
+\end{definition}
+\begin{theorem}[Principle of virtual work]\label{thm:virtualwork}\lean{IsEquilibrated.continuousOn_force, IsEquilibrated.weak}
+Let the mesh be conforming with boundary $\mathcal D\cup\mathcal N$ and $S$ in equilibrium with $f$. Then $f$ is continuous on each simplex, and for every conforming $w$ that is zero on the faces in $\mathcal D$
+\[ \sum_K\omega_K\,\overline{S:\nabla w-f\cdot w}_K=0 . \]
+\end{theorem}
+\begin{proof}
+For every $i$ the integration by parts on the mesh gives $\sum_K\omega_K\overline{w_i\operatorname{div}\sigma_i+\nabla w_i\cdot\sigma_i}=0$: the function $w_i$ and the normal components of $\sigma_i$ are continuous, with $w_i=0$ on $\mathcal D$ and $\sigma_i\cdot n=0$ on $\mathcal N$. Sum on $i$, with $\sum_iw_i\operatorname{div}\sigma_i=-f\cdot w$ and $\sum_i\nabla w_i\cdot\sigma_i=S:\nabla w$. The force is continuous because $f_i=-\operatorname{div}\sigma_i$.
+\uses{simplexAverage_sum, sum_integral_divergence_smul, simplexAverage_congr}
+\mathlib{OrthonormalBasis.sum_inner_mul_inner, OrthonormalBasis.sum_repr}
+\end{proof}
+
 \subsection*{The Stokes problem on a mesh}
 $o_1,\dots,o_d$ is an orthonormal basis and $\omega_K$ the volume of $K$. The functions are defined on the simplices as in Section~\ref{sec:supg}, without Sobolev spaces.
-\begin{definition}\lean{IsVelocity, IsStokesSolution, IsStokesFEM}
+\begin{definition}\lean{IsStokesSolution, IsStokesFEM}
 \begin{itemize}
-\item A \emph{conforming velocity} is a family $(v_K)$ of functions of class $C^1$, with $v_K=v_L$ on the common faces and $v_K=0$ on the faces in $\mathcal B$.
 \item The \emph{exact solution} is a continuous $u$, piecewise $C^1$, zero on the faces in $\mathcal B$, with $\operatorname{div}u=0$, and a pressure $p$ continuous on each simplex, such that the rows $\sigma_i=\nu\nabla u_i-p\,o_i$ of the stress are piecewise $C^1$ with continuous normal components and $-\operatorname{div}\sigma_i=f_i$.
 \item The \emph{discrete problem} with the spaces $V_h$ and $Q_h$, the pressures being affine on each simplex, and with the weights $\delta_K\ge0$, is
 \begin{align*}
@@ -4055,8 +4079,9 @@ $(\operatorname{tr}L)^2\le d\sum_k\abs{Lo_k}^2$ for a linear map $L$, and the de
 $\operatorname{tr}L=\sum_ko_k\cdot Lo_k$, and the Cauchy--Schwarz inequality for the sum.
 \mathlib{LinearMap.trace_eq_sum_inner, sq_sum_le_card_mul_sum_sq, abs_real_inner_le_norm}
 \end{proof}
-\begin{definition}\lean{traceL, gradL, gradOp, divOp, pressureOp, stabilizationOp, IsVelocity.grad, pressureJet, IsStokesSolution.grad, IsStokesSolution.jet}
-The elements of $U$ are the families of gradients $A_K(x)$, and those of $R$ are the pairs (pressure, gradient of the pressure), both continuous on each simplex. The maps of the abstract method are $G(A)=\sqrt\nu(Ao_k)_k$, $D(A)=\operatorname{tr}A$, $P(q,g)=q$, $T(q,g)=\sqrt{\delta_K}\,g$. A discrete function gives its gradient; for the exact pressure the second component is zero, because it is never used.
+\begin{definition}\lean{gradL, gradOp, divOp, pressureOp, stabilizationOp, IsVelocity.grad, pressureJet, IsStokesSolution.grad, IsStokesSolution.jet, velocityGrad, pressureJetL, velocityLoad}
+The elements of $U$ are the families of gradients $A_K(x)$, and those of $R$ are the pairs (pressure, gradient of the pressure), both continuous on each simplex. The maps of the abstract method are $G(A)=\sqrt\nu(Ao_k)_k$, $D(A)=\operatorname{tr}A$, $P(q,g)=q$, $T(q,g)=\sqrt{\delta_K}\,g$. A discrete function gives its gradient; for the exact pressure the second component is zero, because it is never used. On the discrete spaces these maps, and the work $v\mapsto\sum_K\omega_K\overline{f\cdot v}_K$ of the force, are linear.
+\uses{inner_affineGrad}
 \end{definition}
 \begin{lemma}\lean{inner_gradL, gradNorm_sq, norm_gradOp, meshNorm_sq, norm_divOp, norm_pressureOp, norm_stabilizationOp, norm_divOp_le, IsVelocity.grad_sub, pressureJet_sub}
 $\norm{G(A)}=\sqrt\nu\,\norm A$, $\norm{D(A)}=\norm{\operatorname{tr}A}$, $\norm{P(q,g)}=\norm q$, $\norm{T(q,g)}=\norm{\sqrt\delta\,g}$, and $\norm{D(A)}\le\sqrt{d/\nu}\,\norm{G(A)}$. The gradients of differences are the differences of the gradients.
@@ -4066,21 +4091,20 @@ These are equalities at the points of the simplices; the inequality is Lemma~\re
 \uses{BrokenL2.norm_sq_eq, simplexAverage_smul, sq_trace_le, affineGrad_sub, brokenNorm_sq, norm_eq_brokenNorm, simplexAverage_mono, simplexAverage_congr}
 \mathlib{PiLp.inner_apply, fderiv_sub}
 \end{proof}
-\begin{theorem}[Consistency]\label{thm:stokesweak}\lean{IsStokesSolution.continuousOn_force, IsStokesSolution.weak}
-On a conforming mesh the exact solution satisfies the first equation of the discrete problem for every conforming velocity $w$.
+\begin{theorem}[Consistency]\label{thm:stokesweak}\lean{IsStokesSolution.isEquilibrated, IsStokesSolution.weak}
+The stress $\nu\nabla u-pI$ of the exact solution is in equilibrium with $f$. On a conforming mesh the exact solution satisfies the first equation of the discrete problem for every conforming velocity $w$.
 \end{theorem}
 \begin{proof}
-For every $i$ the integration by parts on the mesh gives $\sum_K\omega_K\overline{w_i\operatorname{div}\sigma_i+\nabla w_i\cdot\sigma_i}=0$: the function $w_i$ and the normal components of $\sigma_i$ are continuous, and $w_i=0$ on $\mathcal B$. Sum on $i$, with $\sum_iw_i\operatorname{div}\sigma_i=-f\cdot w$ and
-$\sum_i\nabla w_i\cdot\sigma_i=\nu\nabla u:\nabla w-p\operatorname{div}w$. The force is continuous on each simplex because $f_i=-\operatorname{div}\sigma_i$.
-\uses{sum_integral_divergence_smul, simplexAverage_congr}
-\mathlib{LinearMap.trace_eq_sum_inner, OrthonormalBasis.sum_inner_mul_inner, OrthonormalBasis.sum_repr}
+Theorem~\ref{thm:virtualwork}, with $(\nu\nabla u-pI):\nabla w=\nu\nabla u:\nabla w-p\operatorname{div}w$.
+\uses{IsEquilibrated.weak, simplexAverage_congr}
+\mathlib{LinearMap.trace_eq_sum_inner}
 \end{proof}
 \begin{lemma}[Equations of the error]\lean{IsStokesFEM.momentum_error, IsStokesFEM.mass_error}
 $\langle G(u-u_h),Gw\rangle=\langle P(p-p_h),Dw\rangle$ for $w\in V_h$ and $\langle Pr,D(u-u_h)\rangle=\langle Tp_h,Tr\rangle$ for $r\in Q_h$.
 \end{lemma}
 \begin{proof}
 The first one is the difference of the two equations with the same $f$, by Theorem~\ref{thm:stokesweak}. The second one is the second equation of the discrete problem, with $\operatorname{div}u=0$.
-\uses{BrokenL2.integral_congr, IsStokesSolution.weak, IsStokesSolution.continuousOn_force, BrokenL2.inner_eq_integral, inner_gradL}
+\uses{BrokenL2.integral_congr, IsStokesSolution.weak, IsStokesSolution.isEquilibrated, IsEquilibrated.continuousOn_force, BrokenL2.inner_eq_integral, inner_gradL}
 \end{proof}
 \begin{theorem}[Error estimate]\label{thm:stokeserr}\lean{stokes_error}
 Let the mesh be conforming, $\nu>0$, the velocities in $V_h$ conforming and the pair weakly stable. For every $w\in V_h$ and $r\in Q_h$ let $E_u=\sqrt\nu\,\norm{\nabla(u-w)}$, $E_p=\norm{p-r}$ and
@@ -4098,7 +4122,7 @@ Theorem~\ref{thm:stabtotal} with $c=\sqrt{d/\nu}$.
 The spaces of the continuous fields of degree $k$, of the MINI element and of the Bernardi--Raugel element, zero on the faces in $\mathcal B$, are vector spaces. The \emph{inf-sup condition of the continuous problem} for $Q_h$, with constant $\beta$, is: for every $q\in Q_h$ there is $u$ piecewise $C^1$, zero on the faces in $\mathcal B$, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\abs u_1\le\norm q$.
 \uses{IsLagrangeFamily.add_smul}
 \end{definition}
-\begin{lemma}\lean{contDiff_of_mem_polySimplex, isVelocity_of_mem_lagrange, isVelocity_of_mem_mini, isVelocity_of_mem_br}
+\begin{lemma}\lean{contDiff_of_mem_polySimplex, contDiff_of_mem_lagrange, isVelocity_of_mem_lagrange, isVelocity_of_mem_mini, isVelocity_of_mem_br}
 Their elements are conforming velocities.
 \end{lemma}
 \begin{proof}
@@ -4187,8 +4211,7 @@ If $V_h$ and $Q_h$ have finite dimension, the pair is weakly stable, the two nor
 \end{theorem}
 \begin{proof}
 Theorem~\ref{thm:stabex}.
-\uses{existsUnique_stabilized_mixed, norm_pressureOp, BrokenL2.integral_congr, inner_affineGrad, BrokenL2.inner_eq_integral, inner_gradL, norm_gradOp, norm_stabilizationOp, simplexAverage_congr}
-\mathlib{fderiv_add, fderiv_const_smul}
+\uses{existsUnique_stabilized_mixed, norm_pressureOp, BrokenL2.inner_eq_integral, inner_gradL, norm_gradOp, norm_stabilizationOp, simplexAverage_congr}
 \end{proof}
 \begin{theorem}[The method of Brezzi and Pitk\"aranta]\label{thm:bp}\lean{brezziPitkaranta_stable_sq, brezziPitkaranta_existsUnique, brezziPitkaranta_error}
 Let the mesh be as in Theorem~\ref{thm:bpstable}, with every simplex connected to $\mathcal B$ through the faces for the existence. Take the continuous linear velocities, the pressures $Q_h^1$ and $\delta_K=\frac{\alpha h_K^2}\nu$ with $\alpha>0$. The discrete problem has exactly one solution. Let $p$ have average zero, $t=\sqrt{(d+1)\gamma}$ and
@@ -4204,6 +4227,282 @@ By Lemma~\ref{lem:heights} Theorem~\ref{thm:bpstable} holds with $\alpha(d+1)$ i
 \begin{remark}
 The errors are $O(h)$ and the constants do not depend on $\nu$. The method is in \cite{BP84}, and \cite[Section 8.13]{BBF} compares it with other stabilizations. The regularity is asked at every point and not in $L^2$. The explicit constants have no second source. For small $\alpha$ the constant $A_1$ grows like $\alpha^{-1/2}$, and for large $\alpha$ the term $\sqrt\alpha\,t\,S_p$ is the consistency error of the method, which is not zero for the exact solution.
 \end{remark}
+
+\section{Linear elasticity}\label{sec:elasticity}
+\subsection*{Strain and stress}
+$V$ is a Euclidean space of dimension $d$ with an orthonormal basis $(o_k)$, and $A,B$ are linear maps $V\to V$, for instance the gradients of two displacements.
+\begin{definition}\lean{frob, symPart, hooke}
+$A:B=\sum_kAo_k\cdot Bo_k$ is the product of Frobenius, with $\abs A^2=A:A$. The \emph{strain} is $\varepsilon(A)=\frac12(A+A^T)$ and the \emph{stress} of an isotropic material is $\sigma(A)=2\mu\,\varepsilon(A)+\lambda\operatorname{tr}(A)\,I$, with the constants of Lam\'e $\mu$ and $\lambda$.
+\end{definition}
+\begin{lemma}\lean{frob_eq_trace, frob_comm, frob_add_left, frob_add_right, frob_smul_left, frob_smul_right, frob_id_left, frob_self, frob_adjoint_adjoint, frob_adjoint_left, trace_adjoint, trace_symPart, adjoint_hooke}
+$A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilinear and symmetric, $I:A=\operatorname{tr}A$, $A:A=\sum_k\abs{Ao_k}^2$, $A^T:B^T=A:B$ and $A^T:B=\operatorname{tr}(AB)$. Moreover $\operatorname{tr}A^T=\operatorname{tr}\varepsilon(A)=\operatorname{tr}A$, and the stress is symmetric.
+\end{lemma}
+\begin{proof}
+The trace of $L$ is $\sum_ko_k\cdot Lo_k$, and $\operatorname{tr}(LM)=\operatorname{tr}(ML)$.
+\mathlib{LinearMap.trace_eq_sum_inner, LinearMap.trace_comp_comm', ContinuousLinearMap.adjoint_inner_right}
+\end{proof}
+\begin{theorem}[Norm of the strain]\label{thm:strain}\lean{frob_symPart_left, two_mul_frob_symPart, frob_symPart_le, sq_trace_le_symPart}
+$\varepsilon(A):B=\varepsilon(A):\varepsilon(B)$ and
+\[ 2\abs{\varepsilon(A)}^2=\abs A^2+\operatorname{tr}(A^2),\qquad\abs{\varepsilon(A)}\le\abs A,\qquad(\operatorname{tr}A)^2\le d\,\abs{\varepsilon(A)}^2 . \]
+\end{theorem}
+\begin{proof}
+$\varepsilon(A):B=\varepsilon(A)^T:B^T=\varepsilon(A):B^T$, and the first claim is the mean of the two. Then $2\abs{\varepsilon(A)}^2=2\varepsilon(A):A=A:A+A^T:A$, and $\operatorname{tr}(A^2)=A^T:A\le\abs A^2$ because $\abs{A-A^T}^2\ge0$. The last one is Lemma~\ref{lem:trace} for $\varepsilon(A)$, with the same trace.
+\uses{frob_self, frob_adjoint_left, frob_adjoint_adjoint, frob_smul_left, frob_comm, frob_add_left, frob_add_right, trace_symPart, frob_smul_right}
+\end{proof}
+\begin{theorem}[Energy]\label{thm:hooke}\lean{frob_hooke, le_frob_hooke, frob_hooke_le}
+$\sigma(A):B=2\mu\,\varepsilon(A):\varepsilon(B)+\lambda\operatorname{tr}(A)\operatorname{tr}(B)$, and for $\lambda\ge0$
+\[ 2\mu\abs{\varepsilon(A)}^2\le\sigma(A):A\le(2\mu+d\lambda)\abs{\varepsilon(A)}^2 . \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:strain} and $I:B=\operatorname{tr}B$.
+\uses{frob_smul_left, frob_add_left, frob_id_left, frob_symPart_left, sq_trace_le_symPart}
+\end{proof}
+
+\subsection*{Abstract theory}
+$U$ is a real vector space of displacements. The strain $E:U\to X$ and the divergence $D:U\to Y$ are linear, with values in spaces with a semidefinite inner product. Here $\mu>0$ and $\lambda\ge0$.
+\begin{definition}\lean{elasticForm}
+$a(u,v)=2\mu\langle Eu,Ev\rangle+\lambda\langle Du,Dv\rangle$.
+\end{definition}
+\begin{lemma}\lean{elasticForm_self, elasticForm_sub_left, elasticForm_add_self, elasticForm_self_bounds}
+$a$ is bilinear and symmetric, $a(v,v)=2\mu\norm{Ev}^2+\lambda\norm{Dv}^2$, and if $\norm{Dv}\le c\norm{Ev}$ then $2\mu\norm{Ev}^2\le a(v,v)\le(2\mu+c^2\lambda)\norm{Ev}^2$.
+\end{lemma}
+\begin{proof}
+The inner products are bilinear and symmetric.
+\mathlib{real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Existence, uniqueness and stability]\label{thm:elwell}\lean{elastic_well_posed}
+Let $V$ be a real Hilbert space, $E$ and $D$ continuous, and let \emph{Korn's inequality} $\norm v\le K\norm{Ev}$ hold for every $v$, with $K>0$. For every continuous linear form $F$ there is exactly one $u$ with $a(u,v)=F(v)$ for every $v$, and
+\[ \norm u\le\frac{K^2}{2\mu}\norm F . \]
+\end{theorem}
+\begin{proof}
+$a(v,v)\ge2\mu\norm{Ev}^2\ge\frac{2\mu}{K^2}\norm v^2$, then the theorem of Lax and Milgram.
+\uses{lax_milgram, elasticForm_self}
+\end{proof}
+The bound does not depend on $\lambda$. Neither does the one of the pressure $\lambda Du$:
+\begin{theorem}[Bound of the pressure]\label{thm:elpressure}\lean{elastic_pressure_le}
+In Theorem~\ref{thm:elwell} let $v$ be such that $Dv=Du$ and $\beta\norm v\le\norm{Du}$ with $\beta>0$. Then $\lambda\norm{Du}\le\frac{1+K\norm E}\beta\norm F$.
+\end{theorem}
+\begin{proof}
+$\lambda\norm{Du}^2=\lambda\langle Du,Dv\rangle=F(v)-2\mu\langle Eu,Ev\rangle\le(\norm F+2\mu\norm{Eu}\norm E)\norm v$. As $2\mu\norm{Eu}^2\le F(u)\le\norm F K\norm{Eu}$, we have $2\mu\norm{Eu}\le K\norm F$.
+\uses{elasticForm_self}
+\mathlib{abs_real_inner_le_norm, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}[C\'ea's lemma]\label{thm:elcea}\lean{elastic_pythagoras, elastic_cea, elastic_cea_strain}
+Let $u_h$ and $w$ satisfy $a(u-u_h,u_h-w)=0$, as for the Galerkin solution $u_h$ and every discrete $w$. Then
+\[ a(u-w,u-w)=a(u-u_h,u-u_h)+a(u_h-w,u_h-w)\ge a(u-u_h,u-u_h), \]
+and, if $\norm{D(u-w)}\le c\norm{E(u-w)}$,
+\[ \norm{E(u-u_h)}\le\sqrt{1+\frac{c^2\lambda}{2\mu}}\,\norm{E(u-w)} . \]
+\end{theorem}
+\begin{proof}
+$u-w=(u-u_h)+(u_h-w)$, and then the bounds of $a(v,v)$.
+\uses{elasticForm_add_self, elasticForm_self_bounds, elasticForm_self}
+\end{proof}
+The factor is not bounded for $\lambda\to\infty$. This is not a defect of the proof:
+\begin{theorem}[Locking]\label{thm:locking}\lean{elastic_locking}
+Let $\norm{Du}=0$, $a(u-u_h,u_h)=0$ and $\norm{Eu_h}\le C\norm{Du_h}$. Then
+\[ \norm{Eu_h}\le\frac{2\mu C^2}{\lambda+2\mu C^2}\norm{Eu},\qquad\norm{E(u-u_h)}\ge\frac{\lambda}{\lambda+2\mu C^2}\norm{Eu} . \]
+\end{theorem}
+\begin{proof}
+$2\mu\norm{Eu_h}^2+\lambda\norm{Du_h}^2=2\mu\langle Eu,Eu_h\rangle$ and $\norm{Du_h}\ge\norm{Eu_h}/C$ give $(2\mu C^2+\lambda)\norm{Eu_h}^2\le2\mu C^2\norm{Eu}\norm{Eu_h}$. The second claim is the triangle inequality. In Lean the two inequalities are multiplied by $\lambda+2\mu C^2$.
+\uses{elasticForm_self, elasticForm_sub_left}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+Thus the discrete solution tends to zero with $\lambda\to\infty$ on a fixed mesh, whenever only zero has zero divergence in the discrete space. An example is in Theorem~\ref{thm:lockmesh}.
+
+\subsection*{Displacement and pressure}
+With the pressure $p=-\lambda Du$ the problem is $2\mu\langle Eu,Ev\rangle-\langle p,Dv\rangle=F(v)$, $\langle q,Du\rangle+\frac1\lambda\langle p,q\rangle=0$. $R$ is the space of the pressures, $P:R\to Y$ and $S:R\to Z$ are linear: $P$ is the pressure itself and $S$ a stabilization, which can be zero. Here $\lambda>0$.
+\begin{lemma}\label{lem:elstab}\lean{exists_stabilization}
+There is a linear map $T$ with $\langle Tp,Tq\rangle=\frac1\lambda\langle Pp,Pq\rangle+\langle Sp,Sq\rangle$.
+\end{lemma}
+\begin{proof}
+$T=(\lambda^{-1/2}P,S)$, in the product of the quotients of $Y$ and $Z$ by the vectors of norm zero.
+\mathlib{SeparationQuotient.inner_mk_mk}
+\end{proof}
+\begin{theorem}[Error robust in $\lambda$]\label{thm:elmixed}\lean{elastic_mixed_error}
+Let $w$ and $r$ be discrete, $e=w-u_h$, $s=r-p_h$, $Sp=0$, and suppose that
+\begin{align*}
+&2\mu\langle E(u-u_h),Ez\rangle=\langle P(p-p_h),Dz\rangle\ \text{ for }z=e\text{ and }z=v,\\
+&\langle Ps,D(u-u_h)\rangle+\tfrac1\lambda\langle P(p-p_h),Ps\rangle=\langle Sp_h,Ss\rangle,\qquad\norm{Dz}\le c\norm{Ez}\ \text{ for }z=u-w,\,e,\,v,\\
+&\norm{Ps}^2\le\langle Ps,Dv\rangle+C_1\norm{Ps}\norm{Ss},\qquad\sqrt{2\mu}\,\norm{Ev}\le C_2\norm{Ps} .
+\end{align*}
+With $t=\frac c{\sqrt{2\mu}}$ and
+\[ B=\bigl(1+t(C_1+C_2)\bigr)\sqrt{2\mu}\,\norm{E(u-w)}+\Bigl(t+\frac1{\sqrt\lambda}\Bigr)\norm{P(p-r)}+\norm{Sr}, \]
+\[ \sqrt{2\mu}\,\norm{E(u-u_h)}\le\frac94B,\qquad\norm{P(p-p_h)}\le\norm{P(p-r)}+\Bigl(C_2+\frac54(C_1+C_2)\Bigr)B . \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:stabtotal} with $G=\sqrt{2\mu}E$ and the map $T$ of Lemma~\ref{lem:elstab}, with the pressures measured from the exact one: the discrete pressures are $r-p$ and $p_h-p$, and the exact one is zero. Then $\norm{Ss}\le\norm{Ts}$ and $\norm{T(r-p)}\le\frac1{\sqrt\lambda}\norm{P(p-r)}+\norm{Sr}$.
+\uses{stabilized_mixed_error_total, exists_stabilization}
+\mathlib{real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:elmixedex}\lean{existsUnique_elastic_mixed}
+If $U$ and $R$ have finite dimension, $\norm{Ev}=0$ only for $v=0$ and $\norm{Pq}=0$ only for $q=0$, the problem
+\[ 2\mu\langle Eu_h,Ev\rangle-\langle Pp_h,Dv\rangle=F(v),\qquad\langle Pq,Du_h\rangle+\tfrac1\lambda\langle Pp_h,Pq\rangle+\langle Sp_h,Sq\rangle=g(q) \]
+has exactly one solution for every $F$ and $g$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:stabex} with $T$: the inf-sup condition holds with $v=0$ and the constant $\sqrt\lambda$, because $\norm{Pq}\le\sqrt\lambda\norm{Tq}$.
+\uses{existsUnique_stabilized_mixed, exists_stabilization}
+\mathlib{real_inner_self_eq_norm_sq}
+\end{proof}
+Without the inf-sup condition the solution exists, but its constants depend on $\lambda$.
+\begin{theorem}[Reduced integration]\label{thm:reduced}\lean{elastic_reduced_integration}
+Let $J:U\to R$ be linear, with $Jv\in Q_h$ and $\langle Pq,Dv\rangle=\langle Pq,PJv\rangle$ for $v\in V_h$ and $q\in Q_h$: $Jv$ is the projection of the divergence. Let $\lambda\ne0$ and $u_h\in V_h$. Then
+\[ 2\mu\langle Eu_h,Ev\rangle+\lambda\langle PJu_h,PJv\rangle=F(v)\quad\text{for }v\in V_h \]
+if and only if there is $p_h\in Q_h$ such that $(u_h,p_h)$ solves the problem for displacement and pressure with $S=0$.
+\end{theorem}
+\begin{proof}
+$p_h=-\lambda Ju_h$ in one direction. In the other one, the second equation with $q=p_h+\lambda Ju_h$ gives $\norm{P(p_h+\lambda Ju_h)}=0$.
+\end{proof}
+\begin{remark}
+This is the equivalence of Malkus and Hughes \cite{MH78}: a quadrature rule of low order for the term with $\lambda$, which removes the locking, is a mixed method, and its quality depends on the inf-sup condition. See also \cite[Section 8.12]{BBF}.
+\end{remark}
+
+\subsection*{Korn's inequality}
+\begin{definition}\lean{strainNorm}
+$\norm{\varepsilon(v)}^2=\sum_K\omega_K\,\overline{\abs{\varepsilon(\nabla v)}^2}_K$.
+\end{definition}
+\begin{lemma}[Derivatives on a face]\label{lem:facederiv}\lean{fderiv_eq_of_eq_zero_on_face, coord_linear_flux_eq_zero}
+If $g$ is zero on the face opposite to the vertex $a_i$ then at the points $x$ of the face $\partial_wg=(\partial_w\lambda_i)\,\partial_{a_i-x}g$. For a linear map $A=a\otimes\varphi$ and every $y$, $\varphi\bigl(Ay-\operatorname{tr}(A)\,y\bigr)=0$.
+\end{lemma}
+\begin{proof}
+The derivative is zero along the vectors $a_j-x$ with $j\ne i$, and $w=\sum_j(\partial_w\lambda_j)(a_j-x)$, as $\sum_j\partial_w\lambda_j=0$. For the second claim, $Ay=\varphi(y)a$ and $\operatorname{tr}A=\varphi(a)$.
+\uses{sum_coord_linear_smul_sub}
+\mathlib{LinearMap.trace_smulRight}
+\end{proof}
+\begin{theorem}[Integrals of the two traces]\label{thm:nulllag}\lean{hasFDerivAt_korn_flux, korn_null_lagrangian}
+Let the mesh be conforming and $v$ continuous, of class $C^2$ on each simplex and zero on the whole boundary. Then
+\[ \operatorname{div}\bigl((v\cdot\nabla)v-(\operatorname{div}v)v\bigr)=\operatorname{tr}\bigl((\nabla v)^2\bigr)-(\operatorname{div}v)^2,\qquad\sum_K\int_K\operatorname{tr}\bigl((\nabla v)^2\bigr)=\sum_K\int_K(\operatorname{div}v)^2 . \]
+\end{theorem}
+\begin{proof}
+The terms with the second derivatives of $v$ are $\sum_{i,j}v_j\partial_i\partial_jv_i$ and $\sum_{i,j}v_i\partial_i\partial_jv_j$, which are equal. For the second claim use the divergence theorem on the mesh (Theorem~\ref{thm:meshdiv}). On a common face the difference $v_K-v_L$ is zero, hence by Lemma~\ref{lem:facederiv} its gradient is $a\otimes\nabla\lambda_i$ and it does not change the normal component of the flux. On the boundary $v=0$.
+\uses{fderiv_eq_of_eq_zero_on_face, coord_linear_flux_eq_zero, simplexAverage_const, simplexAverage_congr, sum_divergence_eq_zero, simplexAverage_sub}
+\mathlib{ContDiffAt.isSymmSndFDerivAt}
+\end{proof}
+\begin{theorem}[Korn's inequality]\label{thm:korn}\lean{korn_identity, korn}
+Under the same hypotheses
+\[ \norm{\nabla v}^2+\norm{\operatorname{div}v}^2=2\norm{\varepsilon(v)}^2,\qquad\text{thus}\qquad\norm{\nabla v}\le\sqrt2\,\norm{\varepsilon(v)} . \]
+\end{theorem}
+\begin{proof}
+The integral of $2\abs{\varepsilon(\nabla v)}^2=\abs{\nabla v}^2+\operatorname{tr}((\nabla v)^2)$ (Theorem~\ref{thm:strain}), with Theorem~\ref{thm:nulllag}.
+\uses{gradNorm_sq, frob_self, korn_null_lagrangian, simplexAverage_smul, simplexAverage_add, meshNorm_sq, simplexAverage_congr, two_mul_frob_symPart}
+\end{proof}
+\begin{remark}
+The constant is the one of Korn for displacements that are zero on the boundary; for the history of the inequality and for other boundary conditions, where the constant depends on the domain, see \cite{Horgan95}. Here the constant does not depend on the domain, on the mesh and on the dimension. If the displacement is zero only on a part of the boundary the constant $K_0$ of the inequality is a hypothesis in the next results.
+\end{remark}
+
+\subsection*{Conforming elements}
+The shear modulus is $G$ in this part, because $\mu$ is the measure in Lean. $\mathcal D$ and $\mathcal N$ are the parts of the boundary with $u=0$ and without traction.
+\begin{definition}\lean{IsElasticSolution, IsElasticFEM}
+The \emph{exact solution} is a continuous $u$, piecewise $C^1$, zero on the faces in $\mathcal D$, with the stress $\sigma(\nabla u)$ in equilibrium with $f$ and without traction on $\mathcal N$. The \emph{discrete problem} is: find $u_h\in V_h$ with
+\[ \sum_K\omega_K\,\overline{2G\,\varepsilon(u_h):\varepsilon(w)+\lambda\operatorname{div}u_h\operatorname{div}w-f\cdot w}_K=0\quad\text{for }w\in V_h . \]
+\end{definition}
+\begin{definition}\lean{symPartL, strainOp, IsElasticSolution.grad}
+The maps of the abstract theory are defined on the gradients: $E(A)=(\varepsilon(A)o_k)_k$ and $D(A)=\operatorname{tr}A$.
+\end{definition}
+\begin{lemma}\lean{inner_strain, norm_strainOp, strainNorm_le, norm_divOp_le_strain, elasticForm_eq}
+$\langle E(A),E(B)\rangle$ is the integral of $\varepsilon(A):\varepsilon(B)$, $\norm{\varepsilon(v)}\le\norm{\nabla v}$ and $\norm{\operatorname{div}v}\le\sqrt d\,\norm{\varepsilon(v)}$.
+\end{lemma}
+\begin{proof}
+Theorem~\ref{thm:strain} at the points of the simplices.
+\uses{gradNorm_sq, frob_self, BrokenL2.norm_sq_eq, BrokenL2.norm_sq_le, inner_gradL, norm_gradOp, simplexAverage_const, simplexAverage_congr, frob_symPart_le, sq_trace_le_symPart}
+\end{proof}
+\begin{theorem}[Consistency and orthogonality]\label{thm:elorth}\lean{IsElasticSolution.weak, IsElasticFEM.orthogonality}
+On a conforming mesh the exact solution satisfies the equation of the discrete problem for every conforming $w$ that is zero on $\mathcal D$. Thus $a(u-u_h,w)=0$ for $w\in V_h$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:virtualwork} with $\sigma(\nabla u):\nabla w=2G\,\varepsilon(u):\varepsilon(w)+\lambda\operatorname{div}u\operatorname{div}w$.
+\uses{inner_strain, elasticForm_eq, elasticForm_sub_left, simplexAverage_congr, IsEquilibrated.weak, IsEquilibrated.continuousOn_force, frob_hooke}
+\end{proof}
+\begin{theorem}[Error estimates]\label{thm:elerr}\lean{elastic_fem_energy, elastic_fem_error, gradNorm_error_of_korn}
+Let $V_h$ be a space of conforming displacements, zero on $\mathcal D$. For every $w\in V_h$
+\[ 2G\norm{\varepsilon(u-u_h)}^2+\lambda\norm{\operatorname{div}(u-u_h)}^2\le2G\norm{\varepsilon(u-w)}^2+\lambda\norm{\operatorname{div}(u-w)}^2, \]
+\[ \norm{\varepsilon(u-u_h)}\le\sqrt{1+\frac{d\lambda}{2G}}\,\norm{\varepsilon(u-w)} . \]
+If $\norm{\nabla(w-u_h)}\le K_0\norm{\varepsilon(w-u_h)}$ then $\norm{\nabla(u-u_h)}\le(1+K_0)\norm{\nabla(u-w)}+K_0\norm{\varepsilon(u-u_h)}$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:elcea} with $c=\sqrt d$. For the gradient use the triangle inequality twice. By Theorem~\ref{thm:korn}, $K_0=\sqrt2$ if the displacements are zero on the whole boundary.
+\uses{norm_divOp_le_strain, norm_strainOp, IsElasticFEM.orthogonality, norm_divOp, elasticForm_self, IsVelocity.grad_sub, strainNorm_le, norm_gradOp, elastic_cea, elastic_cea_strain}
+\end{proof}
+\begin{theorem}[First order, with locking]\label{thm:elinterp}\lean{elastic_fem_interp, elastic_fem_locking}
+\begin{itemize}
+\item Let $V_h$ contain the affine interpolant of $u$, $M_K$ be a Lipschitz constant of $\nabla u$, $h_K$ bound the edges and $h_K\sum_i\abs{\partial_v\lambda_i}\le t\abs v$. Then
+\[ \norm{\varepsilon(u-u_h)}\le\sqrt{1+\frac{d\lambda}{2G}}\,\frac{\sqrt d\,t}2\Bigl(\sum_K\omega_KM_K^2h_K^2\Bigr)^{1/2} . \]
+\item If $\operatorname{div}u=0$ and $\norm{\varepsilon(u_h)}\le C\norm{\operatorname{div}u_h}$ then $\norm{\varepsilon(u-u_h)}\ge\frac{\lambda}{\lambda+2GC^2}\norm{\varepsilon(u)}$.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:elerr} with the interpolation error of Lemma~\ref{lem:stokesinterp}, and Theorem~\ref{thm:locking}.
+\uses{norm_strainOp, BrokenL2.norm_sq_eq, IsElasticFEM.orthogonality, norm_divOp, elastic_fem_error, strainNorm_le, simplexAverage_const, simplexAverage_congr, gradNorm_sub_interp_le, elastic_locking}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:elex}\lean{existsUnique_elasticFEM}
+If $V_h$ has finite dimension, $f$ is continuous on each simplex and $\norm{\varepsilon(v)}=0$ only for $v=0$ in $V_h$, the discrete problem has exactly one solution.
+\end{theorem}
+\begin{proof}
+The form is positive definite on $V_h$.
+\uses{inner_strain, norm_strainOp, elasticForm_eq, simplexAverage_congr, existsUnique_of_forall_self_eq_zero, elasticForm_self}
+\end{proof}
+\begin{theorem}[A mesh with locking]\label{thm:lockmesh}\lean{exists_norm_le_mul_norm, gridNode, eq_zero_of_divergence_eq_zero}
+\begin{itemize}
+\item If $U$ has finite dimension and $\norm{Du}=0$ implies $\norm{Eu}=0$, there is $C$ with $\norm{Eu}\le C\norm{Du}$ for every $u$.
+\item Divide a square in $N\times N$ cells, and each cell in two triangles with the diagonal from the lower left to the upper right corner. A continuous and piecewise affine displacement with zero divergence on every triangle, and zero on the left and on the lower side, is zero.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+The map $Du\mapsto Eu$ is well defined and linear on a space of finite dimension, thus continuous. For the second claim let $w_{ij}$ be the values at the nodes. The divergence on the two triangles of a cell is zero when
+\[ (w_{i+1,j}-w_{ij})_1+(w_{i+1,j+1}-w_{i+1,j})_2=0,\qquad(w_{i+1,j+1}-w_{i,j+1})_1+(w_{i,j+1}-w_{ij})_2=0 . \]
+If $w_{ij}=w_{i+1,j}=w_{i,j+1}=0$ then the first equation gives $(w_{i+1,j+1})_2=0$ and the second one $(w_{i+1,j+1})_1=0$. Then induction on $j$ and $i$.
+\mathlib{LinearMap.trace_eq_sum_inner, LinearMap.quotKerEquivRange}
+\end{proof}
+\begin{remark}
+The two claims with Theorem~\ref{thm:locking} show that the linear elements lock on this mesh: for fixed $h$ and $\lambda\to\infty$ the discrete solution tends to zero. The example is in \cite[Section 11.3]{BS}; for the general theory of locking see \cite{BS92}.
+\end{remark}
+
+\subsection*{Conforming elements for displacement and pressure}
+\begin{definition}\lean{IsElasticMixedFEM, IsElasticSolution.jet}
+The pressure is $p=-\lambda\operatorname{div}u$. The \emph{discrete problem} is: find $u_h\in V_h$ and $p_h\in Q_h$ with
+\begin{align*}
+\sum_K\omega_K\,\overline{2G\,\varepsilon(u_h):\varepsilon(w)-p_h\operatorname{div}w-f\cdot w}_K&=0&&\text{for }w\in V_h,\\
+\sum_K\omega_K\,\overline{r\operatorname{div}u_h+\tfrac1\lambda p_hr+\delta_K\nabla p_h\cdot\nabla r}_K&=0&&\text{for }r\in Q_h .
+\end{align*}
+\end{definition}
+\begin{lemma}[Equations of the error]\lean{IsElasticMixedFEM.momentum_error, IsElasticMixedFEM.mass_error}
+They are the ones of Theorem~\ref{thm:elmixed}.
+\end{lemma}
+\begin{proof}
+The first one is Theorem~\ref{thm:elorth} with $\lambda\operatorname{div}u=-p$, and the second one is the discrete equation with $\operatorname{div}u+\frac p\lambda=0$.
+\uses{BrokenL2.integral_congr, inner_strain, BrokenL2.inner_eq_integral, simplexAverage_congr, IsElasticSolution.weak, IsEquilibrated.continuousOn_force}
+\end{proof}
+\begin{theorem}[Error robust in $\lambda$]\label{thm:elmixedfem}\lean{elastic_mixed_fem_error}
+Let $(V_h,Q_h)$ be weakly stable with constants $C_1,C_2$ for the Stokes problem with viscosity $2G$. For every $w\in V_h$ and $r\in Q_h$ let $E_u=\sqrt{2G}\,\norm{\varepsilon(u-w)}$, $E_p=\norm{p-r}$, $c=\sqrt{\frac d{2G}}$ and
+\[ B=\bigl(1+c(C_1+C_2)\bigr)E_u+\Bigl(c+\frac1{\sqrt\lambda}\Bigr)E_p+\norm{\sqrt\delta\,\nabla r} . \]
+Then
+\[ \sqrt{2G}\,\norm{\varepsilon(u-u_h)}\le\frac94B,\qquad\norm{p-p_h}\le E_p+\Bigl(C_2+\frac54(C_1+C_2)\Bigr)B . \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:elmixed}. The weak stability bounds $\norm{\nabla v}$, and $\norm{\varepsilon(v)}\le\norm{\nabla v}$.
+\uses{norm_pressureOp, norm_strainOp, pressureJet_sub, IsVelocity.grad_sub, norm_stabilizationOp, simplexAverage_congr, elastic_mixed_error, norm_divOp_le_strain, strainNorm_le, IsElasticMixedFEM.momentum_error, IsElasticMixedFEM.mass_error}
+\end{proof}
+\begin{theorem}[First order, robust in $\lambda$]\label{thm:elmixedinterp}\lean{meshNorm_congr, elastic_mixed_fem_interp}
+Let $u=0$ on the whole boundary, the displacements in $V_h$ be $C^2$ on each simplex, $Q_h=Q_h^1$, and the pair weakly stable with constants $\sqrt{2G}A_1$ and $\sqrt{2G}A_2$. Let $V_h$ contain the affine interpolant of $u$, $2G\delta_K\le\alpha h_K^2$, $M_K$ and $R_K$ be Lipschitz constants of $\nabla u$ and of $p$, and $h_K$, $t$ as in Theorem~\ref{thm:elinterp}. With
+\[ E_u=\frac{\sqrt d\,t}2\Bigl(\sum_K\omega_KM_K^2h_K^2\Bigr)^{1/2},\qquad E_p=\Bigl(\sum_K\omega_KR_K^2h_K^2\Bigr)^{1/2}, \]
+\[ B=\bigl(1+\sqrt d(A_1+A_2)\bigr)2G\,E_u+\Bigl(\sqrt d+\sqrt{\tfrac{2G}\lambda}+\sqrt\alpha\,t\Bigr)E_p, \]
+\begin{align*}
+2G\norm{\varepsilon(u-u_h)}&\le\frac94B,\qquad2G\norm{\nabla(u-u_h)}\le(1+\sqrt2)\,2G\,E_u+\frac{9\sqrt2}4B,\\
+\norm{p-p_h}&\le E_p+\Bigl(A_2+\frac54(A_1+A_2)\Bigr)B .
+\end{align*}
+\end{theorem}
+\begin{proof}
+The average of $p=-\lambda\operatorname{div}u$ is zero, because $u=0$ on the boundary. Take for $w$ the interpolant of $u$, and for $r$ the one of $p$ minus a constant, of average zero (Lemma~\ref{lem:p1spaces}). Then Theorem~\ref{thm:elmixedfem} with Lemma~\ref{lem:stokesinterp}, and for the gradient Theorem~\ref{thm:elerr} with $K_0=\sqrt2$.
+\uses{inner_affineGrad, simplexAverage_smul, strainNorm_le, simplexAverage_const, simplexAverage_congr, simplexAverage_sub, korn, gradNorm_error_of_korn, elastic_mixed_fem_error, exists_sub_const_mem_p1Pressure, meshNorm_le_sub_const, meshNorm_sub_interp_le, gradNorm_sub_interp_le, brokenNorm_grad_interp_le, sum_divergence_eq_zero}
+\end{proof}
+The only factor with $\lambda$ is $\sqrt{2G/\lambda}$, which is bounded when $\lambda$ is large: there is no locking. By Theorems~\ref{thm:bp} and~\ref{thm:pairs} with $\nu=2G$, the hypotheses hold for the method of Brezzi and Pitk\"aranta and for the elements MINI and Taylor--Hood.
+\begin{theorem}[Existence and uniqueness]\label{thm:elmixedfemex}\lean{existsUnique_elasticMixedFEM, eq_zero_of_strainNorm_eq_zero}
+If $V_h$ and $Q_h$ have finite dimension, the norms $\norm{\varepsilon(v)}$ and $\norm q$ are definite on them and $f$ is continuous on each simplex, the discrete problem has exactly one solution. The norm $\norm{\varepsilon(v)}$ is definite on the continuous linear displacements that are zero on the whole boundary, if every simplex is connected to it through the faces.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:elmixedex}, and Korn's inequality with Lemma~\ref{lem:p1spaces}.
+\uses{norm_pressureOp, inner_strain, norm_strainOp, contDiff_of_mem_lagrange, BrokenL2.inner_eq_integral, isVelocity_of_mem_lagrange, simplexAverage_congr, existsUnique_elastic_mixed, korn, eq_zero_of_gradNorm_eq_zero}
+\end{proof}
 
 \section{Mixed problems}
 $V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
@@ -5341,7 +5640,7 @@ Theorem 15.6.
 \bibitem{XZ} J.~Xu, L.~Zikatanov, Some observations on Babu\v{s}ka and Brezzi theories, \emph{Numer. Math.} 94 (2003), 195--202.
 \bibitem{Bacuta} C.~Bacuta, \emph{A note on stability and optimal approximation estimates for symmetric saddle point systems}, arXiv:1411.0634. Theorem 3.2.
 \bibitem{CHQZ} C.~Canuto, M.~Y.~Hussaini, A.~Quarteroni, T.~A.~Zang, \emph{Spectral Methods. Fundamentals in Single Domains}, Springer, 2006. Appendix C.3.
-\bibitem{BS} S.~C.~Brenner, L.~R.~Scott, \emph{The Mathematical Theory of Finite Element Methods}, Springer. Chapter 0.
+\bibitem{BS} S.~C.~Brenner, L.~R.~Scott, \emph{The Mathematical Theory of Finite Element Methods}, Springer.
 \bibitem{EGH} R.~Eymard, T.~Gallou\"et, R.~Herbin, \emph{Finite Volume Methods}, Handbook of Numerical Analysis VII, 713--1020, update of 2003.
 \bibitem{BBF} D.~Boffi, F.~Brezzi, M.~Fortin, \emph{Mixed Finite Element Methods and Applications}, Springer, 2013.
 \bibitem{ABF} D.~N.~Arnold, D.~Boffi, R.~S.~Falk, Quadrilateral $H(\mathrm{div})$ finite elements, \emph{SIAM J. Numer. Anal.} 42 (2005), 2429--2451.
@@ -5360,7 +5659,6 @@ Theorem 15.6.
 \bibitem{EGdg} A.~Ern, J.-L.~Guermond, \emph{Finite Elements II}, Springer, 2021. Chapter 38.
 \bibitem{VEM13} L.~Beir\~ao da Veiga, F.~Brezzi, A.~Cangiani, G.~Manzini, L.~D.~Marini, A.~Russo, Basic principles of virtual element methods, \emph{Math. Models Methods Appl. Sci.} 23 (2013), 199--214.
 \bibitem{VEM23} L.~Beir\~ao da Veiga, F.~Brezzi, L.~D.~Marini, A.~Russo, The virtual element method, \emph{Acta Numer.} 32 (2023).
-\bibitem{BP84} F.~Brezzi, J.~Pitk\"aranta, On the stabilization of finite element approximations of the Stokes equations, in \emph{Efficient Solutions of Elliptic Systems}, Notes Numer. Fluid Mech. 10, Vieweg, 1984.
 \bibitem{PRX} S.~Pollock, L.~G.~Rebholz, M.~Xiao, Anderson-accelerated convergence of Picard iterations for incompressible Navier--Stokes equations, \emph{SIAM J. Numer. Anal.} 57 (2019); arXiv:1810.08494.
 \bibitem{LR16} F.~List, F.~A.~Radu, A study on iterative methods for solving Richards' equation, \emph{Comput. Geosci.} 20 (2016), 341--353; arXiv:1507.07837.
 \bibitem{Slodicka02} M.~Slodi\v cka, A robust and efficient linearization scheme for doubly nonlinear and degenerate parabolic problems arising in flow in porous media, \emph{SIAM J. Sci. Comput.} 23 (2002), no. 5, 1593--1614.
@@ -5415,4 +5713,7 @@ Theorem 15.6.
 \bibitem{AS55} D.~N.~de~G.~Allen, R.~V.~Southwell, Relaxation methods applied to determine the motion, in two dimensions, of a viscous fluid past a fixed cylinder, \emph{Quart. J. Mech. Appl. Math.} 8 (1955), 129--145.
 \bibitem{SG69} D.~L.~Scharfetter, H.~K.~Gummel, Large-signal analysis of a silicon Read diode oscillator, \emph{IEEE Trans. Electron Devices} 16 (1969), no. 1, 64--77, doi:10.1109/T-ED.1969.16566.
 \bibitem{BB24} C.~Bacuta, C.~Bacuta, Connections between finite difference and finite element approximations for a convection-diffusion problem, arXiv:2402.03574 (2024).
+\bibitem{Horgan95} C.~O.~Horgan, Korn's inequalities and their applications in continuum mechanics, \emph{SIAM Rev.} 37 (1995), no. 4, 491--511, doi:10.1137/1037123.
+\bibitem{BS92} I.~Babu\v{s}ka, M.~Suri, Locking effects in the finite element approximation of elasticity problems, \emph{Numer. Math.} 62 (1992), 439--463, doi:10.1007/BF01396238.
+\bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

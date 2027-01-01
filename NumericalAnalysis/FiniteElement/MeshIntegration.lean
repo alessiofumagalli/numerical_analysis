@@ -42,7 +42,7 @@ variable [MeasurableSpace V] [BorelSpace V] (μ : Measure V) [μ.IsAddHaarMeasur
 
 omit [BorelSpace V] in
 /-- The volume of a simplex is positive. -/
-theorem measureReal_convexHull_pos [FiniteDimensional ℝ V] (b : AffineBasis (Fin (n + 2)) ℝ V) :
+theorem measureReal_convexHull_pos (b : AffineBasis (Fin (n + 2)) ℝ V) :
     0 < μ.real (convexHull ℝ (Set.range b)) :=
   ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior _
     ⟨_, b.centroid_mem_interior_convexHull⟩).ne'

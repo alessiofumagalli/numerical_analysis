@@ -6,6 +6,7 @@ Authors: Alessio Fumagalli
 module
 
 public import NumericalAnalysis.FiniteElement.AdvectionDiffusion
+public import NumericalAnalysis.FiniteElement.Equilibrium
 public import NumericalAnalysis.Variational.StabilizedMixed
 
 /-!
@@ -38,14 +39,6 @@ namespace NumericalAnalysis
 section Definitions
 
 variable {n : ℕ} {𝒯 κ V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-
-/-- **Conforming velocities**: smooth on each simplex, continuous, and zero on the faces in `𝓑`. -/
-structure IsVelocity (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Set (Set V)) (v : 𝒯 → V → V) :
-    Prop where
-  contDiff : ∀ K, ContDiff ℝ 1 (v K)
-  trace_eq : ∀ K L i j, meshFace b K i = meshFace b L j →
-    ∀ x ∈ convexHull ℝ (meshFace b K i), v K x = v L x
-  trace_eq_zero : ∀ K i, meshFace b K i ∈ 𝓑 → ∀ x ∈ convexHull ℝ (meshFace b K i), v K x = 0
 
 variable [Fintype κ]
 
@@ -136,11 +129,6 @@ theorem fderiv_affineMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] 
     exact (ContinuousLinearMap.hasFDerivAt _).add_const _
   rw [h2.fderiv]
   rfl
-
-/-- The trace as a continuous linear map. -/
-noncomputable def traceL (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
-    [FiniteDimensional ℝ V] : (V →L[ℝ] V) →L[ℝ] ℝ :=
-  LinearMap.toContinuousLinearMap ((LinearMap.trace ℝ V).comp (ContinuousLinearMap.coeLM ℝ))
 
 /-- The partial derivatives with the weight `√ν`. -/
 noncomputable def gradL (o : OrthonormalBasis κ ℝ V) (ν : ℝ) :
@@ -281,6 +269,44 @@ theorem pressureJet_sub (q r : 𝒯 → V →ᵃ[ℝ] ℝ) :
   rw [affineGrad_sub]
   rfl
 
+/-- The gradients of the velocities of a space, as a linear map. -/
+noncomputable def velocityGrad (h𝓥 : ∀ v ∈ 𝓥, IsVelocity b 𝓑 v) :
+    𝓥 →ₗ[ℝ] brokenContinuous b (V →L[ℝ] V) where
+  toFun v := (h𝓥 v v.property).grad
+  map_add' v w := Subtype.ext (funext fun K => funext fun x =>
+    fderiv_add (((h𝓥 v v.property).contDiff K).differentiable one_ne_zero x)
+      (((h𝓥 w w.property).contDiff K).differentiable one_ne_zero x))
+  map_smul' r v := Subtype.ext (funext fun K => funext fun x =>
+    fderiv_const_smul (((h𝓥 v v.property).contDiff K).differentiable one_ne_zero x) r)
+
+/-- The values and the gradients of the pressures of a space, as a linear map. -/
+noncomputable def pressureJetL (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V)
+    (𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)) : 𝓠 →ₗ[ℝ] brokenContinuous b (ℝ × V) where
+  toFun q := pressureJet b q
+  map_add' q r := Subtype.ext (funext fun K => funext fun x => Prod.ext rfl
+    (ext_inner_right ℝ fun w => by
+      change ⟪affineGrad (q.val K + r.val K), w⟫_ℝ =
+        ⟪affineGrad (q.val K) + affineGrad (r.val K), w⟫_ℝ
+      rw [inner_add_left, inner_affineGrad, inner_affineGrad, inner_affineGrad]
+      rfl))
+  map_smul' t q := Subtype.ext (funext fun K => funext fun x => Prod.ext rfl
+    (ext_inner_right ℝ fun w => by
+      change ⟪affineGrad (t • q.val K), w⟫_ℝ = ⟪t • affineGrad (q.val K), w⟫_ℝ
+      rw [real_inner_smul_left, inner_affineGrad, inner_affineGrad]
+      rfl))
+
+/-- The work of the force, as a linear form on the velocities of a space. -/
+noncomputable def velocityLoad (μ : Measure V) (h𝓥 : ∀ v ∈ 𝓥, IsVelocity b 𝓑 v)
+    (hf : ∀ K, ContinuousOn (f K) (convexHull ℝ (Set.range (b K)))) : 𝓥 →ₗ[ℝ] ℝ :=
+  let L : 𝓥 →ₗ[ℝ] brokenContinuous b ℝ :=
+    { toFun := fun v => ⟨fun K x => ⟪f K x, v.val K x⟫_ℝ, fun K =>
+        (hf K).inner (𝕜 := ℝ) ((h𝓥 v v.property).contDiff K).continuous.continuousOn⟩
+      map_add' := fun v w => Subtype.ext (funext fun K => funext fun x =>
+        inner_add_right (f K x) (v.val K x) (w.val K x))
+      map_smul' := fun r v => Subtype.ext (funext fun K => funext fun x =>
+        real_inner_smul_right (f K x) (v.val K x) r) }
+  BrokenL2.integral μ ∘ₗ L
+
 /-- The gradient of the exact velocity. -/
 def IsStokesSolution.grad (hu : IsStokesSolution b 𝓑 o ν f u u' p s s') :
     brokenContinuous b (V →L[ℝ] V) := ⟨u', hu.velocity.continuousOn⟩
@@ -290,18 +316,18 @@ def IsStokesSolution.jet (hu : IsStokesSolution b 𝓑 o ν f u u' p s s') :
     brokenContinuous b (ℝ × V) :=
   ⟨fun K x => (p K x, 0), fun K => (hu.pressure K).prodMk continuousOn_const⟩
 
-omit [Fintype 𝒯] [MeasurableSpace V] in
-theorem IsStokesSolution.continuousOn_force (hu : IsStokesSolution b 𝓑 o ν f u u' p s s')
-    (K : 𝒯) : ContinuousOn (f K) (convexHull ℝ (Set.range (b K))) := by
-  have h1 : ContinuousOn (fun x => ∑ i, (-traceL V (s' i K x)) • o i)
-      (convexHull ℝ (Set.range (b K))) := continuousOn_finsetSum _ fun i _ =>
-    (((traceL V).continuous.comp_continuousOn (hu.continuousOn i K)).fun_neg).smul
-      continuousOn_const
-  refine h1.congr fun x hx => ?_
-  rw [← o.sum_repr (f K x)]
-  refine sum_congr rfl fun i _ => ?_
-  rw [o.repr_apply_apply, ← hu.eq i K x hx]
-  rfl
+omit [FiniteDimensional ℝ V] [Fintype 𝒯] [MeasurableSpace V] in
+/-- The stress `ν ∇ u - p I` is in equilibrium with the force. -/
+theorem IsStokesSolution.isEquilibrated (hu : IsStokesSolution b 𝓑 o ν f u u' p s s') :
+    IsEquilibrated b ∅ o f (fun K x => ν • u' K x - p K x • ContinuousLinearMap.id ℝ V) s s' where
+  row i K x hx w := by
+    rw [hu.stress i K x hx, ← real_inner_smul_right, ← real_inner_smul_right, ← inner_sub_right]
+    rfl
+  hasFDerivWithinAt := hu.hasFDerivWithinAt
+  continuousOn := hu.continuousOn
+  normal := hu.normal
+  normal_eq_zero _ _ _ h := h.elim
+  eq := hu.eq
 
 variable [BorelSpace V] [μ.IsAddHaarMeasure]
 
@@ -312,50 +338,12 @@ theorem IsStokesSolution.weak (hu : IsStokesSolution b 𝓑 o ν f u u' p s s')
     ∑ K, μ.real (convexHull ℝ (Set.range (b K))) * simplexAverage (b K)
       (fun x => ν * ∑ k, ⟪u' K x (o k), fderiv ℝ (w K) x (o k)⟫_ℝ -
         p K x * LinearMap.trace ℝ V (fderiv ℝ (w K) x) - ⟪f K x, w K x⟫_ℝ) = 0 := by
-  have hwc : ∀ K, Continuous (w K) := fun K => (hw.contDiff K).continuous
-  have hwd : ∀ K, Continuous (fderiv ℝ (w K)) := fun K =>
-    (hw.contDiff K).continuous_fderiv one_ne_zero
-  have h1 := fun i => sum_integral_divergence_smul μ hb (hu.hasFDerivWithinAt i)
-    (hu.continuousOn i) (q := fun K x => ⟪o i, w K x⟫_ℝ)
-    (q' := fun K x => (innerSL ℝ (o i)).comp (fderiv ℝ (w K) x))
-    (fun K x _ => ((innerSL ℝ (o i)).hasFDerivAt.comp x
-      ((hw.contDiff K).differentiable one_ne_zero x).hasFDerivAt).hasFDerivWithinAt)
-    (fun K => (continuous_const.clm_comp (hwd K)).continuousOn)
-    (fun K L k l h x hx => ⟨by rw [hw.trace_eq K L k l h x hx], hu.normal i K L k l h x hx⟩)
-    fun K k h x hx => by rw [hw.trace_eq_zero K k h x hx, inner_zero_right, zero_mul]
-  let ψ : κ → brokenContinuous b ℝ := fun i => ⟨_, fun K =>
-    (((continuous_const (y := o i)).inner (𝕜 := ℝ) (hwc K)).continuousOn.fun_mul
-      ((traceL V).continuous.comp_continuousOn (hu.continuousOn i K))).fun_add
-        (((continuous_const (y := innerSL ℝ (o i))).clm_comp (hwd K)).continuousOn.clm_apply
-          fun x hx => (hu.hasFDerivWithinAt i K x hx).continuousWithinAt)⟩
-  have h2 : BrokenL2.integral μ (∑ i, ψ i) = 0 := by
-    rw [map_sum]
-    exact sum_eq_zero fun i _ => h1 i
-  rw [← h2]
-  refine sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x hx => ?_)
-  rw [Submodule.coe_sum, Finset.sum_apply, Finset.sum_apply]
-  change _ = ∑ i, (⟪o i, w K x⟫_ℝ * LinearMap.trace ℝ V (s' i K x) +
-    ⟪o i, fderiv ℝ (w K) x (s i K x)⟫_ℝ)
-  set A := fderiv ℝ (w K) x
-  have h3 : ∀ i, ⟪o i, A (s i K x)⟫_ℝ = ∑ k, (ν * (⟪u' K x (o k), o i⟫_ℝ * ⟪o i, A (o k)⟫_ℝ) -
-      p K x * (⟪o k, o i⟫_ℝ * ⟪o i, A (o k)⟫_ℝ)) := fun i => by
-    conv_lhs => rw [← o.sum_repr (s i K x), map_sum, inner_sum]
-    refine sum_congr rfl fun k _ => ?_
-    rw [map_smul, real_inner_smul_right, o.repr_apply_apply, real_inner_comm, hu.stress i K x hx,
-      real_inner_comm (o i) (u' K x (o k)), real_inner_comm (o i) (o k)]
-    ring
-  have h4 : ∀ i, LinearMap.trace ℝ V (s' i K x) = -⟪f K x, o i⟫_ℝ := fun i => by
-    rw [real_inner_comm, ← hu.eq i K x hx, neg_neg]
-  simp only [h3, h4, sum_add_distrib]
-  rw [sum_comm]
-  simp only [sum_sub_distrib, ← mul_sum, o.sum_inner_mul_inner]
-  rw [LinearMap.trace_eq_sum_inner _ o, ← o.sum_inner_mul_inner (f K x) (w K x)]
-  have h5 : ∑ i, ⟪o i, w K x⟫_ℝ * -⟪f K x, o i⟫_ℝ = -∑ i, ⟪f K x, o i⟫_ℝ * ⟪o i, w K x⟫_ℝ := by
-    rw [← sum_neg_distrib]
-    exact sum_congr rfl fun i _ => by ring
-  rw [h5]
-  simp only [ContinuousLinearMap.coe_coe]
-  ring
+  rw [← hu.isEquilibrated.weak μ (by rwa [Set.union_empty]) hw]
+  refine sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => ?_)
+  rw [LinearMap.trace_eq_sum_inner _ o, mul_sum, mul_sum, ← sum_sub_distrib]
+  refine congrArg (· - _) (sum_congr rfl fun k _ => ?_)
+  rw [← real_inner_smul_left, ← real_inner_smul_left]
+  exact (inner_sub_left _ _ _).symm
 
 /-- **The equation of the error** for the velocity. -/
 theorem IsStokesFEM.momentum_error (hν : 0 ≤ ν) (hu : IsStokesSolution b 𝓑 o ν f u u' p s s')
@@ -368,7 +356,8 @@ theorem IsStokesFEM.momentum_error (hν : 0 ≤ ν) (hu : IsStokesSolution b �
     fun hA hB => (continuousOn_finsetSum _ fun k _ => (hA.clm_apply continuousOn_const).inner
       (𝕜 := ℝ) (hB.clm_apply continuousOn_const)).const_mul _
   have hf : ∀ K, ContinuousOn (fun x => ⟪f K x, w K x⟫_ℝ) (convexHull ℝ (Set.range (b K))) :=
-    fun K => (hu.continuousOn_force K).inner (𝕜 := ℝ) (hw.contDiff K).continuous.continuousOn
+    fun K => (hu.isEquilibrated.continuousOn_force K).inner (𝕜 := ℝ)
+      (hw.contDiff K).continuous.continuousOn
   have ht : ∀ K, ContinuousOn (fun x => LinearMap.trace ℝ V (fderiv ℝ (w K) x))
       (convexHull ℝ (Set.range (b K))) := fun K =>
     (traceL V).continuous.comp_continuousOn (hw.grad.property K)
