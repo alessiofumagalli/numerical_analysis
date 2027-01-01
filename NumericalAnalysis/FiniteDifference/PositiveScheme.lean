@@ -68,7 +68,8 @@ theorem norm_positiveStep_iterate_sub_le [NormedSpace ℝ X] {w : ι → ℝ} (h
     have h1 := norm_positiveStep_le hw hw1 p
       (u := fun x => (positiveStep w p)^[n] g x - g (x + n • z)) ih x
     have h2 := norm_sum_smul_sub_le (s := Set.univ) (g := g) (w := w)
-      (p := fun i => x + n • z + p i) (z := x + n • z + z) convex_univ (fun x _ => hg x)
+      (p := fun i => x + n • z + p i) (z := x + n • z + z) convex_univ
+      (fun x _ => (hg x).hasFDerivWithinAt)
       (fun x _ y _ => hM x y) hw hw1
       (by simp only [smul_add _ (x + n • z), sum_add_distrib, ← sum_smul, hw1, one_smul, hz])
       fun i => Set.mem_univ _

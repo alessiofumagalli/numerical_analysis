@@ -19,7 +19,7 @@ of the coordinate opposite to the face is the same, up to the sign.
 * `IsConformingMesh`: interior faces belong to two simplices, on opposite sides.
 * `sum_divergence_eq_zero`: **the divergence theorem on a mesh**, for piecewise `C¹` fields with
   continuous normal averages.
-* `sum_integral_mul_divergence`: **integration by parts**.
+* `sum_integral_divergence_smul`, `sum_integral_mul_divergence`: **integration by parts**.
 -/
 
 @[expose] public section
@@ -162,6 +162,44 @@ theorem sum_divergence_eq_zero [Fintype 𝒯] {𝓑 : Set (Set V)} (hb : IsConfo
     (fun p hp _ => (hg p hp).1) hmem
     fun p hp => (hgu _ (hmem p hp) p ⟨(hg p hp).1.symm, (hg p hp).2.symm⟩).symm
 
+/-- **Integration by parts on a mesh**, with one integral: only the normal components of the field
+`v` are continuous across the faces, and `q v · n` is zero on the boundary. -/
+theorem sum_integral_divergence_smul [Fintype 𝒯] {𝓑 : Set (Set V)} (hb : IsConformingMesh b 𝓑)
+    {v : 𝒯 → V → V} {v' : 𝒯 → V → V →L[ℝ] V} (hv : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)),
+      HasFDerivWithinAt (v K) (v' K x) (convexHull ℝ (Set.range (b K))) x)
+    (hv' : ∀ K, ContinuousOn (v' K) (convexHull ℝ (Set.range (b K))))
+    {q : 𝒯 → V → ℝ} {q' : 𝒯 → V → V →L[ℝ] ℝ} (hq : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)),
+      HasFDerivWithinAt (q K) (q' K x) (convexHull ℝ (Set.range (b K))) x)
+    (hq' : ∀ K, ContinuousOn (q' K) (convexHull ℝ (Set.range (b K))))
+    (hvq : ∀ K L i j, meshFace b K i = meshFace b L j → ∀ x ∈ convexHull ℝ (meshFace b K i),
+      q K x = q L x ∧ ((b K).coord i).linear (v K x) = ((b K).coord i).linear (v L x))
+    (hbd : ∀ K i, meshFace b K i ∈ 𝓑 → ∀ x ∈ convexHull ℝ (meshFace b K i),
+      q K x * ((b K).coord i).linear (v K x) = 0) :
+    ∑ K, μ.real (convexHull ℝ (Set.range (b K))) * simplexAverage (b K)
+      (fun x => q K x * LinearMap.trace ℝ V (v' K x) + q' K x (v K x)) = 0 := by
+  have hvc : ∀ K, ContinuousOn (v K) (convexHull ℝ (Set.range (b K))) := fun K x hx =>
+    (hv K x hx).continuousWithinAt
+  have hqc : ∀ K, ContinuousOn (q K) (convexHull ℝ (Set.range (b K))) := fun K x hx =>
+    (hq K x hx).continuousWithinAt
+  rw [← sum_divergence_eq_zero μ hb (v := fun K x => q K x • v K x)
+    (v' := fun K x => q K x • v' K x + (q' K x).smulRight (v K x))
+    (fun K x hx => (hq K x hx).smul (hv K x hx))
+    (fun K => ((hqc K).smul (hv' K)).add (((StrongDual.smulRightL ℝ V V).continuous
+      |>.comp_continuousOn (hq' K)).clm_apply (hvc K)))
+    (fun K L i j h => simplexAverage_congr fun x hx => by
+      rw [map_smul, map_smul, (hvq K L i j h x hx).1, (hvq K L i j h x hx).2])
+    fun K i h => by
+      rw [simplexAverage_congr (g := fun _ => (0 : ℝ)) fun x hx => by
+        rw [map_smul, smul_eq_mul, hbd K i h x hx], simplexAverage_const]]
+  refine sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => ?_)
+  have h3 : ((q K x • v' K x + (q' K x).smulRight (v K x) : V →L[ℝ] V) : V →ₗ[ℝ] V) =
+      q K x • (v' K x : V →ₗ[ℝ] V) + (q' K x : V →ₗ[ℝ] ℝ).smulRight (v K x) := by
+    ext w
+    simp
+  have := (b K).finiteDimensional
+  rw [h3, map_add, map_smul, LinearMap.trace_smulRight, smul_eq_mul]
+  rfl
+
 /-- **Integration by parts on a mesh** for a scalar `q` and a field `v`, both piecewise `C¹`. -/
 theorem sum_integral_mul_divergence [Fintype 𝒯] {𝓑 : Set (Set V)} (hb : IsConformingMesh b 𝓑)
     {v : 𝒯 → V → V} {v' : 𝒯 → V → V →L[ℝ] V} (hv : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)),
@@ -181,28 +219,11 @@ theorem sum_integral_mul_divergence [Fintype 𝒯] {𝓑 : Set (Set V)} (hb : Is
     (hv K x hx).continuousWithinAt
   have hqc : ∀ K, ContinuousOn (q K) (convexHull ℝ (Set.range (b K))) := fun K x hx =>
     (hq K x hx).continuousWithinAt
-  have h1 := sum_divergence_eq_zero μ hb (v := fun K x => q K x • v K x)
-    (v' := fun K x => q K x • v' K x + (q' K x).smulRight (v K x))
-    (fun K x hx => (hq K x hx).smul (hv K x hx))
-    (fun K => ((hqc K).smul (hv' K)).add (((StrongDual.smulRightL ℝ V V).continuous
-      |>.comp_continuousOn (hq' K)).clm_apply (hvc K)))
-    (fun K L i j h => simplexAverage_congr fun x hx => by
-      rw [(hvq K L i j h x hx).1, (hvq K L i j h x hx).2])
-    fun K i h => by
-      rw [simplexAverage_congr (g := fun _ => (0 : ℝ)) fun x hx => by
-        rw [hbd K i h x hx, smul_zero, map_zero], simplexAverage_const]
-  rw [eq_neg_iff_add_eq_zero, ← sum_add_distrib, ← h1]
+  rw [eq_neg_iff_add_eq_zero, ← sum_add_distrib, ← sum_integral_divergence_smul μ hb hv hv' hq hq'
+    (fun K L i j h x hx => ⟨(hvq K L i j h x hx).2, by rw [(hvq K L i j h x hx).1]⟩)
+    fun K i h x hx => by rw [hbd K i h x hx, map_zero, mul_zero]]
   refine sum_congr rfl fun K _ => ?_
   have := (b K).finiteDimensional
-  have h2 : ∀ x, LinearMap.trace ℝ V
-      (q K x • v' K x + (q' K x).smulRight (v K x) : V →L[ℝ] V) =
-      q K x * LinearMap.trace ℝ V (v' K x) + q' K x (v K x) := fun x => by
-    have h3 : ((q K x • v' K x + (q' K x).smulRight (v K x) : V →L[ℝ] V) : V →ₗ[ℝ] V) =
-        q K x • (v' K x : V →ₗ[ℝ] V) + (q' K x : V →ₗ[ℝ] ℝ).smulRight (v K x) := by
-      ext w
-      simp
-    rw [h3, map_add, map_smul, LinearMap.trace_smulRight, smul_eq_mul]
-    rfl
   have h4 : ContinuousOn (fun x => q K x * LinearMap.trace ℝ V (v' K x))
       (convexHull ℝ (Set.range (b K))) := by
     refine (hqc K).fun_mul ?_
@@ -212,7 +233,6 @@ theorem sum_integral_mul_divergence [Fintype 𝒯] {𝓑 : Set (Set V)} (hb : Is
         ((hv' K).clm_apply continuousOn_const)
   have h5 : ContinuousOn (fun x => q' K x (v K x)) (convexHull ℝ (Set.range (b K))) :=
     (hq' K).clm_apply (hvc K)
-  simp only [h2]
   rw [simplexAverage_add h4 h5, mul_add]
 
 end NumericalAnalysis

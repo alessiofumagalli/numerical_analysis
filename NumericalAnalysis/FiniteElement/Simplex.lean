@@ -52,7 +52,8 @@ variable {b : AffineBasis ι ℝ X} {g : X → E} {g' : X → X →L[ℝ] E} {M 
 /-- **Interpolation error in the maximum norm**: `M` is a Lipschitz constant of the derivative and
 `h` bounds the edges. With two vertices the constant is `M / 8`. -/
 theorem norm_sub_p1Interp_le (hM0 : 0 ≤ M)
-    (hg : ∀ x ∈ convexHull ℝ (Set.range b), HasFDerivAt g (g' x) x)
+    (hg : ∀ x ∈ convexHull ℝ (Set.range b),
+      HasFDerivWithinAt g (g' x) (convexHull ℝ (Set.range b)) x)
     (hM : ∀ x ∈ convexHull ℝ (Set.range b), ∀ y ∈ convexHull ℝ (Set.range b),
       ‖g' y - g' x‖ ≤ M * ‖y - x‖) (hh : ∀ i j, ‖b i - b j‖ ≤ h) {x : X}
     (hx : x ∈ convexHull ℝ (Set.range b)) :
@@ -72,7 +73,8 @@ theorem norm_sub_p1Interp_le (hM0 : 0 ≤ M)
 `(b.coord i).linear v` are the derivatives of the shape functions, at most `‖v‖` over the height of
 the vertex `i`. -/
 theorem norm_fderiv_sub_p1Interp_le
-    (hM0 : 0 ≤ M) (hg : ∀ x ∈ convexHull ℝ (Set.range b), HasFDerivAt g (g' x) x)
+    (hM0 : 0 ≤ M) (hg : ∀ x ∈ convexHull ℝ (Set.range b),
+      HasFDerivWithinAt g (g' x) (convexHull ℝ (Set.range b)) x)
     (hM : ∀ x ∈ convexHull ℝ (Set.range b), ∀ y ∈ convexHull ℝ (Set.range b),
       ‖g' y - g' x‖ ≤ M * ‖y - x‖) (hh : ∀ i j, ‖b i - b j‖ ≤ h) {x : X}
     (hx : x ∈ convexHull ℝ (Set.range b)) (v : X) :

@@ -33,4 +33,11 @@ theorem mul_le_of_mul_sq_le {α M x : ℝ} (hx : 0 ≤ x) (hM : 0 ≤ M) (h : α
   · rwa [← h0, mul_zero]
   · exact le_of_mul_le_mul_right (by linarith) h0
 
+/-- The Cauchy-Schwarz inequality in the plane. -/
+theorem mul_add_mul_le_sqrt_mul_sqrt (p r x y : ℝ) :
+    p * x + r * y ≤ √(p ^ 2 + r ^ 2) * √(x ^ 2 + y ^ 2) := by
+  refine abs_le_of_sq_le_sq' ?_ (by positivity) |>.2
+  rw [mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
+  nlinarith [sq_nonneg (p * y - r * x)]
+
 end NumericalAnalysis

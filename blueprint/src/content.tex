@@ -147,6 +147,9 @@ Affine functions on a simplex & $\norm{w-\bar w}\le\frac h{2\sqrt{d+2}}\norm{\na
 Crouzeix--Raviart, consistency & $\rho$ (flux), $\frac1{2\sqrt{d+2}}$ (oscillation of $f$) & Thm.~\ref{thm:crconsistency} \\
 Taylor--Hood, bubbles of the edges & $\frac1{(d+1)(d+2)}$ (pressure), $\frac{4\gamma}{d+1}$ (energy) & times the squares of the differences of $q$ along the edges \\
 Taylor--Hood, inf-sup & $\beta_h\ge\beta^2/\sqrt{C_{T}}$ & $C_{T}=4\bigl(2\beta^2C_s+\gamma((d+1)(d+2))^3C_e^2\bigr)$, Thm.~\ref{thm:thinfsup} \\
+Stabilization with the residual, coercivity & $\frac12$ & SUPG, GLS and Douglas--Wang, if $(1+\rho^2)\norm{Sv}^2\le\norm{Gv}^2$ \\
+SUPG with linear elements, quasi-optimality & $2$ & Thm.~\ref{thm:supg}, no constants of the mesh or of the data \\
+SUPG with linear elements, advection dominated & $\frac52s^2+6+\frac58(1+\rho^2)(2d+2s+1)^2$ & times $M_K^2B_Kh_K^3$, square of the norm, shape constant $s$, $\delta_K=\frac{h_K}{2B_K}$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1051,8 +1054,8 @@ Lagrange remainder of the Taylor formula, and continuity of $g^{(n+1)}$ for the 
 \end{proof}
 
 \section{Newton's method}
-\begin{lemma}\lean{norm_sub_sub_smul_deriv_le}
-Let $g:[a,b]\to E$ be differentiable with $\norm{g'(t)-g'(a)}\le L(t-a)$. Then
+\begin{lemma}\lean{norm_sub_sub_smul_derivWithin_le, norm_sub_sub_smul_deriv_le}
+Let $g:[a,b]\to E$ be differentiable, on the right in $a$ and on the left in $b$, with $\norm{g'(t)-g'(a)}\le L(t-a)$. Then
 $\norm{g(b)-g(a)-(b-a)g'(a)}\le\frac L2(b-a)^2$.
 \end{lemma}
 \begin{proof}
@@ -1559,14 +1562,14 @@ It is one column of the algorithm of \cite[Section 9.6]{QSS}, with the constant.
 \end{remark}
 
 \section{Convex combinations of values}\label{sec:convex}
-$g:X\to E$ is differentiable on a convex set $s$ of a normed space $X$ of any dimension, and $g'$ is Lipschitz of constant $M$ on $s$.
+$g:s\to E$ is differentiable on a convex set $s$ of a normed space $X$ of any dimension, with increments in $s$ only, and $g'$ is Lipschitz of constant $M$ on $s$.
 \begin{lemma}\lean{norm_sub_sub_fderiv_le}
 $\norm{g(y)-g(x)-g'(x)(y-x)}\le\frac M2\norm{y-x}^2$ for $x,y\in s$.
 \end{lemma}
 \begin{proof}
 The one-dimensional formula for $t\mapsto g(x+t(y-x))$ on $[0,1]$.
-\uses{norm_sub_sub_smul_deriv_le}
-\mathlib{HasFDerivAt.comp_hasDerivAt, ContinuousLinearMap.le_opNorm}
+\uses{norm_sub_sub_smul_derivWithin_le}
+\mathlib{ContinuousLinearMap.le_opNorm}
 \end{proof}
 \begin{theorem}\lean{norm_sum_smul_sub_le}
 Let $w_i\ge0$, $\sum_iw_i=1$, $p_i\in s$ and $z=\sum_iw_ip_i$. Then $\norm{\sum_iw_ig(p_i)-g(z)}\le\frac M2\sum_iw_i\norm{p_i-z}^2$.
@@ -3440,8 +3443,7 @@ Let $v_K$ and $q_K$ be fields and functions of class $C^1$ on the simplices of a
 \end{theorem}
 \begin{proof}
 Theorem~\ref{thm:meshdiv} for $q_Kv_K$, as $\operatorname{div}(qv)=q\operatorname{div}v+v\cdot\nabla q$.
-\uses{sum_divergence_eq_zero, simplexAverage_add, simplexAverage_const, trace_eq_sum_coord, simplexAverage_congr}
-\mathlib{LinearMap.trace_smulRight}
+\uses{sum_integral_divergence_smul, simplexAverage_add, trace_eq_sum_coord}
 \end{proof}
 
 \subsection*{The MINI element for the Stokes problem}
@@ -3718,6 +3720,179 @@ Existence is Theorem~\ref{thm:marini} with Theorem~\ref{thm:crexist}. The differ
 \end{proof}
 \begin{remark}
 The result is in \cite{Marini85} for $d=2$. The formula for $p$ agrees with \cite[Theorem 6.1]{CGR12}, where $d=2$ and $\kappa=1$; in \cite[Remark 7.4.2]{BBF} the last term is written as $O(h^2)$. The mixed method can thus be solved as a symmetric positive definite problem, with one unknown for each face. The proof of the last theorem also shows that the divergence of RT0 on the mesh is onto the piecewise constant functions.
+\end{remark}
+
+\section{Advection-dominated problems}\label{sec:supg}
+\subsection*{Stabilization with the residual}
+$V$ is a real vector space, $X$ and $Y$ are spaces with a semidefinite inner product. The Galerkin form is $\langle Gu,Gv\rangle+c(u,v)$, with $G:V\to X$ linear and $c$ bilinear with $c(v,v)=0$. The operator is $S+A$, with $S$ its symmetric part and $A$ the skew-symmetric one, both with values in $Y$ and already multiplied by the square root of the stabilization parameter.
+\begin{definition}\lean{residualForm, residualNorm}
+For $\rho\in\mathbb R$,
+\[ B_\rho(u,v)=\langle Gu,Gv\rangle+c(u,v)+\langle Su+Au,\,Av+\rho Sv\rangle,\qquad \norm v_A^2=\norm{Gv}^2+\norm{Av}^2 . \]
+\end{definition}
+With $\rho=0$ this is SUPG \cite{BH82}, with $\rho=1$ the Galerkin least squares method (GLS) \cite{HFH89}, with $\rho=-1$ the method of Douglas and Wang \cite{DW89}; the presentation with the parameter $\rho$ is as in \cite[Ch.~11]{QNM}.
+\begin{lemma}\lean{residualForm_apply, residualNorm_sq, mul_add_mul_le_sqrt_mul_sqrt, residualNorm_add_le}
+The formulas above hold, $px+ry\le\sqrt{p^2+r^2}\sqrt{x^2+y^2}$, and $\norm{v+w}_A\le\norm v_A+\norm w_A$.
+\end{lemma}
+\begin{proof}
+The second claim is the Cauchy--Schwarz inequality in the plane, and the third one is the triangle inequality in $X\times Y$.
+\uses{residualForm, residualNorm}
+\end{proof}
+\begin{theorem}[Coercivity]\label{thm:rescoer}\lean{residualForm_coercive, residualForm_gls}
+If $(1+\rho^2)\norm{Sv}^2\le\norm{Gv}^2$ then $B_\rho(v,v)\ge\frac12\norm v_A^2$. For $\rho=1$, without hypotheses on the parameter, $B_1(v,v)=\norm{Gv}^2+\norm{(S+A)v}^2$.
+\end{theorem}
+\begin{proof}
+$B_\rho(v,v)=\norm{Gv}^2+\norm{Av}^2+(1+\rho)\langle Sv,Av\rangle+\rho\norm{Sv}^2$, and from $\norm{(1+\rho)Sv+Av}^2\ge0$ the sum of the last two terms is at least $-\frac12\norm{Av}^2-\frac{1+\rho^2}2\norm{Sv}^2$.
+\uses{residualForm_apply, residualNorm_sq}
+\end{proof}
+\begin{theorem}[Stability, existence and uniqueness]\lean{residual_stability, existsUnique_of_forall_self_eq_zero, existsUnique_residual}
+If $B_\rho(u_h,u_h)\le\Lambda\norm{u_h}_A$ then $\norm{u_h}_A\le2\Lambda$. On a subspace of finite dimension where the hypothesis of Theorem~\ref{thm:rescoer} holds and $\norm{Gv}=0$ only for $v=0$, the problem $B_\rho(u_h,v)=F(v)$ has exactly one solution.
+\end{theorem}
+\begin{proof}
+The first claim is the coercivity. For the second, a bilinear form that is not zero on the diagonal gives an injective map from the space to its dual, which has the same dimension.
+\uses{residualForm_coercive, residualNorm_sq}
+\end{proof}
+\begin{theorem}[Error of the method]\label{thm:reserr}\lean{residual_error, gls_error}
+Let $w$ be a discrete function, $\eta=u-w$ and $v=w-u_h$, with $B_\rho(u-u_h,v)=0$. Suppose that the skew-symmetric form is integrated by parts: $c(\eta,v)=-\langle Z\eta,Av\rangle$ for a linear $Z:V\to Y$.
+\begin{itemize}
+\item If $(1+\rho^2)\norm{Sv}^2\le\norm{Gv}^2$ then
+\[ \norm{w-u_h}_A\le2\Bigl(\bigl(\norm{G\eta}+\abs\rho\,\norm{(S+A)\eta}\bigr)^2+\bigl(\norm{Z\eta}+\norm{(S+A)\eta}\bigr)^2\Bigr)^{1/2} . \]
+\item If $\rho=1$ and $\norm{Sv}\le\kappa\norm{Gv}$, for any $\kappa$,
+\[ \bigl(\norm{Gv}^2+\norm{(S+A)v}^2\bigr)^{1/2}\le\Bigl(\bigl(\norm{G\eta}+\kappa\norm{Z\eta}\bigr)^2+\bigl(\norm{Z\eta}+\norm{(S+A)\eta}\bigr)^2\Bigr)^{1/2} . \]
+\end{itemize}
+\end{theorem}
+\begin{proof}
+$B_\rho(v,v)=-B_\rho(\eta,v)$, which is at most $\bigl(\norm{G\eta}+\abs\rho\norm{(S+A)\eta}\bigr)\norm{Gv}+\bigl(\norm{Z\eta}+\norm{(S+A)\eta}\bigr)\norm{Av}$, because $\norm{Sv}\le\norm{Gv}$. Then the coercivity and the Cauchy--Schwarz inequality in the plane. For the second claim write $\langle Z\eta,Av\rangle=\langle Z\eta,(S+A)v\rangle-\langle Z\eta,Sv\rangle$.
+\uses{residualForm_coercive, residualForm_gls, residualForm_apply, mul_add_mul_le_sqrt_mul_sqrt}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+\begin{remark}
+For elements of degree $k\ge2$ the hypothesis on $S$ is a consequence of an inverse inequality for the second derivatives and of a small parameter. For linear elements it is only a bound on the parameter, see below.
+\end{remark}
+
+\subsection*{Piecewise continuous functions on a mesh}
+\begin{definition}\lean{brokenContinuous, BrokenL2, BrokenL2.core, BrokenL2.integral, BrokenL2.pointwiseInner, BrokenL2.mul}
+$L_b$ is the space of the families $(f_K)$ of functions with values in an inner product space, each one continuous on its simplex, with $\langle f,g\rangle=\sum_K\omega_K\,\overline{f_K\cdot g_K}$: the integral on the mesh. The product is semidefinite, because the functions are defined also outside of the simplices. A family of continuous linear maps $A_K(x)$ gives the linear map $(f_K)\mapsto(A_Kf_K)$.
+\uses{simplexAverage_smul, simplexAverage_add, simplexAverage_congr}
+\end{definition}
+\begin{lemma}\lean{BrokenL2.inner_def, BrokenL2.norm_sq_eq, BrokenL2.inner_eq_integral, BrokenL2.integral_congr, BrokenL2.norm_sq_le, sum_average_le, brokenNorm_sq_le, norm_eq_brokenNorm}
+$\norm f^2=\sum_K\omega_K\overline{\abs{f_K}^2}$, and the product is the integral of the pointwise product. Equalities and bounds at the points of the simplices give equalities and bounds of the integrals and of the norms.
+\end{lemma}
+\begin{proof}
+The averages are linear and monotone.
+\uses{simplexAverage_smul, simplexAverage_congr, BrokenL2, simplexAverage_mono, simplexAverage_const, brokenNorm_sq}
+\end{proof}
+
+\subsection*{Advection-diffusion-reaction with linear elements}
+The mesh is simplicial and conforming with boundary $\mathcal B$, in any dimension $d$. The problem is
+\[ -\operatorname{div}(\varepsilon\nabla u)+\beta\cdot\nabla u+\sigma u=f,\qquad u=0\ \text{on}\ \mathcal B . \]
+\begin{definition}\label{def:transport}\lean{TransportData, TransportData.halfDiv, TransportData.reaction, TransportData.skew, TransportData.operator, TransportData.IsAdmissible, IsTransportSolution}
+The data are $\varepsilon_K>0$ constant on each simplex, $\beta$ continuous and piecewise $C^1$, $\sigma_K$ continuous on each simplex, and the parameter $\delta_K>0$. Let $m=\sigma-\frac12\operatorname{div}\beta$: we ask for $m\ge0$ and $(1+\rho^2)\delta_Km\le1$ on each $K$. For a function $w$ with gradient $g$, $\beta\cdot g+\frac12\operatorname{div}\beta\,w$ is the skew-symmetric part. The exact
+solution is continuous and zero on $\mathcal B$, its flux $q_K=\varepsilon_K\nabla u$ is $C^1$ on each simplex with continuous normal components, and the equation holds on each simplex.
+\end{definition}
+\begin{definition}\label{def:supg}\lean{IsP1Family, IsSUPGSolution, transportEnergy, supgNormSq}
+The discrete space is made of the families of affine functions equal on the common faces and zero on the faces in $\mathcal B$. The discrete solution $u_h$ satisfies, for every discrete $w$,
+\[ \sum_K\int_K\varepsilon\nabla u_h\cdot\nabla w+(\beta\cdot\nabla u_h+\sigma u_h-f)\Bigl(w+\delta_K\bigl(\beta\cdot\nabla w+\tfrac12\operatorname{div}\beta\,w+\rho\,mw\bigr)\Bigr)=0 . \]
+Let $\norm w_E^2=\sum_K\int_K\varepsilon\abs{\nabla w}^2+mw^2$ and $\norm w_\delta^2=\norm w_E^2+\sum_K\int_K\delta_K\bigl(\beta\cdot\nabla w+\frac12\operatorname{div}\beta\,w\bigr)^2$.
+\end{definition}
+On each simplex the Laplacian of the discrete functions is zero, thus the whole residual is $\beta\cdot\nabla u_h+\sigma u_h-f$.
+\begin{lemma}[Discrete functions]\lean{IsP1Family.sub, IsP1Family.smul_add, isP1Family_vertexAffine, IsP1Family.isCRFamily, hasFDerivWithinAt_affineMap, affineGrad_sub}
+The discrete functions are a space, it contains the nodal interpolants of the functions that are zero on the faces in $\mathcal B$, and it is contained in the Crouzeix--Raviart space. The derivative of an affine function is the product with its gradient, which is linear in the function.
+\end{lemma}
+\begin{proof}
+An affine function on a face is determined by the values in the vertices of the face, and the averages on a face are determined by the values on the face.
+\uses{IsP1Family, IsCRFamily, vertexAffine_vertex, affine_eqOn_convexHull, simplexAverage_eq_of_range_eq, simplexAverage_const, simplexAverage_congr, inner_affineGrad}
+\end{proof}
+\begin{theorem}[Integration by parts with normal components]\label{thm:normalparts}\lean{sum_integral_divergence_smul}
+Let $v_K$ and $q_K$ be $C^1$ on $K$, with $q$ and the normal components of $v$ continuous across the faces and $q\,v\cdot n=0$ on $\mathcal B$. Then $\sum_K\int_Kq\operatorname{div}v+v\cdot\nabla q=0$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:meshdiv} for $qv$.
+\uses{sum_divergence_eq_zero, simplexAverage_congr, simplexAverage_const}
+\mathlib{LinearMap.trace_smulRight}
+\end{proof}
+\begin{theorem}[Transport and flux]\label{thm:transport}\lean{sum_transport_eq_zero, IsTransportSolution.sum_flux_eq_zero}
+For $w$ discrete and $\varphi$ continuous and piecewise $C^1$,
+\[ \sum_K\int_K\bigl(\beta\cdot\nabla\varphi+\tfrac12\operatorname{div}\beta\,\varphi\bigr)w+\varphi\bigl(\beta\cdot\nabla w+\tfrac12\operatorname{div}\beta\,w\bigr)=0,\qquad \sum_K\int_Kw\operatorname{div}q+q\cdot\nabla w=0 . \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:normalparts} for the field $\beta$ and the function $\varphi w$, and for the field $q$ and the function $w$.
+\uses{simplexAverage_congr, sum_integral_divergence_smul, hasFDerivWithinAt_affineMap}
+\end{proof}
+The method is the one of the abstract theory on the triples $(\nabla w,w,-\operatorname{div}(\varepsilon\nabla w))$.
+\begin{definition}\lean{TransportData.valueL, TransportData.skewL, TransportData.symmL, TransportData.energyL, TransportData.integrand, loadL, affineJet, IsTransportSolution.jet}
+On the triples $(g,w,l)$ let
+\[ G=(\sqrt\varepsilon g,\sqrt mw),\quad A_0=\beta\cdot g+\tfrac12\operatorname{div}\beta\,w,\quad S_0=l+mw,\quad f\bigl(w+\delta(A_0+\rho S_0)\bigr) . \]
+An affine function has the triple $(\nabla w,w,0)$, the exact solution $(\nabla u,u,-\operatorname{div}q)$.
+\end{definition}
+\begin{lemma}\lean{TransportData.IsAdmissible.continuousOn_velocity, TransportData.IsAdmissible.continuousOn_halfDiv, TransportData.IsAdmissible.continuousOn_reaction, TransportData.IsAdmissible.continuousOn_skew, TransportData.continuousOn_skewL, TransportData.continuousOn_symmL, TransportData.continuousOn_energyL, continuousOn_loadL, affineJet_sub, affineJet_smul_add}
+The coefficients of these maps are continuous on the simplices, and the triple of an affine function is linear in the function.
+\end{lemma}
+\begin{proof}
+The trace and the square root are continuous.
+\uses{TransportData.IsAdmissible, TransportData.skewL, TransportData.symmL, TransportData.energyL, loadL, affineJet, affineGrad_sub, inner_affineGrad}
+\end{proof}
+\begin{definition}\lean{TransportData.skewOp, TransportData.symmOp, TransportData.energyOp, TransportData.valueOp, TransportData.skewForm, TransportData.form, loadForm}
+By the lemma, $G$, $A=\sqrt\delta A_0$, $S=\sqrt\delta S_0$ and $Z=w/\sqrt\delta$ are linear maps from the triples continuous on the simplices to $L_b$. Let $c$ be half the difference between $\int(\beta\cdot g)w'$ and $\int w(\beta\cdot g')$, and let $B_\rho$ be the form of these maps. The right hand side is the integral of the last expression above.
+\uses{TransportData.continuousOn_skewL, TransportData.continuousOn_symmL, TransportData.continuousOn_energyL, continuousOn_loadL}
+\end{definition}
+\begin{lemma}\label{lem:transportform}\lean{TransportData.skewL_apply, TransportData.symmL_apply, TransportData.inner_energyL, TransportData.skewForm_self, TransportData.form_eq, form_affineJet, norm_energyOp_sq, residualNorm_sq_eq}
+The form $B_\rho$ is the integral on the mesh of the sum of the pointwise products. For two discrete functions, $B_\rho(u_h,w)$ minus the right hand side is the left hand side in Definition~\ref{def:supg}. Moreover $c(v,v)=0$, $\norm{Gv}=\norm v_E$ and $\norm v_A=\norm v_\delta$.
+\end{lemma}
+\begin{proof}
+The products of the square roots are the coefficients, because $\varepsilon,\delta>0$ and $m\ge0$. For discrete functions $c(u_h,w)=\int(\beta\cdot\nabla u_h+\frac12\operatorname{div}\beta\,u_h)w$ by Theorem~\ref{thm:transport}.
+\uses{TransportData.continuousOn_skewL, hasFDerivWithinAt_affineMap, TransportData.IsAdmissible.continuousOn_skew, TransportData.IsAdmissible.continuousOn_reaction, continuousOn_loadL, TransportData.IsAdmissible.continuousOn_velocity, simplexAverage_congr, BrokenL2.integral_congr, BrokenL2.norm_sq_eq, sum_transport_eq_zero, TransportData.form, residualNorm_sq}
+\end{proof}
+\begin{theorem}[Strong consistency]\label{thm:supgorth}\lean{IsSUPGSolution.orthogonality}
+$B_\rho(u-u_h,w)=0$ for every discrete $w$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:transportform} the integrand is, at every point of the simplices, the sum of the integrand of the flux, of minus one half of the one of the transport for $\varphi=u-u_h$, and of minus the one of the method, with $f$ replaced by the equation. The three integrals are zero.
+\uses{hasFDerivWithinAt_affineMap, TransportData.IsAdmissible.continuousOn_skew, TransportData.IsAdmissible.continuousOn_reaction, TransportData.IsAdmissible.continuousOn_velocity, TransportData.form_eq, sum_transport_eq_zero, IsTransportSolution.sum_flux_eq_zero, IsTransportSolution, IsSUPGSolution}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\lean{norm_symmOp_affineJet_le, IsP1Family.eq_zero_of_energy, existsUnique_supg}
+For discrete functions $(1+\rho^2)\norm{Sw}^2\le\norm{Gw}^2$. If every simplex is connected to $\mathcal B$ through the faces and $f$ is continuous on each simplex, the discrete problem has exactly one solution.
+\end{theorem}
+\begin{proof}
+$(1+\rho^2)\delta m^2w^2\le mw^2$ by the bound on $\delta$. If the energy is zero, the gradient is zero on every simplex, and $w=0$ because it belongs to the Crouzeix--Raviart space. Then the abstract theorem.
+\uses{vertexAffine_vertex, IsP1Family.smul_add, affine_apply_eq_sum, affineJet_smul_add, inner_affineGrad, norm_energyOp_sq, TransportData.IsAdmissible.continuousOn_reaction, BrokenL2.norm_sq_le, TransportData.inner_energyL, simplexAverage_mono, TransportData.skewForm_self, residualNorm_sq, simplexAverage_const, vertexAffine_apply, IsCRFamily.eq_zero, existsUnique_of_forall_self_eq_zero, residualForm_coercive, form_affineJet, IsP1Family.isCRFamily}
+\end{proof}
+\begin{theorem}[Error with respect to any discrete function]\label{thm:supg}\lean{supg_error}
+Let $p$ be discrete and $\eta=u-p$, with residual $r=-\operatorname{div}(\varepsilon\nabla u)+\beta\cdot\nabla\eta+\sigma\eta$. Then
+\[ \norm{p-u_h}_\delta\le2\Bigl(\bigl(\norm\eta_E+\abs\rho\,\norm{\sqrt\delta r}\bigr)^2+\bigl(\norm{\tfrac\eta{\sqrt\delta}}+\norm{\sqrt\delta r}\bigr)^2\Bigr)^{1/2}, \]
+where the norms without index are those of $L^2$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:reserr} with $w=p$: the integration by parts of $c$ is Theorem~\ref{thm:transport}, and $\frac w{\sqrt\delta}\sqrt\delta=w$.
+\uses{TransportData.continuousOn_skewL, TransportData.skewL_apply, IsP1Family.sub, hasFDerivWithinAt_affineMap, BrokenL2.inner_eq_integral, TransportData.symmL_apply, TransportData.skewForm_self, affineJet_sub, simplexAverage_congr, residual_error, sum_transport_eq_zero, IsSUPGSolution.orthogonality, norm_symmOp_affineJet_le, residualNorm_sq_eq, norm_energyOp_sq, norm_eq_brokenNorm}
+\end{proof}
+\begin{lemma}[Interpolation of the exact solution]\label{lem:supginterp}\lean{abs_trace_le, IsTransportSolution.interp_error}
+$\abs{\operatorname{tr}L}\le d\norm L$. On $K$ let $h$ bound the edges, $\norm{D^2u}\le M$ and $h\sum_i\abs{\partial_v\lambda_i}\le s\abs v$ for all $v$. Then the nodal interpolant $p$ satisfies $\abs{u-p}\le\frac M4h^2$ and $\abs{\nabla(u-p)}\le\frac M2sh$, and $\abs{\operatorname{div}q}\le d\,\varepsilon M$.
+\end{lemma}
+\begin{proof}
+The estimates for linear interpolation, the second one with $v=\nabla(u-p)$.
+\uses{inner_affineGrad, vertexAffine_apply, norm_sub_p1Interp_le, norm_fderiv_sub_p1Interp_le, vertexAffine_linear, finrank_eq_of_affineBasis}
+\mathlib{Convex.norm_image_sub_le_of_norm_hasFDerivWithin_le, LinearMap.trace_eq_sum_inner}
+\end{proof}
+\begin{theorem}[Convergence]\label{thm:supgconv}\lean{supg_error_interp}
+On each $K$ let $h_K,M_K,s_K$ be as in Lemma~\ref{lem:supginterp}, $\abs\beta\le B_K$ and $\abs\sigma\le C_K$. Then
+\[ \norm{u-u_h}_\delta^2\le\sum_K\abs K\,M_K^2\Bigl(5\,\varepsilon_Ks_K^2h_K^2+\frac{3h_K^4}{\delta_K}+20(1+\rho^2)\,\delta_K\Bigl(d\,\varepsilon_K+\frac{B_Ks_Kh_K}2+\frac{C_Kh_K^2}4\Bigr)^2\Bigr) . \]
+\end{theorem}
+\begin{proof}
+Let $r_K$ be the last bracket. In Theorem~\ref{thm:supg} with the interpolant, $\abs r\le M_Kr_K$, $\norm{\eta/\sqrt\delta}^2\le\sum_K\abs KM_K^2\frac{h_K^4}{16\delta_K}$, and as $m\le\frac1{\delta_K}$, $\norm\eta_E^2\le\sum_K\abs KM_K^2\bigl(\frac{\varepsilon_K}4s_K^2h_K^2+\frac{h_K^4}{16\delta_K}\bigr)$. Moreover $\abs{\beta\cdot\nabla\eta+\frac12\operatorname{div}\beta\,\eta}\le M_K\bigl(r_K+\frac{h_K^2}{4\delta_K}\bigr)$, because
+$\frac12\operatorname{div}\beta=\sigma-m$. Then $\norm{u-u_h}_\delta^2\le2\norm\eta_\delta^2+2\norm{p-u_h}_\delta^2$.
+\uses{residualNorm_sq_eq, norm_energyOp_sq, TransportData.IsAdmissible.continuousOn_skew, TransportData.IsAdmissible.continuousOn_reaction, TransportData.IsAdmissible.continuousOn_velocity, affineJet_sub, supg_error, IsTransportSolution.interp_error, sum_average_le, brokenNorm_sq_le, residualNorm_add_le, isP1Family_vertexAffine}
+\end{proof}
+\begin{theorem}[Advection dominated problems]\label{thm:supgadv}\lean{supg_error_advection}
+Moreover let $\delta_K=\frac{h_K}{2B_K}$, let the local P\'eclet number $\frac{B_Kh_K}{2\varepsilon_K}$ be at least one, and $C_Kh_K\le B_K$. Then
+\[ \norm{u-u_h}_\delta^2\le\sum_K\abs K\Bigl(\frac52s_K^2+6+\frac58(1+\rho^2)(2d+2s_K+1)^2\Bigr)M_K^2B_Kh_K^3 . \]
+\end{theorem}
+\begin{proof}
+Each of the three terms of Theorem~\ref{thm:supgconv} is a multiple of $B_Kh_K^3$: use $\varepsilon_K\le\frac12B_Kh_K$ and $C_Kh_K^2\le B_Kh_K$.
+\uses{supg_error_interp}
+\end{proof}
+\begin{remark}
+The order $\frac32$ of the norm is the one of \cite{JNP84} and of \cite[Thm.~11.2]{QNM}, which has the constants not explicit and asks for $\sigma+\frac12\operatorname{div}\beta\ge\gamma_0>0$ with the transport in conservative form, $\operatorname{div}(\beta u)$: here the transport is $\beta\cdot\nabla u$, which changes the sign of $\operatorname{div}\beta$, and the lower bound can be zero, because $\varepsilon>0$. The constants do not depend on $\varepsilon$, and the derivative along the
+streamlines is controlled with the weight $\delta$. The second derivatives are bounded at every point and not in $L^2$: this avoids Sobolev spaces.
 \end{remark}
 
 \section{Mixed problems}
@@ -4919,4 +5094,9 @@ Theorem 15.6.
 \bibitem{BP79} M.~Bercovier, O.~Pironneau, Error estimates for finite element method solution of the Stokes problem in the primitive variables, \emph{Numer. Math.} 33 (1979), 211--224, doi:10.1007/BF01399555.
 \bibitem{Verfurth84} R.~Verf\"urth, Error estimates for a mixed finite element approximation of the Stokes equations, \emph{RAIRO Anal. Num\'er.} 18 (1984), no. 2, 175--182, doi:10.1051/m2an/1984180201751.
 \bibitem{Boffi97} D.~Boffi, Three-dimensional finite element methods for the Stokes problem, \emph{SIAM J. Numer. Anal.} 34 (1997), 664--670.
+\bibitem{BH82} A.~N.~Brooks, T.~J.~R.~Hughes, Streamline upwind/Petrov--Galerkin formulations for convection dominated flows with particular emphasis on the incompressible Navier--Stokes equations, \emph{Comput. Methods Appl. Mech. Engrg.} 32 (1982), 199--259, doi:10.1016/0045-7825(82)90071-8.
+\bibitem{JNP84} C.~Johnson, U.~N\"avert, J.~Pitk\"aranta, Finite element methods for linear hyperbolic problems, \emph{Comput. Methods Appl. Mech. Engrg.} 45 (1984), 285--312, doi:10.1016/0045-7825(84)90158-0.
+\bibitem{HFH89} T.~J.~R.~Hughes, L.~P.~Franca, G.~M.~Hulbert, A new finite element formulation for computational fluid dynamics: VIII. The Galerkin/least-squares method for advective-diffusive equations, \emph{Comput. Methods Appl. Mech. Engrg.} 73 (1989), no. 2, 173--189, doi:10.1016/0045-7825(89)90111-4.
+\bibitem{DW89} J.~Douglas, J.~P.~Wang, An absolutely stabilized finite element method for the Stokes problem, \emph{Math. Comp.} 52 (1989), 495--508, doi:10.1090/S0025-5718-1989-0958871-X.
+\bibitem{QNM} A.~Quarteroni, \emph{Numerical models for differential problems}, MS\&A 2, Springer, Milan, 2009.
 \end{thebibliography}

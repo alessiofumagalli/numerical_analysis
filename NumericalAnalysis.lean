@@ -21,9 +21,11 @@ public import NumericalAnalysis.FiniteDifference.Poisson
 public import NumericalAnalysis.FiniteDifference.PoissonGrid
 public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
+public import NumericalAnalysis.FiniteElement.AdvectionDiffusion
 public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
 public import NumericalAnalysis.FiniteElement.BernardiRaugel
 public import NumericalAnalysis.FiniteElement.BernardiRaugelStokes
+public import NumericalAnalysis.FiniteElement.BrokenL2
 public import NumericalAnalysis.FiniteElement.Bubble
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviartMixed
@@ -41,6 +43,7 @@ public import NumericalAnalysis.FiniteElement.RaviartThomas
 public import NumericalAnalysis.FiniteElement.RaviartThomasBox
 public import NumericalAnalysis.FiniteElement.Simplex
 public import NumericalAnalysis.FiniteElement.TaylorHood
+public import NumericalAnalysis.FiniteElement.TransportForm
 public import NumericalAnalysis.FiniteElement.WhitneyForms
 public import NumericalAnalysis.FiniteElement.WhitneyInterpolation
 public import NumericalAnalysis.FiniteVolume.Monotone
@@ -100,6 +103,7 @@ public import NumericalAnalysis.Variational.Maxwell
 public import NumericalAnalysis.Variational.MixedApproximation
 public import NumericalAnalysis.Variational.NavierStokes
 public import NumericalAnalysis.Variational.PerturbedSaddlePoint
+public import NumericalAnalysis.Variational.ResidualStabilization
 public import NumericalAnalysis.Variational.SaddlePoint
 public import NumericalAnalysis.Variational.StabilizedSaddlePoint
 public import NumericalAnalysis.Variational.Strang

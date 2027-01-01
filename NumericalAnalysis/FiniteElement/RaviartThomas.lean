@@ -513,7 +513,8 @@ theorem norm_bdm1Interp_sub_le [Nontrivial ι] (hμ : ∀ i, IsFaceMeasure b i (
   refine (norm_bdm1Interp_le hμ hh (C := M / 2 * h ^ 2) (fun y hy => ?_) hx).trans
     (le_of_eq (by ring))
   rw [ht, ← sub_sub]
-  refine (norm_sub_sub_fderiv_le (convex_convexHull ℝ _) hv hM hx hy).trans ?_
+  refine (norm_sub_sub_fderiv_le (convex_convexHull ℝ _)
+    (fun x hx => (hv x hx).hasFDerivWithinAt) hM hx hy).trans ?_
   gcongr
   exact norm_sub_le_of_mem_convexHull hh hy hx
 

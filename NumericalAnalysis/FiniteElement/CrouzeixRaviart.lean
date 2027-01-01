@@ -250,7 +250,8 @@ theorem norm_crInterp_sub_le {M h : ℝ} (hM0 : 0 ≤ M)
     rw [faceAverage, faceAverage, ← simplexAverage_sub (huc.mono (hsub i)) (hgc.mono (hsub i))]
     refine norm_simplexAverage_le fun y hy => ?_
     rw [hg, ← sub_sub]
-    refine (norm_sub_sub_fderiv_le (convex_convexHull ℝ _) hu hM hx (hsub i hy)).trans ?_
+    refine (norm_sub_sub_fderiv_le (convex_convexHull ℝ _)
+      (fun x hx => (hu x hx).hasFDerivWithinAt) hM hx (hsub i hy)).trans ?_
     gcongr
     exact norm_sub_le_of_mem_convexHull hh (hsub i hy) hx
   have h2 : crInterp b u x - u x =

@@ -324,7 +324,8 @@ theorem norm_bdm1SquareInterp_sub_le {v : ℝ × ℝ → ℝ × ℝ} {v' : ℝ �
         Prod.fst_zero (M := ℝ) (N := ℝ), Prod.snd_zero (M := ℝ) (N := ℝ),
         Prod.fst_one (M := ℝ) (N := ℝ), Prod.snd_one (M := ℝ) (N := ℝ)]
   rw [ht, ← sub_sub]
-  refine (norm_sub_sub_fderiv_le (convex_Icc 0 1) hv hM hp hq).trans ?_
+  refine (norm_sub_sub_fderiv_le (convex_Icc 0 1)
+    (fun x hx => (hv x hx).hasFDerivWithinAt) hM hp hq).trans ?_
   have h2 : ‖q - p‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _) h1
   nlinarith
 
