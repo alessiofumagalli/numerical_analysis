@@ -1,22 +1,30 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import NumericalAnalysisTest.Complexes
 public import NumericalAnalysisTest.Diffusion
 public import NumericalAnalysisTest.Elasticity
 public import NumericalAnalysisTest.FiniteVolume
+public import NumericalAnalysisTest.Galerkin
 public import NumericalAnalysisTest.HellingerReissner
 public import NumericalAnalysisTest.Interpolation
 public import NumericalAnalysisTest.Krylov
 public import NumericalAnalysisTest.LinearSystems
 public import NumericalAnalysisTest.Mesh
 public import NumericalAnalysisTest.Mimetic
+public import NumericalAnalysisTest.MixedGalerkin
 public import NumericalAnalysisTest.Multistep
+public import NumericalAnalysisTest.NavierStokes
+public import NumericalAnalysisTest.Nonconforming
 public import NumericalAnalysisTest.Nonlinear
 public import NumericalAnalysisTest.NormalNormal
 public import NumericalAnalysisTest.OneStepMethods
 public import NumericalAnalysisTest.Operators
 public import NumericalAnalysisTest.PechsteinSchoberl
+public import NumericalAnalysisTest.Penalty
 public import NumericalAnalysisTest.Plane
 public import NumericalAnalysisTest.Quadrature
 public import NumericalAnalysisTest.Rounding
+public import NumericalAnalysisTest.SaddlePoint
+public import NumericalAnalysisTest.StabilizedForms
 public import NumericalAnalysisTest.Tensors
 public import NumericalAnalysisTest.Transport
