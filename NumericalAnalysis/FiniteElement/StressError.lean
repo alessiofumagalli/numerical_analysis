@@ -58,6 +58,20 @@ def IsElasticSolution.field (hu : IsElasticSolution b 𝓓 𝓝 o G l f u u' s s
 variable [BorelSpace V] [μ.IsAddHaarMeasure] {𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)}
   {Wh : Submodule ℝ (brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V)}
 
+omit [BorelSpace V] [μ.IsAddHaarMeasure] in
+/-- A symmetric stress is orthogonal to the skew-symmetric fields. -/
+theorem inner_devOp_eq_zero_of_symm {τ : brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V}
+    (hτ : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)),
+      ContinuousLinearMap.adjoint (τ.1.val K x) = τ.1.val K x) {A : brokenContinuous b (V →L[ℝ] V)}
+    (hA : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)),
+      ContinuousLinearMap.adjoint (A.val K x) = -A.val K x) :
+    ⟪devOp μ b o τ, gradOp μ b o 1 A⟫_ℝ = 0 := by
+  refine (sum_eq_zero fun K _ => mul_eq_zero_of_right _ ?_)
+  refine (simplexAverage_congr fun x hx => ?_).trans (simplexAverage_const (b K) (0 : ℝ))
+  refine (inner_gradL_one (o := o) (devL V (τ.1.val K x)) (A.val K x)).trans ?_
+  rw [devL_apply, frob_devPart_of_skew o _ (hA K x hx)]
+  exact frob_eq_zero_of_skew o (hτ K x hx) (hA K x hx)
+
 /-- **Consistency**: the exact solution satisfies the equations of the discrete problem. -/
 theorem IsElasticSolution.isStressSolution (hu : IsElasticSolution b 𝓑 ∅ o G l f u u' s s')
     (hb : IsConformingMesh b 𝓑) (hG : 0 < G) (hl : 0 ≤ l)
@@ -88,10 +102,7 @@ theorem IsElasticSolution.isStressSolution (hu : IsElasticSolution b 𝓑 ∅ o 
         ⟪LinearMap.trace ℝ V S, LinearMap.trace ℝ V T⟫_ℝ + ⟪τ.2.val K x, u x⟫_ℝ +
         ⟪gradL o 1 (devL V T), gradL o 1 (u' K x - symPart (u' K x))⟫_ℝ =
       frob o T (u' K x) - ⟪-τ.2.val K x, u x⟫_ℝ
-    have hskew : ContinuousLinearMap.adjoint (u' K x - symPart (u' K x)) =
-        -(u' K x - symPart (u' K x)) := by
-      rw [map_sub, adjoint_symPart, symPart]
-      module
+    have hskew := adjoint_sub_symPart (u' K x)
     have h2 := frob_compliance o S T (by positivity) hG.ne' (l := l)
     rw [inner_gradL_one, inner_gradL_one, devL_apply, devL_apply, frob_devPart_of_skew o _ hskew,
       sub_eq_add_neg (u' K x), ← neg_one_smul ℝ (symPart _), frob_add_right, frob_smul_right, h1,
@@ -101,11 +112,7 @@ theorem IsElasticSolution.isStressSolution (hu : IsElasticSolution b 𝓑 ∅ o 
   equilibrium _ _ := rfl
   symmetry := by
     rintro _ ⟨⟨A, hA⟩, rfl⟩
-    refine (sum_eq_zero fun K _ => mul_eq_zero_of_right _ ?_)
-    refine (simplexAverage_congr fun x _ => ?_).trans (simplexAverage_const (b K) (0 : ℝ))
-    refine (inner_gradL_one (o := o) (devL V (hooke G l (u' K x))) (A K x)).trans ?_
-    rw [devL_apply, frob_devPart_of_skew o _ (hA.1 K x)]
-    exact frob_eq_zero_of_skew o (adjoint_hooke _ _ _) (hA.1 K x)
+    exact inner_devOp_eq_zero_of_symm (fun _ _ _ => adjoint_hooke _ _ _) fun K x _ => hA.1 K x
 
 /-- **Interpolation error of RT0** on a simplex, from a bound `M` of the derivatives: it is of first
 order, with the constant of the shape. -/
@@ -216,6 +223,32 @@ theorem IsElasticSolution.mean_trace (hu : IsElasticSolution b 𝓑 ∅ o G l f 
   rw [mul_left_comm, ← smul_eq_mul (2 * G + _), ← simplexAverage_smul]
   exact congrArg _ (simplexAverage_congr fun x _ => trace_hooke _)
 
+/-- **The interpolant of the exact stress**, with the discrete divergence and the discrete asymmetry
+of the stress. -/
+theorem IsElasticSolution.exists_interpolant {𝓥 : Submodule ℝ (𝒯 → V → V)} {C₀ C₁ C₂ : ℝ}
+    (hu : IsElasticSolution b 𝓑 ∅ o G l f u u' s s') (hW : IsStressSpace μ b o 𝓥 Wh)
+    (hs : IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ) Wh
+      (LinearMap.range (constantOp μ b)) (LinearMap.range (rotationOp μ b o 𝓠)) C₀ C₁ C₂)
+    (hb : IsConformingMesh b 𝓑) {M : κ → 𝒯 → ℝ} {h : 𝒯 → ℝ} {γ : ℝ}
+    (hM : ∀ i K, ∀ x ∈ convexHull ℝ (Set.range (b K)), ‖s' i K x‖ ≤ M i K)
+    (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
+    (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) :
+    ∃ z ∈ Wh, (∀ v ∈ LinearMap.range (constantOp μ b), ⟪stressDivOp μ b (hu.stress - z), v⟫_ℝ = 0) ∧
+      (∀ r ∈ LinearMap.range (rotationOp μ b o 𝓠), ⟪devOp μ b o (hu.stress - z), r⟫_ℝ = 0) ∧
+      stressNorm (devOp μ b o) (traceOp μ b) (Fintype.card κ) (hu.stress - z) ≤
+        (1 + C₂) * √((n + 2) * γ * ∑ K, μ.real (convexHull ℝ (Set.range (b K))) *
+          ∑ i, (M i K * h K) ^ 2) := by
+  have hσ : IsEquilibrated b ∅ o (-hu.stress.2.val) hu.stress.1.val s s' := by
+    have h1 := hu.equilibrium
+    rwa [← neg_neg f] at h1
+  obtain ⟨w, hw, hw1, hw2⟩ := hW.exists_interp hσ (hu.mean_trace hb) hM hh hγ
+  obtain ⟨z, hz, hz1, hz2, hz3⟩ := hs.exists_interpolant (Nat.cast_nonneg _) hu.stress hw le_rfl
+    (by rintro _ ⟨g, rfl⟩; rw [hw1, zero_mul])
+  refine ⟨z, hz, hz1, hz2, hz3.trans ?_⟩
+  rw [mul_zero, add_zero, stressNorm_devOp]
+  exact mul_le_mul_of_nonneg_left (Real.le_sqrt_of_sq_le hw2)
+    (add_nonneg zero_le_one hs.asym_nonneg)
+
 /-- **Error of the mixed elements with weak symmetry**, of first order and with constants that do
 not depend on `l`: `M i K` bounds the derivatives of the row `i` of the stress on `K`, `r` is any
 discrete rotation and `v` the projection of the displacement on the piecewise constant fields. -/
@@ -243,17 +276,8 @@ theorem weakSymmetry_fem_error [Nonempty κ] {𝓥 : Submodule ℝ (𝒯 → V �
       ‖traceOp μ b (hu.stress - σh)‖ ≤ √(Fintype.card κ) * E + C₀ * (E + 2 * G * ε) ∧
       ‖v - uh‖ ≤ C₁ * (E / (2 * G) + 2 * ε) ∧ ‖r - ph‖ ≤ C₂ * (E / (2 * G) + 2 * ε) := by
   have hd : (0 : ℝ) < Fintype.card κ := by positivity
-  have hσ : IsEquilibrated b ∅ o (-hu.stress.2.val) hu.stress.1.val s s' := by
-    have h1 := hu.equilibrium
-    rwa [← neg_neg f] at h1
-  obtain ⟨w, hw, hw1, hw2⟩ := hW.exists_interp hσ (hu.mean_trace hb) hM hh hγ
-  obtain ⟨z, hz, hz1, hz2, hz3⟩ := hs.exists_interpolant hd.le hu.stress hw le_rfl
-    (by rintro _ ⟨g, rfl⟩; rw [hw1, zero_mul])
-  have hzE : stressNorm (devOp μ b o) (traceOp μ b) (Fintype.card κ) (hu.stress - z) ≤ E := by
-    refine hz3.trans ?_
-    rw [mul_zero, add_zero, hE, stressNorm_devOp]
-    exact mul_le_mul_of_nonneg_left (Real.le_sqrt_of_sq_le hw2)
-      (add_nonneg zero_le_one hs.asym_nonneg)
+  obtain ⟨z, hz, hz1, hz2, hzE⟩ := hu.exists_interpolant hW hs hb hM hh hγ
+  rw [← hE] at hzE
   have hex := hu.isStressSolution (μ := μ) (𝓠 := 𝓠) hb hG hl hW.equilibrated
     (LinearMap.range (constantOp μ b))
   obtain ⟨-, h1, h2⟩ := hs.stress_error hG hl hd hex hsol hσh hph hz hz1 hz2 hr
@@ -272,6 +296,28 @@ theorem weakSymmetry_fem_error [Nonempty κ] {𝓥 : Submodule ℝ (𝒯 → V �
   · gcongr
 
 omit [BorelSpace V] in
+/-- The norm of the polynomial stresses is definite. -/
+theorem IsPolyStress.eq_zero_of_norm_eq_zero {k : ℕ}
+    {τ : brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V} (hτ : IsPolyStress μ b o k τ)
+    (h : ‖gradOp μ b o 1 τ.1‖ = 0) : τ = 0 := by
+  refine hτ.ext isPolyStress_zero (Subtype.ext (funext fun K => funext fun x => ?_))
+  rw [eq_sum_entries (o := o) (τ.1.val K x)]
+  refine sum_eq_zero fun i _ => sum_eq_zero fun j _ => ?_
+  have h1 := eq_zero_of_mem_polySimplex (hτ.mem K i j) fun y hy => by
+    rw [eq_zero_of_gradL_eq_zero (o := o) (BrokenL2.eq_zero_of_norm_eq_zero
+      (fun K => measureReal_convexHull_pos μ (b K)) h K hy), _root_.zero_apply, inner_zero_right]
+  rw [congrFun h1 x, Pi.zero_apply, zero_smul]
+
+omit [BorelSpace V] [Fintype κ] [FiniteDimensional ℝ V] in
+/-- The norm of the piecewise constant fields is definite. -/
+theorem eq_zero_of_norm_constantOp_eq_zero {v : BrokenL2 μ b V}
+    (hv : v ∈ LinearMap.range (constantOp μ b)) (h : ‖v‖ = 0) : v = 0 := by
+  obtain ⟨g, rfl⟩ := hv
+  have h1 : g = 0 := funext fun K => BrokenL2.eq_zero_of_norm_eq_zero
+    (fun K => measureReal_convexHull_pos μ (b K)) h K (subset_convexHull ℝ _ ⟨0, rfl⟩)
+  rw [h1, map_zero]
+
+omit [BorelSpace V] in
 /-- **Existence and uniqueness** of the discrete solution with polynomial stresses, for any data. -/
 theorem existsUnique_weakSymmetry [Nonempty κ] {k : ℕ} {C₀ C₁ C₂ : ℝ}
     (hs : IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ)
@@ -285,24 +331,12 @@ theorem existsUnique_weakSymmetry [Nonempty κ] {k : ℕ} {C₀ C₁ C₂ : ℝ}
         (polyStress μ b o k) (LinearMap.range (constantOp μ b))
         (LinearMap.range (rotationOp μ b o 𝓠)) F g z.1 (z.2.1 : BrokenL2 μ b V)
         (z.2.2 : BrokenL2 μ b (PiLp 2 fun _ : κ => V)) := by
-  have hμ := fun K => measureReal_convexHull_pos μ (b K)
-  have hv : ∀ K i, b K i ∈ convexHull ℝ (Set.range (b K)) := fun K i =>
-    subset_convexHull ℝ _ ⟨i, rfl⟩
-  refine hs.existsUnique hG hl (by positivity) (fun τ hτ h => ?_) ?_ ?_ F g
-  · rw [stressNorm_devOp] at h
-    refine hτ.ext isPolyStress_zero (Subtype.ext (funext fun K => funext fun x => ?_))
-    rw [eq_sum_entries (o := o) (τ.1.val K x)]
-    refine sum_eq_zero fun i _ => sum_eq_zero fun j _ => ?_
-    have h1 := eq_zero_of_mem_polySimplex (hτ.mem K i j) fun y hy => by
-      rw [eq_zero_of_gradL_eq_zero (o := o) (BrokenL2.eq_zero_of_norm_eq_zero hμ h K hy),
-        _root_.zero_apply, inner_zero_right]
-    rw [congrFun h1 x, Pi.zero_apply, zero_smul]
-  · rintro _ ⟨v, rfl⟩ h
-    have h1 : v = 0 := funext fun K => BrokenL2.eq_zero_of_norm_eq_zero hμ h K (hv K 0)
-    rw [h1, map_zero]
-  · rintro _ ⟨A, rfl⟩ h
-    have h1 : A = 0 := Subtype.ext (funext fun K => affine_ext (b K) fun i =>
-      eq_zero_of_gradL_eq_zero (o := o) (BrokenL2.eq_zero_of_norm_eq_zero hμ h K (hv K i)))
-    rw [h1, map_zero]
+  refine hs.existsUnique hG hl (by positivity) (fun τ hτ h => hτ.eq_zero_of_norm_eq_zero
+    ((stressNorm_devOp τ).symm.trans h)) (fun _ => eq_zero_of_norm_constantOp_eq_zero) ?_ F g
+  rintro _ ⟨A, rfl⟩ h
+  have h1 : A = 0 := Subtype.ext (funext fun K => affine_ext (b K) fun i =>
+    eq_zero_of_gradL_eq_zero (o := o) (BrokenL2.eq_zero_of_norm_eq_zero
+      (fun K => measureReal_convexHull_pos μ (b K)) h K (subset_convexHull ℝ _ ⟨i, rfl⟩)))
+  rw [h1, map_zero]
 
 end NumericalAnalysis

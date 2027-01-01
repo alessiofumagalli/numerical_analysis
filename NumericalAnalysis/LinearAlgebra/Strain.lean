@@ -154,6 +154,12 @@ theorem adjoint_symPart : ContinuousLinearMap.adjoint (symPart A) = symPart A :=
   rw [symPart_eq_selfAdjointPart]
   exact (selfAdjointPart ℝ A).property
 
+/-- The rest is skew-symmetric. -/
+theorem adjoint_sub_symPart :
+    ContinuousLinearMap.adjoint (A - symPart A) = -(A - symPart A) := by
+  rw [map_sub, adjoint_symPart, symPart]
+  module
+
 theorem trace_symPart : LinearMap.trace ℝ V (symPart A) = LinearMap.trace ℝ V A := by
   change LinearMap.trace ℝ V ((1 / 2 : ℝ) • ((A : V →ₗ[ℝ] V) +
     (ContinuousLinearMap.adjoint A : V →L[ℝ] V))) = _

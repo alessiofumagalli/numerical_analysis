@@ -4375,10 +4375,10 @@ Theorem~\ref{thm:stokeserr} with $w=Iu$ and $r=Ip-c$, and Lemma~\ref{lem:stokesi
 $Q_h^1$ is the space of the continuous affine pressures with $\sum_K\omega_K\overline q_K=0$.
 \uses{simplexAverage_smul, simplexAverage_add, simplexAverage_const}
 \end{definition}
-\begin{lemma}\label{lem:p1spaces}\lean{eq_vertexAffine_of_mem_lagrange, vertexAffine_mem_lagrange, exists_sub_const_mem_p1Pressure, meshNorm_le_sub_const, eq_zero_of_meshNorm_eq_zero, eq_zero_of_gradNorm_eq_zero}
+\begin{lemma}\label{lem:p1spaces}\lean{eq_vertexAffine_of_mem_lagrange, vertexAffine_mem_lagrange, exists_sum_sub_const_eq_zero, exists_sub_const_mem_p1Pressure, meshNorm_le_sub_const, eq_zero_of_meshNorm_eq_zero, eq_zero_of_gradNorm_eq_zero}
 \begin{itemize}
 \item A field of degree one is the interpolant of its values at the vertices, and $Iu$ is a continuous linear velocity if $u=0$ on the faces in $\mathcal B$.
-\item $Ip-c\in Q_h^1$ for some constant $c$. If $g$ has average zero on the mesh, $\norm g\le\norm{g-c}$ for every constant $c$.
+\item A piecewise affine function minus a suitable constant has average zero, and $Ip-c\in Q_h^1$ for some constant $c$. If $g$ has average zero on the mesh, $\norm g\le\norm{g-c}$ for every constant $c$.
 \item $\norm q=0$ only for $q=0$, for $q$ affine on each simplex. If every simplex is connected to $\mathcal B$ through the faces, $\norm{\nabla v}=0$ only for $v=0$, for $v$ a continuous linear velocity.
 \end{itemize}
 \end{lemma}
@@ -4415,8 +4415,8 @@ $V$ is a Euclidean space of dimension $d$ with an orthonormal basis $(o_k)$, and
 \begin{definition}\lean{frob, symPart, hooke}
 $A:B=\sum_kAo_k\cdot Bo_k$ is the product of Frobenius, with $\abs A^2=A:A$. The \emph{strain} is $\varepsilon(A)=\frac12(A+A^T)$ and the \emph{stress} of an isotropic material is $\sigma(A)=2\mu\,\varepsilon(A)+\lambda\operatorname{tr}(A)\,I$, with the constants of Lam\'e $\mu$ and $\lambda$.
 \end{definition}
-\begin{lemma}\lean{frob_eq_trace, frob_comm, frob_add_left, frob_add_right, frob_smul_left, frob_smul_right, frob_id_left, frob_self, frob_adjoint_adjoint, frob_adjoint_left, trace_adjoint, symPart_eq_selfAdjointPart, symPart_add, symPart_smul, adjoint_symPart, trace_symPart, adjoint_hooke}
-$A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilinear and symmetric, $I:A=\operatorname{tr}A$, $A:A=\sum_k\abs{Ao_k}^2$, $A^T:B^T=A:B$ and $A^T:B=\operatorname{tr}(AB)$. Moreover $\operatorname{tr}A^T=\operatorname{tr}\varepsilon(A)=\operatorname{tr}A$, the strain is linear in $A$, and strain and stress are symmetric. The strain is the self-adjoint part of \textsf{mathlib}.
+\begin{lemma}\lean{frob_eq_trace, frob_comm, frob_add_left, frob_add_right, frob_smul_left, frob_smul_right, frob_id_left, frob_self, frob_adjoint_adjoint, frob_adjoint_left, trace_adjoint, symPart_eq_selfAdjointPart, symPart_add, symPart_smul, adjoint_symPart, adjoint_sub_symPart, trace_symPart, adjoint_hooke}
+$A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilinear and symmetric, $I:A=\operatorname{tr}A$, $A:A=\sum_k\abs{Ao_k}^2$, $A^T:B^T=A:B$ and $A^T:B=\operatorname{tr}(AB)$. Moreover $\operatorname{tr}A^T=\operatorname{tr}\varepsilon(A)=\operatorname{tr}A$, the strain is linear in $A$, strain and stress are symmetric, and $A-\varepsilon(A)$ is skew-symmetric. The strain is the self-adjoint part of \textsf{mathlib}.
 \end{lemma}
 \begin{proof}
 The trace of $L$ is $\sum_ko_k\cdot Lo_k$, and $\operatorname{tr}(LM)=\operatorname{tr}(ML)$.
@@ -5228,6 +5228,13 @@ Let the discrete spaces be stable and have finite dimension, and let only zero h
 Theorem~\ref{thm:stabex} without stabilization, with the pair of the multipliers as pressure. The inf-sup condition is the stability with $(v,r)$.
 \uses{complianceForm_apply, existsUnique_stabilized_mixed, exists_stabilization, inner_prodL2}
 \end{proof}
+\begin{theorem}[Stresses with exact symmetry]\label{thm:strongabstract}\lean{IsStableStress.strong, IsStressSolution.strong, IsStableStress.existsUnique_strong}
+Let $W_h,U_h,R_h$ be stable with constants $C_0,C_1,C_2$, and let $W_s\subset W_h$ contain all the $\tau\in W_h$ with $\langle N\tau,r\rangle=0$ for all $r\in R_h$. Then $W_s,U_h,\{0\}$ are stable with constants $C_0,C_1,0$. If $(\sigma,u,p)$ satisfies the equations for $W_h$ and $\langle N\tau,p\rangle=0$ for all $\tau\in W_s$, then $(\sigma,u,0)$ satisfies the ones for $W_s$ without rotations. In finite dimension, with definite norms, the discrete problem without rotations has exactly one solution $(\sigma_h,u_h)$.
+\end{theorem}
+\begin{proof}
+The $\tau$ of the stability for $(v,0)$ is in $W_s$. The last claim is Theorem~\ref{thm:stressex} with $R_h=\{0\}$.
+\uses{IsStableStress.existsUnique}
+\end{proof}
 \begin{remark}
 The variational principle is in \cite{Hellinger14} and \cite{Reissner50}. The weak symmetry with low order elements is in \cite{ABD84}, and for simplices of dimension three in \cite{AFW07}. The abstract theory is compared with \cite[Sections 9.1 and 9.3]{BBF}, where the bounds have unspecified constants. The bounds with constant one for the energy and for the deviatoric part follow from the Pythagorean theorem and have no second source.
 \end{remark}
@@ -5441,7 +5448,14 @@ and $S$ is orthogonal to the skew-symmetric fields. The trace of $S$ has mean ze
 \end{theorem}
 \begin{proof}
 At every point the energy is $\varepsilon(u):\tau$, because the compliance inverts Hooke's law, and $\varepsilon(u):\tau+\rho:\tau=\nabla u:\tau$. So the sum is the principle of virtual work for the stress $\tau$ and the displacement $u$, Theorem~\ref{thm:virtualwork}. The trace of $S$ is $(2G+dl)\operatorname{div}u$, with mean zero by Lemma~\ref{lem:meandiv}.
-\uses{frob_eq_zero_of_skew, IsEquilibrated.weak, frob_devPart_of_skew, IsPiecewiseC1.isDisplacement, adjoint_hooke, complianceForm_apply, simplexAverage_smul, adjoint_symPart, IsDisplacement.sum_divergence_eq_zero, BrokenL2.inner_eq_integral, trace_hooke, frob_comm, compliance_hooke, frob_add_right, frob_compliance, simplexAverage_const, devL_apply, frob_smul_right, simplexAverage_congr, inner_gradL_one}
+\uses{inner_devOp_eq_zero_of_symm, adjoint_sub_symPart, IsEquilibrated.weak, frob_devPart_of_skew, IsPiecewiseC1.isDisplacement, adjoint_hooke, complianceForm_apply, simplexAverage_smul, IsDisplacement.sum_divergence_eq_zero, BrokenL2.inner_eq_integral, trace_hooke, frob_comm, compliance_hooke, frob_add_right, frob_compliance, devL_apply, frob_smul_right, simplexAverage_congr, inner_gradL_one}
+\end{proof}
+\begin{lemma}\label{lem:symmorth}\lean{inner_devOp_eq_zero_of_symm}
+If $S$ is symmetric and $A$ is skew-symmetric on every simplex, $(\operatorname{dev}S,A)=0$.
+\end{lemma}
+\begin{proof}
+At every point $\operatorname{dev}S:A=S:A=0$.
+\uses{frob_eq_zero_of_skew, frob_devPart_of_skew, simplexAverage_const, devL_apply, simplexAverage_congr, inner_gradL_one}
 \end{proof}
 \begin{lemma}[Interpolation]\label{lem:stressinterp}\lean{norm_rt0Interp_sub_sq_le, IsStressSpace.exists_interp}
 Let $h_K$ be a bound of the edges of $K$ and $h_K^2\sum_i\abs{\nabla\lambda_i}^2\le\gamma$. If $\abs{\nabla v}\le M$ on $K$, the interpolant of $v$ in $RT_0$ satisfies $\abs{I_hv-v}^2\le(d+1)\gamma(Mh_K)^2$ on $K$. Let $\tau$ be a stress with rows $\sigma_i$, piecewise $C^1$ with continuous normal components, and trace with mean zero, with $\abs{\nabla\sigma_i}\le M_{i,K}$. In every space $W_h$ for the weak symmetry there is $w$ with $(\operatorname{div}(\tau-w),v)=0$ for all $v\in\mathbb P_0$ and
@@ -5451,6 +5465,13 @@ Let $h_K$ be a bound of the edges of $K$ and $h_K^2\sum_i\abs{\nabla\lambda_i}^2
 $\abs{I_hv-v}\le Mh_K^2\sum_i\abs{\nabla\lambda_i}$, and $(\sum_i\abs{\nabla\lambda_i})^2\le(d+1)\sum_i\abs{\nabla\lambda_i}^2$. For the stress take the $w$ of Lemma~\ref{lem:stressrows} with $t_i=I_h\sigma_i$: on each simplex the divergence of $I_h\sigma_i$ is the average of the one of $\sigma_i$.
 \uses{isFaceMeasure_simplexMeasure, norm_rt0Interp_sub_le, trace_fderiv_rt0Interp_eq_average, simplexAverage_smul, simplexAverage_sum, sq_linear_le_sum, IsStressSpace.exists_mem_of_rows, isRT0Family_rt0Interp, simplexAverage_mono, simplexAverage_const, simplexAverage_congr, simplexAverage_sub, rt0Field_mem}
 \end{proof}
+\begin{lemma}[The interpolant of the exact stress]\label{lem:exactinterp}\lean{IsElasticSolution.exists_interpolant}
+Let $W_h$ be a space for the weak symmetry, stable with constants $C_0,C_1,C_2$ with the displacements $\mathbb P_0$ and some rotations. With $\eta$ of Lemma~\ref{lem:stressinterp} for the exact stress $\sigma$, there is $z\in W_h$ with $(\operatorname{div}(\sigma-z),v)=0$ for $v\in\mathbb P_0$, $(\operatorname{dev}(\sigma-z),r)=0$ for the discrete rotations $r$, and $\abs{\sigma-z}_0\le(1+C_2)\eta$.
+\end{lemma}
+\begin{proof}
+Theorem~\ref{thm:stressinterp} with $w$ of Lemma~\ref{lem:stressinterp} and $\delta=0$.
+\uses{IsStressSpace.exists_interp, IsStableStress.exists_interpolant, IsElasticSolution.mean_trace, stressNorm_devOp}
+\end{proof}
 \begin{theorem}[Error estimates]\label{thm:weaksymerror}\lean{weakSymmetry_fem_error}
 Let $W_h$, with the displacements $\mathbb P_0$ and the rotations of $\mathcal Q$, be stable with constants $C_0,C_1,C_2$, as in Theorem~\ref{thm:weaksymstable}, and let $(\sigma_h,u_h,\rho_h)$ be the discrete solution. For every discrete rotation $r$ let $\epsilon=\norm{\rho-r}$, and let $v$ be the projection of $u$ on $\mathbb P_0$. With $\eta$ of Lemma~\ref{lem:stressinterp} for the exact stress and $E=(1+C_2)\eta$,
 \begin{align*}
@@ -5459,22 +5480,29 @@ Let $W_h$, with the displacements $\mathbb P_0$ and the rotations of $\mathcal Q
 \end{align*}
 \end{theorem}
 \begin{proof}
-By Theorem~\ref{thm:weaksymcons} the exact solution satisfies the discrete equations. Theorem~\ref{thm:stressinterp} with $w$ of Lemma~\ref{lem:stressinterp} and $\delta=0$ gives $\abs{\sigma-z}_0\le E$, and the claims are the ones of Theorems~\ref{thm:stresserror} and~\ref{thm:stressmult}, with $\norm{\operatorname{tr}(\sigma-z)}\le\sqrt d\,\abs{\sigma-z}_0$.
-\uses{IsStressSpace.exists_interp, norm_trace_le_stressNorm, stressNorm_nonneg, IsStableStress.stress_error, IsStableStress.exists_interpolant, IsStableStress.multiplier_error, IsElasticSolution.isStressSolution, IsElasticSolution.mean_trace, stressNorm_devOp}
+By Theorem~\ref{thm:weaksymcons} the exact solution satisfies the discrete equations. Lemma~\ref{lem:exactinterp} gives $\abs{\sigma-z}_0\le E$, and the claims are the ones of Theorems~\ref{thm:stresserror} and~\ref{thm:stressmult}, with $\norm{\operatorname{tr}(\sigma-z)}\le\sqrt d\,\abs{\sigma-z}_0$.
+\uses{IsElasticSolution.exists_interpolant, norm_trace_le_stressNorm, stressNorm_nonneg, IsStableStress.stress_error, IsStableStress.multiplier_error, IsElasticSolution.isStressSolution}
+\end{proof}
+\begin{lemma}\label{lem:stressdefinite}\lean{IsPolyStress.eq_zero_of_norm_eq_zero, eq_zero_of_norm_constantOp_eq_zero}
+The norms are definite on $W_h^k$ and on $\mathbb P_0$.
+\end{lemma}
+\begin{proof}
+If a stress of $W_h^k$ has norm zero its entries are zero on each simplex, hence everywhere by Lemma~\ref{lem:lagrangeinterp}, and so is its divergence. A constant with norm zero on a simplex is zero.
+\uses{eq_zero_of_mem_polySimplex, eq_zero_of_gradL_eq_zero, isPolyStress_zero, measureReal_convexHull_pos, eq_sum_entries, BrokenL2.eq_zero_of_norm_eq_zero, IsPolyStress.ext}
 \end{proof}
 \begin{theorem}[Existence and uniqueness]\label{thm:weaksymex}\lean{existsUnique_weakSymmetry}
 Let the stresses $W_h^k$, with the displacements $\mathbb P_0$ and the rotations of $\mathcal Q$, be stable, as in Theorem~\ref{thm:threeelements}, with $G>0$ and $l\ge0$. For all data the discrete problem has exactly one solution.
 \end{theorem}
 \begin{proof}
-Theorem~\ref{thm:stressex}. If a stress of $W_h^k$ has norm zero its entries are zero on each simplex, hence everywhere by Lemma~\ref{lem:lagrangeinterp}, and so is its divergence. A piecewise constant displacement and a piecewise affine rotation with norm zero are zero at the vertices of each simplex.
-\uses{eq_zero_of_mem_polySimplex, eq_zero_of_gradL_eq_zero, affine_ext, isPolyStress_zero, finiteDimensional_polyStress, measureReal_convexHull_pos, eq_sum_entries, BrokenL2.eq_zero_of_norm_eq_zero, IsPolyStress.ext, stressNorm_devOp, IsStableStress.existsUnique}
+Theorem~\ref{thm:stressex} with Lemma~\ref{lem:stressdefinite}. A piecewise affine rotation with norm zero is zero at the vertices of each simplex.
+\uses{IsPolyStress.eq_zero_of_norm_eq_zero, eq_zero_of_norm_constantOp_eq_zero, eq_zero_of_gradL_eq_zero, affine_ext, finiteDimensional_polyStress, measureReal_convexHull_pos, BrokenL2.eq_zero_of_norm_eq_zero, stressNorm_devOp, IsStableStress.existsUnique}
 \end{proof}
 The constants do not depend on $l$: the elements do not lock for nearly incompressible materials. The stress has order one in $h$, and the displacement $u_h$ is at distance of order one from the projection of $u$, if the rotations have order one.
 \begin{remark}
 \cite[Theorem 9.3.1]{BBF} and \cite{AFW07} have the same structure, with constants not computed. Here the interpolation is in $RT_0$ for all the elements. With rows of degree one and piecewise linear rotations the interpolation in $BDM_1$ would give order two for the stress; this is not done here.
 \end{remark}
 
-\section{The split of a mesh with the barycentres}\label{sec:split}
+\section{Barycentric splits: Scott--Vogelius and Johnson--Mercier}\label{sec:split}
 $K$ is a simplex of dimension $d\ge1$ with vertices $a_0,\dots,a_d$, barycentric coordinates $\lambda_i$ and barycentre $z$, and $N=d+1$. In the \emph{split} of $K$ the simplex $K_i$ has the vertices of $K$ with $z$ in the place of $a_i$. The split of a mesh is the family of all the $K_i$.
 
 \subsection*{Geometry}
@@ -5599,6 +5627,66 @@ $\operatorname{div}v$ is affine on each simplex and has mean zero, so it is one 
 \end{proof}
 \begin{remark}
 The pair is named after \cite{SV85}. On the split of every triangle with its barycentre, in the plane, it is studied in \cite{GN18}, and in dimension three with velocities of degree three in \cite{Zhang05}; the split of a tetrahedron is the one of \cite{Alfeld84}. \cite{GN18} prove the surjectivity of the divergence in every dimension, from the piecewise polynomials of degree $k$ to the ones of degree $k-1$ with mean zero on the split of one simplex. The formula of Theorem~\ref{thm:splitdiv} and the constants were computed here, and have no second source.
+\end{remark}
+
+\subsection*{Symmetric stresses: the element of Johnson and Mercier}
+$W_h^k$, $\mathbb P_0$ and the rotations of a space of pressures are the ones of Section~\ref{sec:stress}.
+\begin{definition}\label{def:symmstress}\lean{symmStress, splitPairStability}
+$S_h^k$ is the space of the $(S,g)\in W_h^k$ with $S=S^T$ everywhere: symmetric stresses, polynomial of degree $k$ on each simplex, with continuous normal components. Moreover
+\[ c_P(d,\gamma,C)=C+\sqrt{c_S(\gamma)}\,(1+\sqrt d\,C) . \]
+\end{definition}
+\begin{lemma}\label{lem:dcrotations}\lean{symmStress_le, IsPolyStress.exists_affine, mem_skewFamily_brokenP1Pressure}
+A stress with rows of degree one is affine on each simplex. The rotations of $\mathbb P_1^{dc}$ are all the skew-symmetric fields that are affine on each simplex.
+\end{lemma}
+\begin{proof}
+The entries are affine, and equal to the ones of the interpolant at the vertices. An entry of a rotation is a piecewise affine function, that is a pressure with mean zero plus a constant.
+\uses{vertexAffine_vertex, exists_sum_sub_const_eq_zero, affine_ext, exists_affineMap_eq, eq_sum_entries}
+\end{proof}
+\begin{theorem}[The discrete symmetry is exact]\label{thm:exactsymm}\lean{mem_symmStress_of_inner_eq_zero}
+Let $(S,g)\in W_h^1$ with $(\operatorname{dev}S,r)=0$ for all the rotations $r$ of $\mathbb P_1^{dc}$. Then $S=S^T$.
+\end{theorem}
+\begin{proof}
+$A=S-\varepsilon(S)$ is skew-symmetric and affine on each simplex, so it is one of the rotations by Lemma~\ref{lem:dcrotations}, and $0=(\operatorname{dev}S,A)=(S,A)=\norm A^2$ because $\varepsilon(S):A=0$.
+\uses{frob_eq_zero_of_skew, frob_devPart_of_skew, adjoint_sub_symPart, eq_zero_of_gradL_eq_zero, affine_ext, adjoint_symPart, measureReal_convexHull_pos, BrokenL2.inner_def, mem_skewFamily_brokenP1Pressure, frob_add_left, BrokenL2.eq_zero_of_norm_eq_zero, devL_apply, simplexAverage_congr, IsPolyStress.exists_affine, inner_gradL_one}
+\end{proof}
+\begin{theorem}[From weak to strong symmetry]\label{thm:strongstable}\lean{isStableStress_symmStress, existsUnique_symmStress}
+If $W_h^1$, $\mathbb P_0$ and the rotations of $\mathbb P_1^{dc}$ are stable with constants $C_0,C_1,C_2$, then $S_h^1$ and $\mathbb P_0$ are stable without rotations, with constants $C_0,C_1$. If $S_h^k$ and $\mathbb P_0$ are stable, $G>0$ and $l\ge0$, then for all data there is exactly one $(\sigma_h,u_h)\in S_h^k\times\mathbb P_0$ with
+\[ a(\sigma_h,\tau)+(\operatorname{div}\tau,u_h)=F(\tau),\qquad(\operatorname{div}\sigma_h,v)=(g,v)\qquad\text{for all }\tau\in S_h^k,\ v\in\mathbb P_0 . \]
+\end{theorem}
+\begin{proof}
+Theorems~\ref{thm:strongabstract} and~\ref{thm:exactsymm}. The norms are definite by Lemma~\ref{lem:stressdefinite}.
+\uses{mem_symmStress_of_inner_eq_zero, IsPolyStress.eq_zero_of_norm_eq_zero, eq_zero_of_norm_constantOp_eq_zero, finiteDimensional_polyStress, IsStableStress.existsUnique_strong, symmStress_le, IsStableStress.strong, stressNorm_devOp}
+\mathlib{Submodule.finiteDimensional_of_le}
+\end{proof}
+\begin{theorem}[Error estimates]\label{thm:strongerror}\lean{symmStress_fem_error}
+Let $W_h^1$ be a space for the weak symmetry, stable as in Theorem~\ref{thm:strongstable}, and let $(\sigma_h,u_h)\in S_h^1\times\mathbb P_0$ be the discrete solution with symmetric stresses for the data of an exact solution $u$, zero on the whole boundary, with stress $S$. Let $v$ be the projection of $u$ on $\mathbb P_0$, $\eta$ as in Lemma~\ref{lem:stressinterp} and $E=(1+C_2)\eta$. Then
+\[ \norm{\operatorname{dev}(S-S_h)}\le E,\qquad\norm{\operatorname{tr}(S-S_h)}\le(\sqrt d+C_0)E,\qquad\norm{v-u_h}\le C_1\frac E{2G} . \]
+\end{theorem}
+\begin{proof}
+The $z$ of Lemma~\ref{lem:exactinterp} is symmetric: $S$ is orthogonal to the rotations, and so is $z$; then Theorem~\ref{thm:exactsymm}. The exact solution satisfies the equations tested with symmetric stresses, without the rotation, which is orthogonal to them. Now use Theorems~\ref{thm:stresserror} and~\ref{thm:stressmult} for $S_h^1$, with rotation zero.
+\uses{norm_trace_le_stressNorm, mem_symmStress_of_inner_eq_zero, stressNorm_nonneg, IsStableStress.stress_error, inner_devOp_eq_zero_of_symm, adjoint_hooke, adjoint_sub_symPart, isStableStress_symmStress, IsStableStress.multiplier_error, IsElasticSolution.isStressSolution, symmStress_le, IsElasticSolution.exists_interpolant, IsStressSolution.strong}
+\end{proof}
+\begin{lemma}[Shape of the split]\label{lem:splitshape}\lean{splitBasis_mem_convexHull, sum_coord_splitBasis_sq_le}
+The vertices of $K_i$ are in $K$, and if $\mu_j$ are the barycentric coordinates of $K_i$, then $\sum_j(\partial_w\mu_j)^2\le(d+2)^2\sum_j(\partial_w\lambda_j)^2$ for every $w$.
+\end{lemma}
+\begin{proof}
+By Lemma~\ref{lem:splitcoord} the sum is $N^2t_i^2+\sum_{j\ne i}(t_j-t_i)^2$ with $t_j=\partial_w\lambda_j$, and $(t_j-t_i)^2\le2t_j^2+2t_i^2$. So it is at most $(N^2+2N)\sum_jt_j^2$.
+\uses{coord_splitBasis_of_ne, convexHull_splitBasis_subset, coord_splitBasis_self}
+\mathlib{AffineMap.linear_apply_vsub}
+\end{proof}
+\begin{theorem}[Stability on the split]\label{thm:jm}\lean{isStableStress_split, johnsonMercier_stable}
+In the assumptions of Theorem~\ref{thm:splitstable} with $\nu=1$, let the vertices be at distance at most $R$ from a point, and let the inf-sup condition of the continuous problem hold on the split with constant $\beta$. On the split $W_h^1$, $\mathbb P_0$ and the rotations of $\mathbb P_1^{dc}$ are stable, with constants
+\[ C_0=\frac{d\sqrt d}\beta,\qquad C_1=\sqrt{\frac{c_{RT}((d+2)^2\gamma,R)}{\beta^2}+\frac{R^2}{d^2}}\;(1+C_2),\qquad C_2=c_R\bigl(d,c_P(d,\gamma,C)\bigr) . \]
+Hence $S_h^1$ and $\mathbb P_0$ are stable on the split with constants $C_0$ and $C_1$. For $d=2$ this is the element of Johnson and Mercier, and it is stable on every regular mesh that satisfies the assumptions of Theorem~\ref{thm:pairs}, with the constant $C$ of the pair of Bernardi and Raugel.
+\end{theorem}
+\begin{proof}
+The split is conforming by Theorem~\ref{thm:splitconf}, its vertices are in the ball of radius $R$, its edges are not longer than the ones of the mesh, and the constant of the shape is $(d+2)^2\gamma$ by Lemma~\ref{lem:splitshape}. The pair $\mathbb P_2$--$\mathbb P_1^{dc}$ is stable with constant $c_P$ by Theorem~\ref{thm:splitstable}. Use Theorem~\ref{thm:polystress} with $k=1$, and then Theorem~\ref{thm:strongstable}.
+\uses{norm_sub_le_of_mem_convexHull, mem_meshStar, isStableStress_symmStress, isStableStress_polyStress, br_stable, IsConformingMesh.split, sum_coord_splitBasis_sq_le, split_stable, brVelocity_le, splitBasis_mem_convexHull}
+\mathlib{convexHull_min, convex_closedBall}
+\end{proof}
+The constants do not depend on $l$, and the discrete stress is exactly symmetric, with continuous normal components and with the divergence equal to the projection of the datum.
+\begin{remark}
+The element is in \cite{JM78} for $d=2$, with displacements linear on the triangles of the initial mesh, and in \cite{Krizek82} for $d=3$. \cite{GGL25} study it in every dimension, also with the displacements $\mathbb P_0$ on the split \cite[Section 3]{GGL25} as here. That it is the solution of a method with weak symmetry is \cite[Proposition 5.1]{GGL25}; there the stability comes from the literature, here from the pair of Scott and Vogelius. The constants are not computed in these works, and the explicit values have no second source. The velocities of degree two that are stable with $\mathbb P_0$ are available in the plane; in dimension three they are not, because the bubbles of the faces have degree three, and the case $d\ge3$ needs other stresses.
 \end{remark}
 
 \section{Hilbert complexes and the Hodge Laplacian}\label{sec:hilbertcomplex}
@@ -6433,5 +6521,8 @@ Theorem 15.6.
 \bibitem{Alfeld84} P.~Alfeld, A trivariate Clough--Tocher scheme for tetrahedral data, \emph{Comput. Aided Geom. Design} 1 (1984), no. 2, 169--181, doi:10.1016/0167-8396(84)90029-3.
 \bibitem{Zhang05} S.~Zhang, A new family of stable mixed finite elements for the 3D Stokes equations, \emph{Math. Comp.} 74 (2005), no. 250, 543--554, doi:10.1090/S0025-5718-04-01711-9.
 \bibitem{GN18} J.~Guzm\'an, M.~Neilan, Inf-sup stable finite elements on barycentric refinements producing divergence-free approximations in arbitrary dimensions, \emph{SIAM J. Numer. Anal.} 56 (2018), 2826--2844, doi:10.1137/17M1153467.
+\bibitem{JM78} C.~Johnson, B.~Mercier, Some equilibrium finite element methods for two-dimensional elasticity problems, \emph{Numer. Math.} 30 (1978), 103--116.
+\bibitem{Krizek82} M.~K\v{r}\'i\v{z}ek, An equilibrium finite element method in three-dimensional elasticity, \emph{Apl. Mat.} 27 (1982), 46--75, doi:10.21136/AM.1982.103944.
+\bibitem{GGL25} J.~Gopalakrishnan, J.~Guzm\'an, J.~J.~Lee, The Johnson--K\v{r}\'i\v{z}ek--Mercier elasticity element in higher dimensions, \emph{J. Numer. Math.} 34 (2026), no. 3, 395--424, doi:10.1515/jnma-2025-0020, arXiv:2403.13189.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

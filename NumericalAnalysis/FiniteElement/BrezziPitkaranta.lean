@@ -113,32 +113,39 @@ def p1Pressure (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) : Submodule ℝ (�
 
 variable {μ}
 
-/-- The interpolant of a continuous function, minus a constant, is a discrete pressure. -/
-theorem exists_sub_const_mem_p1Pressure [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure] (p : V → ℝ) :
-    ∃ c, (fun K => vertexAffine (b K) (fun i => p (b K i)) - AffineMap.const ℝ V c) ∈
-      p1Pressure μ b := by
-  set I : 𝒯 → V →ᵃ[ℝ] ℝ := fun K => vertexAffine (b K) fun i => p (b K i)
+/-- A piecewise affine function minus its average has average zero. -/
+theorem exists_sum_sub_const_eq_zero [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure]
+    (q : 𝒯 → V →ᵃ[ℝ] ℝ) : ∃ c, ∑ K, μ.real (convexHull ℝ (Set.range (b K))) *
+      simplexAverage (b K) (q K - AffineMap.const ℝ V c : V →ᵃ[ℝ] ℝ) = 0 := by
   set ω : 𝒯 → ℝ := fun K => μ.real (convexHull ℝ (Set.range (b K)))
-  refine ⟨(∑ K, ω K * simplexAverage (b K) (I K)) / ∑ K, ω K, fun K L i j h x hx => ?_, ?_⟩
-  · refine congrArg (· - _) (affine_eqOn_convexHull (f := I K) (g := I L) (fun a ha => ?_) hx)
-    have h1 : ∀ K, ∀ a ∈ Set.range (b K), I K a = p a := by
-      rintro K _ ⟨i, rfl⟩
-      exact vertexAffine_vertex _ _ i
-    rw [h1 K a (Set.range_comp_subset_range _ _ ha),
-      h1 L a (Set.range_comp_subset_range _ _ (h ▸ ha : a ∈ meshFace b L j))]
-  set c := (∑ K, ω K * simplexAverage (b K) (I K)) / ∑ K, ω K
+  refine ⟨(∑ K, ω K * simplexAverage (b K) (q K)) / ∑ K, ω K, ?_⟩
+  set c := (∑ K, ω K * simplexAverage (b K) (q K)) / ∑ K, ω K
   rcases isEmpty_or_nonempty 𝒯 with h𝒯 | h𝒯
   · simp
   have h1 : 0 < ∑ K, ω K := sum_pos (fun K _ => measureReal_convexHull_pos μ (b K)) univ_nonempty
-  have h2 : ∀ K, simplexAverage (b K) (I K - AffineMap.const ℝ V c : V →ᵃ[ℝ] ℝ) =
-      simplexAverage (b K) (I K) - c := fun K => by
-    have h3 := simplexAverage_sub (p := b K) (I K).continuous_of_finiteDimensional.continuousOn
+  have h2 : ∀ K, simplexAverage (b K) (q K - AffineMap.const ℝ V c : V →ᵃ[ℝ] ℝ) =
+      simplexAverage (b K) (q K) - c := fun K => by
+    have h3 := simplexAverage_sub (p := b K) (q K).continuous_of_finiteDimensional.continuousOn
       (continuousOn_const (c := c))
     rw [simplexAverage_const] at h3
     exact h3
   refine (sum_congr rfl fun K _ => congrArg _ (h2 K)).trans ?_
   simp only [mul_sub, sum_sub_distrib]
   rw [← sum_mul, mul_div_cancel₀ _ h1.ne', sub_self]
+
+/-- The interpolant of a continuous function, minus a constant, is a discrete pressure. -/
+theorem exists_sub_const_mem_p1Pressure [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure] (p : V → ℝ) :
+    ∃ c, (fun K => vertexAffine (b K) (fun i => p (b K i)) - AffineMap.const ℝ V c) ∈
+      p1Pressure μ b := by
+  set I : 𝒯 → V →ᵃ[ℝ] ℝ := fun K => vertexAffine (b K) fun i => p (b K i)
+  obtain ⟨c, hc⟩ := exists_sum_sub_const_eq_zero (μ := μ) (b := b) I
+  refine ⟨c, fun K L i j h x hx => ?_, hc⟩
+  refine congrArg (· - _) (affine_eqOn_convexHull (f := I K) (g := I L) (fun a ha => ?_) hx)
+  have h1 : ∀ K, ∀ a ∈ Set.range (b K), I K a = p a := by
+    rintro K _ ⟨i, rfl⟩
+    exact vertexAffine_vertex _ _ i
+  rw [h1 K a (Set.range_comp_subset_range _ _ ha),
+    h1 L a (Set.range_comp_subset_range _ _ (h ▸ ha : a ∈ meshFace b L j))]
 
 /-- **The average zero is the best constant** in the norm of `L²`. -/
 theorem meshNorm_le_sub_const {g : 𝒯 → V → ℝ}

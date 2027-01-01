@@ -113,6 +113,51 @@ theorem convexHull_splitBasis_subset (i : Fin (n + 2)) :
     convexHull ℝ (Set.range (splitBasis b i)) ⊆ convexHull ℝ (Set.range b) :=
   (Set.subset_iUnion _ i).trans_eq (iUnion_convexHull_splitBasis b)
 
+/-- The vertices of the split are in the simplex. -/
+theorem splitBasis_mem_convexHull (i j : Fin (n + 2)) :
+    splitBasis b i j ∈ convexHull ℝ (Set.range b) :=
+  convexHull_splitBasis_subset b i (subset_convexHull ℝ _ ⟨j, rfl⟩)
+
+/-- The shape of the split, from the one of the simplex. -/
+theorem sum_coord_splitBasis_sq_le (i : Fin (n + 2)) (w : V) :
+    ∑ j, ((splitBasis b i).coord j).linear w ^ 2 ≤
+      ((n : ℝ) + 3) ^ 2 * ∑ j, (b.coord j).linear w ^ 2 := by
+  have h1 : ((splitBasis b i).coord i).linear w = ((n : ℝ) + 2) * (b.coord i).linear w := by
+    have h := coord_splitBasis_self b i
+    have h2 := AffineMap.linear_apply_vsub ((splitBasis b i).coord i) w 0
+    have h3 := AffineMap.linear_apply_vsub (b.coord i) w 0
+    rw [vsub_eq_sub, sub_zero] at h2 h3
+    rw [h2, h3, h, h]
+    simp only [vsub_eq_sub]
+    ring
+  have h2 : ∀ j ≠ i, ((splitBasis b i).coord j).linear w =
+      (b.coord j).linear w - (b.coord i).linear w := fun j hj => by
+    have h := coord_splitBasis_of_ne b hj
+    have h2 := AffineMap.linear_apply_vsub ((splitBasis b i).coord j) w 0
+    have h3 := AffineMap.linear_apply_vsub (b.coord i) w 0
+    have h4 := AffineMap.linear_apply_vsub (b.coord j) w 0
+    rw [vsub_eq_sub, sub_zero] at h2 h3 h4
+    rw [h2, h3, h4, h, h]
+    simp only [vsub_eq_sub]
+    ring
+  set a : Fin (n + 2) → ℝ := fun j => (b.coord j).linear w
+  have h3 : ∑ j ∈ univ.erase i, (a j - a i) ^ 2 ≤
+      ∑ j ∈ univ.erase i, (2 * a j ^ 2 + 2 * a i ^ 2) := sum_le_sum fun j _ => by
+    nlinarith [sq_nonneg (a j + a i)]
+  have h4 : ∑ j ∈ univ.erase i, a j ^ 2 = ∑ j, a j ^ 2 - a i ^ 2 := by
+    rw [← add_sum_erase _ _ (mem_univ i)]
+    ring
+  rw [sum_add_distrib, ← mul_sum, sum_const, card_erase_of_mem (mem_univ i), card_univ,
+    Fintype.card_fin, nsmul_eq_mul, h4] at h3
+  have h5 : a i ^ 2 ≤ ∑ j, a j ^ 2 :=
+    single_le_sum (f := fun j => a j ^ 2) (fun _ _ => sq_nonneg _) (mem_univ i)
+  rw [← add_sum_erase _ _ (mem_univ i), h1, sum_congr rfl fun j hj => by
+    rw [h2 j (ne_of_mem_erase hj)]]
+  change (((n : ℝ) + 2) * a i) ^ 2 + ∑ j ∈ univ.erase i, (a j - a i) ^ 2 ≤ _
+  push_cast at h3
+  have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+  nlinarith [mul_le_mul_of_nonneg_left h5 (by positivity : (0 : ℝ) ≤ (n + 2) ^ 2 + 2 * n)]
+
 /-- The face opposite to the barycentre is the one of the simplex. -/
 theorem range_splitBasis_self (i : Fin (n + 2)) :
     Set.range (splitBasis b i ∘ i.succAbove) = Set.range (b ∘ i.succAbove) :=

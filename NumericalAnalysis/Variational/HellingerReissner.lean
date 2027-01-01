@@ -34,6 +34,7 @@ goes to infinity for an incompressible material.
   trace has the constant of the inequality between trace and deviatoric part.
 * `IsStableStress.multiplier_error`: error of the displacement and of the rotation.
 * `IsStableStress.exists_interpolant`: the interpolant of the previous estimates.
+* `IsStableStress.strong`: symmetric stresses, from a method with weak symmetry.
 -/
 
 @[expose] public section
@@ -460,6 +461,48 @@ theorem IsStableStress.existsUnique [FiniteDimensional ℝ Wh] [FiniteDimensiona
     rw [map_neg, inner_neg_right, hPD, h2 _ q.1.property, h3 _ q.2.property, hP,
       real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
     linarith
+
+/-! ### Symmetric stresses -/
+
+/-- **Stresses with exact symmetry**: if all the stresses of `Wh` without discrete asymmetry are in
+`Ws`, the stresses of `Ws` are stable without rotations. -/
+theorem IsStableStress.strong (hs : IsStableStress N T D d Wh Uh Rh C₀ C₁ C₂) {Ws : Submodule ℝ W}
+    (h1 : Ws ≤ Wh) (h2 : ∀ τ ∈ Wh, (∀ r ∈ Rh, ⟪N τ, r⟫_ℝ = 0) → τ ∈ Ws) :
+    IsStableStress N T D d Ws Uh ⊥ C₀ C₁ 0 where
+  trace_nonneg := hs.trace_nonneg
+  div_nonneg := hs.div_nonneg
+  asym_nonneg := le_rfl
+  div_mem τ hτ := hs.div_mem τ (h1 hτ)
+  trace_le τ hτ := hs.trace_le τ (h1 hτ)
+  exists_stress v hv r hr := by
+    obtain ⟨τ, hτ, h3, h4, h5⟩ := hs.exists_stress v hv 0 Rh.zero_mem
+    rw [norm_zero, mul_zero] at h5
+    refine ⟨τ, h2 τ hτ fun r hr => (h4 r hr).trans (inner_zero_left r), h3, fun r' hr' => ?_, ?_⟩
+    · rw [(Submodule.mem_bot ℝ).1 hr', inner_zero_right, inner_zero_right]
+    · rwa [zero_mul]
+
+/-- The rotation disappears from the equations if the stresses are orthogonal to it. -/
+theorem IsStressSolution.strong (h : IsStressSolution N T D μ l d Wh Uh Rh F g σ u p)
+    {Ws : Submodule ℝ W} (h1 : Ws ≤ Wh) (h2 : ∀ τ ∈ Ws, ⟪N τ, p⟫_ℝ = 0) :
+    IsStressSolution N T D μ l d Ws Uh ⊥ F g σ u 0 where
+  constitutive τ hτ := by
+    rw [← h.constitutive τ (h1 hτ), h2 τ hτ, inner_zero_right]
+  equilibrium := h.equilibrium
+  symmetry r hr := by rw [(Submodule.mem_bot ℝ).1 hr, inner_zero_right]
+
+/-- **Existence and uniqueness** of the discrete solution without rotations. -/
+theorem IsStableStress.existsUnique_strong [FiniteDimensional ℝ Wh] [FiniteDimensional ℝ Uh]
+    {C₂ : ℝ} (hs : IsStableStress N T D d Wh Uh ⊥ C₀ C₁ C₂) (hμ : 0 < μ) (hl : 0 ≤ l) (hd : 0 < d)
+    (hW : ∀ τ ∈ Wh, stressNorm N T d τ = 0 → τ = 0) (hU : ∀ v ∈ Uh, ‖v‖ = 0 → v = 0)
+    (F : Module.Dual ℝ W) (g : U) :
+    ∃! z : Wh × Uh, IsStressSolution N T D μ l d Wh Uh ⊥ F g z.1 (z.2 : U) 0 := by
+  obtain ⟨z, hz, huniq⟩ := hs.existsUnique hμ hl hd hW hU (fun r hr _ => (Submodule.mem_bot ℝ).1 hr)
+    F g
+  have h0 : ∀ r : (⊥ : Submodule ℝ X), (r : X) = 0 := fun r => (Submodule.mem_bot ℝ).1 r.property
+  refine ⟨(z.1, z.2.1), ?_, fun y hy => ?_⟩
+  · change IsStressSolution N T D μ l d Wh Uh ⊥ F g z.1 (z.2.1 : U) (z.2.2 : X) at hz
+    rwa [h0] at hz
+  · rw [← huniq (y.1, y.2, 0) hy]
 
 section WellPosed
 

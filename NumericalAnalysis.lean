@@ -63,6 +63,7 @@ public import NumericalAnalysis.FiniteElement.StokesStability
 public import NumericalAnalysis.FiniteElement.StressError
 public import NumericalAnalysis.FiniteElement.StressStability
 public import NumericalAnalysis.FiniteElement.StressTrace
+public import NumericalAnalysis.FiniteElement.StrongSymmetry
 public import NumericalAnalysis.FiniteElement.TaylorHood
 public import NumericalAnalysis.FiniteElement.TransportForm
 public import NumericalAnalysis.FiniteElement.WeakSymmetry

@@ -66,7 +66,7 @@ run_cmd liftTermElabM do
   for h : j in [0:thms.size] do
     let (n, type) := thms[j]
     let search (own : Bool) := tryCatchRuntimeEx (withCurrHeartbeats <| withReducible <|
-        withTheReader Core.Context ({ · with maxHeartbeats := 40000000 }) <|
+        withTheReader Core.Context ({ · with maxHeartbeats := 400000000 }) <|
           some <$> sources own n type) fun _ => pure none
     let used := usedBy env n
     if part.isEmpty then
