@@ -26,7 +26,12 @@ jobs:
       - run: lake env lean scripts/audit.lean
       - name: Everything has its tests
         run: lake env lean scripts/coverage.lean
+      - run: lake env lean scripts/redundant.lean
       - run: python3 blueprint/check.py
+      - name: The constants against random cases, without Lean
+        run: |
+          pip install numpy
+          python3 scripts/numerics.py
   # Every proof again, mathlib included, with the kernels that come with Lean.
   recheck:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

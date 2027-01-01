@@ -12,4 +12,6 @@ python3 blueprint/check.py & b=$!
 lake env lean scripts/redundant.lean & c=$!
 lake env lean scripts/coverage.lean & d=$!
 lake lint & e=$!
-wait $a; wait $b; wait $c; wait $d; wait $e
+python3 scripts/numerics.py & f=$!
+./blueprint/build.sh & g=$!
+wait $a; wait $b; wait $c; wait $d; wait $e; wait $f; wait $g

@@ -1,0 +1,352 @@
+#!/usr/bin/env python3
+"""Numbers against the theorems, with code that does not use Lean.
+
+The constants of the library are written again here by hand, and each bound is compared with random
+cases: simplices, polynomials, matrices, a mesh of the unit square. For every theorem the largest
+ratio between the two sides is printed: above one the statement, or its constant, is wrong; `sharp`
+marks the ones that must reach one.
+"""
+import itertools
+import math
+import sys
+
+import numpy as np
+
+rng = np.random.default_rng(0)
+fact, norm = math.factorial, np.linalg.norm
+failed = False
+
+
+def report(name, ratios, sharp=False):
+    """`ratios`: left side over right side of the inequality `name`."""
+    global failed
+    top = max(ratios)
+    ok = top <= 1 + 1e-9 and (not sharp or top > 1 - 1e-9)
+    failed |= not ok
+    print(f"{'ok  ' if ok else 'FAIL'} {name:36} {top:.6f}{'  sharp' if sharp else ''}")
+
+
+# --- simplices ---------------------------------------------------------------------------------
+def quadrature(d, m=8):
+    """Barycentric points and weights with sum one on a simplex of dimension `d`."""
+    x, w = np.polynomial.legendre.leggauss(m)
+    x, w = (x + 1) / 2, w / 2
+    points, weights = [], []
+    for idx in itertools.product(range(m), repeat=d):
+        lam, rest, weight = [], 1.0, 1.0
+        for k, i in enumerate(idx):
+            lam.append(rest * x[i])
+            weight *= w[i] * (1 - x[i]) ** (d - 1 - k)
+            rest *= 1 - x[i]
+        points.append([rest, *lam])
+        weights.append(weight)
+    return np.array(points), np.array(weights) * fact(d)
+
+
+QUAD = {d: quadrature(d) for d in range(4)}
+
+
+class Simplex:
+    def __init__(self, d, b=None):
+        self.d, self.b = d, rng.normal(size=(d + 1, d)) if b is None else b
+        # coordinates: `lam_i(x) = g[i] @ x + c[i]`
+        inv = np.linalg.inv(np.column_stack([self.b, np.ones(d + 1)]))
+        self.g, self.c = inv[:d].T, inv[d]
+        self.h = max(norm(p - q) for p in self.b for q in self.b)
+        self.sum_g = norm(self.g, axis=1).sum()  # sum of the inverse heights
+        self.energy = (self.g**2).sum()
+
+    def avg(self, f):
+        lam, w = QUAD[self.d]
+        return sum(wi * np.asarray(f(li @ self.b)) for li, wi in zip(lam, w))
+
+    def face_avg(self, i, f):
+        lam, w = QUAD[self.d - 1]
+        face = np.delete(self.b, i, axis=0)
+        return sum(wi * np.asarray(f(li @ face)) for li, wi in zip(lam, w))
+
+    def lam(self, x):
+        return self.g @ x + self.c
+
+    def grad_prod(self, x, idx):
+        """Gradient of the product of the coordinates `idx`."""
+        lam = self.lam(x)
+        return sum(np.prod([lam[j] for j in idx if j != i]) * self.g[i] for i in idx)
+
+    def points(self, m=40):
+        return np.vstack([rng.dirichlet(np.full(self.d + 1, 0.5), m) @ self.b, self.b])
+
+
+def simplices(dims=(1, 2, 3), m=25):
+    for d in dims:
+        for _ in range(m):
+            yield Simplex(d)
+
+
+class Quadratic:
+    """Random vector field with `p` components of degree two; `lip`: Lipschitz constant of its
+    derivative, from below, so that the test is not weaker."""
+
+    def __init__(self, d, p):
+        a = rng.normal(size=(p, d, d))
+        self.hess, self.a, self.c = a + a.transpose(0, 2, 1), rng.normal(size=(p, d)), rng.normal(size=p)
+        e = rng.normal(size=(400, d))
+        e /= norm(e, axis=1)[:, None]
+        self.lip = max(norm(self.hess @ v, 2) for v in e)
+
+    def __call__(self, x):
+        return (self.hess @ x) @ x / 2 + self.a @ x + self.c
+
+    def grad(self, x):
+        return self.hess @ x + self.a
+
+
+def linear_fit(s, conditions, p):
+    """The affine field `x -> m x + c` with `p` components that satisfies the linear `conditions`:
+    pairs of a functional on fields and its value."""
+    d = s.d
+    basis = [(np.outer(ek, ej), np.zeros(p)) for ek in np.eye(p) for ej in np.eye(d)]
+    basis += [(np.zeros((p, d)), ek) for ek in np.eye(p)]
+    fields = [lambda x, m=m, c=c: m @ x + c for m, c in basis]
+    matrix = np.array([[ell(f) for f in fields] for ell, _ in conditions])
+    z = np.linalg.lstsq(matrix, np.array([v for _, v in conditions]), rcond=None)[0]
+    m = sum(zi * mi for zi, (mi, _) in zip(z, basis))
+    c = sum(zi * ci for zi, (_, ci) in zip(z, basis))
+    return lambda x: m @ x + c, m
+
+
+# --- averages and bubbles ------------------------------------------------------------------------
+report("simplexAverage_bubble", [
+    abs(s.avg(lambda x: np.prod(s.lam(x))) - fact(s.d) / fact(2 * s.d + 1)) * 1e12
+    for s in simplices(m=3)])
+
+
+def poincare_constant(d):
+    return math.log(2) if d == 1 else (2 ** (d - 1) - 1) / (d - 1)
+
+
+def poincare(s):
+    u = Quadratic(s.d, 2)
+    mean = s.avg(u)
+    return s.avg(lambda x: norm(u(x) - mean) ** 2) / (
+        poincare_constant(s.d) * s.h**2 * s.avg(lambda x: norm(u.grad(x), 2) ** 2))
+
+
+report("poincare_simplex", map(poincare, simplices()))
+
+
+def mini(s):
+    n, u = s.d - 1, Quadratic(s.d, s.d)
+    const = 2**n * fact(2 * (n + 1) + 1) ** 2 / (fact(n + 1) * fact(3 * (n + 1)))
+    bubble = fact(s.d) / fact(2 * s.d + 1)
+    left = s.avg(lambda x: norm(s.grad_prod(x, range(s.d + 1))) ** 2) * norm(s.avg(u) / bubble) ** 2
+    return left / (const * s.energy * s.avg(lambda x: norm(u(x)) ** 2))
+
+
+report("miniCorrection_energy_le", map(mini, simplices()))
+
+
+def bernardi_raugel(s):
+    n, d, u = s.d - 2, s.d, Quadratic(s.d, s.d)
+    const = (n + 3) * (fact(n + 2) * 2**n / fact(3 * n + 4)) * (fact(2 * n + 3) / fact(n + 1)) ** 2
+    nu, ell = (v / norm(v, axis=1)[:, None] for v in rng.normal(size=(2, d + 1, d)))
+    e = [fact(2 * n + 3) / fact(n + 1) * s.face_avg(i, lambda x: ell[i] @ u(x)) for i in range(d + 1)]
+    faces = [[j for j in range(d + 1) if j != i] for i in range(d + 1)]
+    left = s.avg(lambda x: norm(sum(
+        e[i] * np.outer(nu[i], s.grad_prod(x, faces[i])) for i in range(d + 1))) ** 2)
+    right = sum(s.face_avg(i, lambda x: norm(u(x)) ** 2) for i in range(d + 1))
+    return left / (const * s.energy * right)
+
+
+report("brCorrection_energy_le", map(bernardi_raugel, simplices((2, 3))))
+
+
+# --- interpolation -------------------------------------------------------------------------------
+def p1(s):
+    u = Quadratic(s.d, 2)
+    at = np.array([u(p) for p in s.b])
+    return max(norm(s.lam(x) @ at - u(x)) for x in s.points()) / (
+        u.lip / 4 * (1 - 1 / (s.d + 1)) * s.h**2)
+
+
+report("norm_sub_p1Interp_le", map(p1, simplices()))
+# the regular triangle with |x|^2: the bound is reached in the centroid
+t = Simplex(2, np.array([[0, 0], [1, 0], [0.5, math.sqrt(3) / 2]]))
+m = t.b.mean(axis=0)
+report("norm_sub_p1Interp_le, regular", [
+    ((t.b**2).sum(axis=1).mean() - m @ m) / (2 / 4 * (1 - 1 / 3) * t.h**2)], sharp=True)
+
+
+def crouzeix_raviart(s):
+    u, n = Quadratic(s.d, 2), s.d - 1
+    vh, m = linear_fit(s, [(lambda f, i=i, k=k: s.face_avg(i, lambda x: f(x)[k]),
+                            s.face_avg(i, u)[k]) for i in range(s.d + 1) for k in range(2)], 2)
+    pts = s.points()
+    return (max(norm(vh(x) - u(x)) for x in pts) / ((2 * n + 1) * (u.lip / 2 * s.h**2)),
+            max(norm(m - u.grad(x), 2) for x in pts) / (u.lip * s.h))
+
+
+cr = [crouzeix_raviart(s) for s in simplices()]
+report("norm_crInterp_sub_le", [r[0] for r in cr])
+report("norm_crInterp_linear_sub_le", [r[1] for r in cr])
+
+
+def raviart_thomas(s):
+    a = rng.normal(size=(s.d, s.d))
+    flux = [-s.g[i] @ s.face_avg(i, lambda x: a @ x) for i in range(s.d + 1)]
+    return max(norm(sum(f * (x - p) for f, p in zip(flux, s.b)) - a @ x) for x in s.points()) / (
+        norm(a, 2) * s.h**2 * s.sum_g)
+
+
+report("norm_rt0Interp_sub_le", map(raviart_thomas, simplices()))
+
+
+def bdm(s):
+    u = Quadratic(s.d, s.d)
+    dofs = [(lambda f, i=i, j=j: s.face_avg(i, lambda x: s.lam(x)[j] * (s.g[i] @ f(x))))
+            for i in range(s.d + 1) for j in range(s.d + 1) if i != j]
+    vh, _ = linear_fit(s, [(ell, ell(u)) for ell in dofs], s.d)
+    return max(norm(vh(x) - u(x)) for x in s.points()) / (
+        s.d**2 * (u.lip / 2) * s.h**3 * s.sum_g)
+
+
+report("norm_bdm1Interp_sub_le", map(bdm, simplices((1, 2, 3), 8)))
+
+
+def nedelec(s):
+    a, d = rng.normal(size=(s.d, s.d)), s.d
+    skew = [np.outer(e, f) - np.outer(f, e) for e, f in itertools.combinations(np.eye(d), 2)]
+    fields = [lambda x, e=e: e for e in np.eye(d)] + [lambda x, w=w: w @ x for w in skew]
+    edges = list(itertools.combinations(s.b, 2))
+    matrix = np.array([[f((p + q) / 2) @ (q - p) for f in fields] for p, q in edges])
+    z = np.linalg.solve(matrix, [(a @ (p + q) / 2) @ (q - p) for p, q in edges])
+    return max(norm(sum(zi * f(x) for zi, f in zip(z, fields)) - a @ x) for x in s.points()) / (
+        norm(a, 2) * s.h**2 * s.sum_g)
+
+
+report("norm_nedelecInterp_sub_le", map(nedelec, simplices()))
+
+
+def regge(s):
+    d = s.d
+    a = rng.normal(size=(d, d, d))
+    a = a + a.transpose(1, 0, 2)  # the metric `g(x) = a x`
+    basis = [np.outer(e, f) + np.outer(f, e)
+             for e, f in itertools.combinations_with_replacement(np.eye(d), 2)]
+    edges = list(itertools.combinations(s.b, 2))
+    matrix = np.array([[(q - p) @ m @ (q - p) for m in basis] for p, q in edges])
+    z = np.linalg.solve(matrix, [(q - p) @ (a @ ((p + q) / 2)) @ (q - p) for p, q in edges])
+    gh = sum(zi * m for zi, m in zip(z, basis))
+    v = rng.normal(size=(400, d))
+    lip = max(norm(a @ (w / norm(w)), 2) for w in v)
+    return max(norm(gh - a @ x, 2) for x in s.points()) / (lip * s.h**3 / 2 * s.sum_g**2)
+
+
+report("norm_reggeInterp_sub_le", map(regge, simplices()))
+
+
+# --- quasi-interpolation on a mesh of the unit square ---------------------------------------------
+def quasi_interpolation(m):
+    p = np.array([[i / m, j / m] for i in range(m + 1) for j in range(m + 1)])
+    inside = ((p > 1e-9) & (p < 1 - 1e-9)).all(axis=1)
+    p[inside] += rng.uniform(-0.2, 0.2, (inside.sum(), 2)) / m
+    at = lambda i, j: i * (m + 1) + j
+    cells = [c for i in range(m) for j in range(m) for c in (
+        [at(i, j), at(i + 1, j), at(i, j + 1)], [at(i + 1, j + 1), at(i + 1, j), at(i, j + 1)])]
+    s = [Simplex(2, p[c]) for c in cells]
+    area = [abs(np.linalg.det(t.b[1:] - t.b[0])) / 2 for t in s]
+    star = [[k for k, c in enumerate(cells) if a in c] for a in range(len(p))]
+    near = [{k for a in c for k in star[a]} for c in cells]
+    size = max(map(len, star))
+    h = [max(s[k].h for k in near[i]) for i in range(len(s))]
+    rho = max(area[i] / area[k] for i in range(len(s)) for k in near[i])
+    gamma = max(t.energy * h[i] ** 2 for i, t in enumerate(s))
+    freq = rng.integers(1, 4, 2) * math.pi
+    u = lambda x: np.sin(freq[0] * x[0]) * np.sin(freq[1] * x[1])
+    grad = lambda x: np.array([freq[0] * np.cos(freq[0] * x[0]) * np.sin(freq[1] * x[1]),
+                               freq[1] * np.sin(freq[0] * x[0]) * np.cos(freq[1] * x[1])])
+    node = [s[rng.choice(star[a])].avg(u) if inside[a] else 0.0 for a in range(len(p))]
+    values = [np.array([node[a] for a in c]) for c in cells]
+    energy = sum(w * t.avg(lambda x: norm(grad(x)) ** 2) for w, t in zip(area, s))
+    left = sum(w * norm(v @ t.g) ** 2 for w, t, v in zip(area, s, values))
+    error = sum(w * t.energy * t.avg(lambda x: (u(x) - v @ t.lam(x)) ** 2)
+                for w, t, v in zip(area, s, values))
+    n = 1
+    return (left / (4 * gamma * rho * size**2 * (n + 2) / (n + 1) ** 2 * energy),
+            error / (gamma * (2 * poincare_constant(2) + 8 * rho * size**2 / (n + 1) ** 2) * energy))
+
+
+quasi = [quasi_interpolation(m) for m in (2, 4, 6)]
+report("sum_quasiInterp_linear_sq_le", [r[0] for r in quasi])
+report("sum_quasiInterp_error_sq_le", [r[1] for r in quasi])
+
+
+# --- quadrature ----------------------------------------------------------------------------------
+def rules(f, primitive, second, fourth, a, h, count):
+    """Errors over the bounds; `second` and `fourth` bound the derivatives."""
+    x = a + h * np.arange(count + 1)
+    mid, exact, length = (x[1:] + x[:-1]) / 2, primitive(x[-1]) - primitive(a), count * h
+    return (abs(exact - h * f(mid).sum()) / (second / 24 * length * h**2),
+            abs(exact - h * (f(x[1:]) + f(x[:-1])).sum() / 2) / (second / 12 * length * h**2),
+            abs(exact - h / 6 * (f(x[1:]) + 4 * f(mid) + f(x[:-1])).sum())
+            / (fourth / 2880 * length * h**4))
+
+
+waves = []
+for _ in range(50):
+    w, s0 = rng.uniform(0.5, 6), rng.uniform(0, 6)
+    waves.append(rules(lambda t: np.sin(w * t + s0), lambda t: -np.cos(w * t + s0) / w, w**2, w**4,
+                       rng.normal(), rng.uniform(0.05, 0.5), 7))
+report("midpoint, composite", [r[0] for r in waves])
+report("trapezoid, composite", [r[1] for r in waves])
+report("norm_integral_sub_composite_simpson_le", [r[2] for r in waves])
+square = rules(lambda t: t**2, lambda t: t**3 / 3, 2, 1, 0.3, 0.2, 5)
+report("midpoint, parabola", [square[0]], sharp=True)
+report("trapezoid, parabola", [square[1]], sharp=True)
+report("Simpson, fourth power", [
+    rules(lambda t: t**4, lambda t: t**5 / 5, 1, 24, 0.3, 0.2, 5)[2]], sharp=True)
+
+
+# --- matrices ------------------------------------------------------------------------------------
+def spd(n):
+    q = np.linalg.qr(rng.normal(size=(n, n)))[0]
+    return q @ np.diag(rng.uniform(0.1, 5, n)) @ q.T
+
+
+def matrices(n):
+    a, x = rng.normal(size=(n, n)), rng.normal(size=n)
+    cond, b = np.linalg.cond(a, 2), a @ x
+    e = rng.normal(size=(n, n))
+    e *= rng.uniform(0, 0.9) / (cond * norm(e, 2)) * norm(a, 2)
+    db = rng.normal(size=n) * 0.1
+    dx = np.linalg.solve(a + e, b + db) - x
+    eps, y = norm(e, 2) / norm(a, 2), x + rng.normal(size=n)
+    yield norm(dx) / norm(x) / (cond / (1 - cond * eps) * (norm(db) / norm(b) + eps))
+    yield norm(b - a @ y) / norm(b) / cond / (norm(y - x) / norm(x))
+    s = spd(n)
+    lo, hi = np.linalg.eigvalsh(s)[[0, -1]]
+    yield norm(np.eye(n) - 2 / (lo + hi) * s, 2) / ((hi - lo) / (hi + lo))
+    r = s @ x
+    z = x - (r @ r) / (r @ s @ r) * r
+    yield (z @ s @ z) / (((hi - lo) / (hi + lo)) ** 2 * (x @ s @ x))
+    d, v = rng.normal(size=n), rng.normal(size=(n, n))
+    pert = rng.normal(size=(n, n)) * 0.1
+    mu = np.linalg.eigvals(v @ np.diag(d) @ np.linalg.inv(v) + pert)
+    # the coordinates have the maximum norm
+    yield max(min(abs(d - t)) for t in mu) / (
+        np.linalg.cond(v, np.inf) * norm(pert, np.inf))
+
+
+table = list(zip(*(matrices(n) for n in rng.integers(2, 8, 200))))
+for i, (name, sharp) in enumerate([
+        ("relative_error_le", False), ("residual_le_relative_error", False),
+        ("norm_one_sub_optimal_smul_le", True), ("steepest_descent_energy_le", False),
+        ("bauer_fike", False)]):
+    report(name, table[i], sharp)
+k = np.diag([1.0, 9.0])
+x = np.array([9.0, 1.0])  # the worst start of the steepest descent
+r = k @ x
+z = x - (r @ r) / (r @ k @ r) * r
+report("steepest_descent, worst start", [(z @ k @ z) / (0.8**2 * (x @ k @ x))], sharp=True)
+
+sys.exit(failed)

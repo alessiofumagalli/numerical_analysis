@@ -32,7 +32,7 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 lake exe cache get
 ./check.sh            # build, axioms, LaTeX against Lean, linters
 scripts/recheck.sh    # every proof again with independent kernels (needs bubblewrap)
-cd blueprint/src && latexmk -pdf print.tex
+./blueprint/build.sh  # the PDF, in blueprint/numerical_analysis.pdf
 ```
 
 ## What is checked
@@ -49,6 +49,7 @@ The jobs marked with a star run every night, the other ones also at every push.
 | Do the main theorems say what they should? | [`Challenge.lean`](Challenge.lean) has only statements and definitions and imports only mathlib: it is the file to read. `lake comparator --paranoid`* checks that [`Solution.lean`](Solution.lean) proves exactly those statements |
 | Can the hypotheses be satisfied? Do the definitions mean what they should? | `NumericalAnalysisTest` (`lake test`): numbers computed by hand, meshes and exact solutions that satisfy the hypotheses, examples where a hypothesis does not hold and the conclusion is false |
 | Is everything tested? | `scripts/coverage.lean`, at every push: each definition and each theorem needs two tests, or the check fails. There are no exceptions |
+| Are the constants the right ones? | `scripts/numerics.py`, at every push: bounds on random simplices, polynomials, matrices and on a mesh, computed again without Lean. Where a constant is optimal the two sides are equal |
 | Does the LaTeX say what Lean proves? | `blueprint/check.py`: the same declarations, and every result used by a proof is cited |
 | Does a theorem repeat another one? | `scripts/redundant.lean`: no theorem follows in one step from another one of the library, unless its proof says so |
 | Is the code clean? | `lake lint` and the linters of mathlib |
