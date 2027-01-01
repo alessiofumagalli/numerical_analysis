@@ -50,6 +50,7 @@ public import NumericalAnalysis.FiniteElement.MimeticSimplex
 public import NumericalAnalysis.FiniteElement.MiniStokes
 public import NumericalAnalysis.FiniteElement.Nedelec
 public import NumericalAnalysis.FiniteElement.NedelecInterpolation
+public import NumericalAnalysis.FiniteElement.NormalNormal
 public import NumericalAnalysis.FiniteElement.OneDimensional
 public import NumericalAnalysis.FiniteElement.PolynomialStress
 public import NumericalAnalysis.FiniteElement.QuasiInterpolation

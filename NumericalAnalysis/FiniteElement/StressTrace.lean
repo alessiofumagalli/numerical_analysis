@@ -32,22 +32,6 @@ variable {n : ℕ} {𝒯 κ V : Type*} [NormedAddCommGroup V] [InnerProductSpace
   {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓑 𝓝 : Set (Set V)} {f : 𝒯 → V → V}
   {S : 𝒯 → V → V →L[ℝ] V} {s : κ → 𝒯 → V → V} {s' : κ → 𝒯 → V → V →L[ℝ] V}
 
-omit [FiniteDimensional ℝ V] in
-/-- The stress is continuous on each simplex. -/
-theorem IsEquilibrated.continuousOn_stress (h : IsEquilibrated b 𝓝 o f S s s') (K : 𝒯) :
-    ContinuousOn (S K) (convexHull ℝ (Set.range (b K))) := by
-  have h1 : ContinuousOn (fun x => ∑ i, (innerSL ℝ (s i K x)).smulRight (o i))
-      (convexHull ℝ (Set.range (b K))) := continuousOn_finsetSum _ fun i _ =>
-    (((StrongDual.smulRightL ℝ V V).flip (o i)).continuous.comp
-      (innerSL ℝ).continuous).comp_continuousOn fun x hx =>
-        (h.hasFDerivWithinAt i K x hx).continuousWithinAt
-  refine h1.congr fun x hx => ContinuousLinearMap.ext fun w => ?_
-  rw [← o.sum_repr (S K x w)]
-  refine Eq.trans (sum_congr rfl fun i _ => ?_)
-    (map_sum (ContinuousLinearMap.apply ℝ V w) _ univ).symm
-  rw [o.repr_apply_apply, ← h.row i K x hx]
-  rfl
-
 variable [Fintype 𝒯] [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure]
   {β : ℝ}
 

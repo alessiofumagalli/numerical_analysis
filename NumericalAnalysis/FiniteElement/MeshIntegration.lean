@@ -17,6 +17,7 @@ of the coordinate opposite to the face is the same, up to the sign.
 
 * `measureReal_convexHull_eq_of_face_eq`: the ratio of their volumes.
 * `IsConformingMesh`: interior faces belong to two simplices, on opposite sides.
+* `IsConformingMesh.sum_eq_zero`: cancellation on the common faces.
 * `sum_divergence_eq_zero`: **the divergence theorem on a mesh**, for piecewise `C¹` fields with
   continuous normal averages.
 * `sum_integral_divergence_smul`, `sum_integral_mul_divergence`: **integration by parts**.
@@ -109,6 +110,29 @@ theorem IsConformingMesh.volume_mul_coord {𝓑 : Set (Set V)} (hb : IsConformin
     coord_linear_eq_of_face_eq h]
   linear_combination (-μ.real (convexHull ℝ (Set.range (b K))) * ((b K).coord i).linear w) * h1
 
+omit [MeasurableSpace V] [BorelSpace V] in
+/-- **Cancellation on the common faces**: a sum on all the faces of all the simplices is zero, if
+the terms of the two sides of a face are opposite, and zero on the boundary. -/
+theorem IsConformingMesh.sum_eq_zero [Fintype 𝒯] {𝓑 : Set (Set V)} (hb : IsConformingMesh b 𝓑)
+    {f : 𝒯 × Fin (n + 2) → ℝ}
+    (hpair : ∀ p q, q ≠ p → meshFace b q.1 q.2 = meshFace b p.1 p.2 → f p + f q = 0)
+    (hbd : ∀ p, meshFace b p.1 p.2 ∈ 𝓑 → f p = 0) : ∑ p, f p = 0 := by
+  classical
+  rw [← sum_filter_add_sum_filter_not univ fun p => meshFace b p.1 p.2 ∈ 𝓑]
+  rw [Finset.sum_eq_zero fun p hp => hbd p (mem_filter.1 hp).2, zero_add]
+  have hS : ∀ p ∈ univ.filter fun p : 𝒯 × Fin (n + 2) => ¬meshFace b p.1 p.2 ∈ 𝓑,
+      ∃ q : 𝒯 × Fin (n + 2), (q ≠ p ∧ meshFace b q.1 q.2 = meshFace b p.1 p.2) ∧
+        ∀ q', q' ≠ p ∧ meshFace b q'.1 q'.2 = meshFace b p.1 p.2 → q' = q := fun p hp =>
+    hb.existsUnique p.1 p.2 (mem_filter.1 hp).2
+  choose! g hg hgu using hS
+  have hmem : ∀ p ∈ univ.filter fun p : 𝒯 × Fin (n + 2) => ¬meshFace b p.1 p.2 ∈ 𝓑,
+      g p ∈ univ.filter fun p : 𝒯 × Fin (n + 2) => ¬meshFace b p.1 p.2 ∈ 𝓑 := fun p hp => by
+    rw [mem_filter, (hg p hp).2]
+    exact ⟨mem_univ _, (mem_filter.1 hp).2⟩
+  exact sum_involution (fun p _ => g p) (fun p hp => hpair p _ (hg p hp).1 (hg p hp).2)
+    (fun p hp _ => (hg p hp).1) hmem
+    fun p hp => (hgu _ (hmem p hp) p ⟨(hg p hp).1.symm, (hg p hp).2.symm⟩).symm
+
 /-- **The divergence theorem on a mesh**: the fields have the same normal averages on the two sides
 of a face, and zero on the boundary. -/
 theorem sum_divergence_eq_zero [Fintype 𝒯] {𝓑 : Set (Set V)} (hb : IsConformingMesh b 𝓑)
@@ -153,22 +177,9 @@ theorem sum_divergence_eq_zero [Fintype 𝒯] {𝓑 : Set (Set V)} (hb : IsConfo
         (-μ.real (convexHull ℝ (Set.range (b K)))) fun x => ((b K).coord i).linear (v L x)
       simpa only [smul_eq_mul, neg_mul] using h3
     rw [h2, add_neg_cancel]
-  rw [← sum_filter_add_sum_filter_not univ fun p => meshFace b p.1 p.2 ∈ 𝓑]
-  rw [sum_eq_zero fun p hp => by
+  exact hb.sum_eq_zero hpair fun p hp => by
     simp only [f]
-    rw [hbd p.1 p.2 (mem_filter.1 hp).2, mul_zero], zero_add]
-  have hS : ∀ p ∈ univ.filter fun p : 𝒯 × Fin (n + 2) => ¬meshFace b p.1 p.2 ∈ 𝓑,
-      ∃ q : 𝒯 × Fin (n + 2), (q ≠ p ∧ meshFace b q.1 q.2 = meshFace b p.1 p.2) ∧
-        ∀ q', q' ≠ p ∧ meshFace b q'.1 q'.2 = meshFace b p.1 p.2 → q' = q := fun p hp =>
-    hb.existsUnique p.1 p.2 (mem_filter.1 hp).2
-  choose! g hg hgu using hS
-  have hmem : ∀ p ∈ univ.filter fun p : 𝒯 × Fin (n + 2) => ¬meshFace b p.1 p.2 ∈ 𝓑,
-      g p ∈ univ.filter fun p : 𝒯 × Fin (n + 2) => ¬meshFace b p.1 p.2 ∈ 𝓑 := fun p hp => by
-    rw [mem_filter, (hg p hp).2]
-    exact ⟨mem_univ _, (mem_filter.1 hp).2⟩
-  exact sum_involution (fun p _ => g p) (fun p hp => hpair p _ (hg p hp).1 (hg p hp).2)
-    (fun p hp _ => (hg p hp).1) hmem
-    fun p hp => (hgu _ (hmem p hp) p ⟨(hg p hp).1.symm, (hg p hp).2.symm⟩).symm
+    rw [hbd p.1 p.2 hp, mul_zero]
 
 /-- **Integration by parts on a mesh**, with one integral: only the normal components of the field
 `v` are continuous across the faces, and `q v · n` is zero on the boundary. -/

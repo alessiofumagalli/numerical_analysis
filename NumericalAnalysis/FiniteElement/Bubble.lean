@@ -192,16 +192,29 @@ theorem simplexAverage_sum_mul_sq {κ : Type*} [Fintype κ] [DecidableEq κ] {p 
   simp only [h3]
   rw [← mul_sum, sum_add_distrib, ← sum_mul, sq]
 
-/-- **The norm of an affine function** from its values at the vertices. -/
-theorem simplexAverage_affine_sq (b : AffineBasis (Fin (n + 1)) ℝ X) (g : X →ᵃ[ℝ] ℝ) :
-    simplexAverage b (fun x => g x ^ 2) =
-      ((n + 1) * (n + 2) : ℝ)⁻¹ * ((∑ i, g (b i)) ^ 2 + ∑ i, g (b i) ^ 2) := by
-  have := b.finiteDimensional
-  rw [← simplexAverage_sum_mul_sq (fun i => (b.coord i).continuous_of_finiteDimensional)
-    (simplexAverage_coord_mul_coord b) fun i => g (b i)]
-  refine congrArg _ (funext fun x => ?_)
-  rw [affine_apply_eq_sum b g x]
-  simp only [smul_eq_mul, mul_comm]
+/-- **The norm of an affine function** from its values at the vertices, also on a face. -/
+theorem simplexAverage_affine_sq (p : Fin (n + 1) → X) (g : X →ᵃ[ℝ] ℝ) :
+    simplexAverage p (fun x => g x ^ 2) =
+      ((n + 1) * (n + 2) : ℝ)⁻¹ * ((∑ i, g (p i)) ^ 2 + ∑ i, g (p i) ^ 2) := by
+  -- the barycentric coordinates are the components of a point of the simplex of the unit vectors
+  have h1 : ∀ y : Fin n → ℝ, ∀ i, simplexPoint (fun i : Fin (n + 1) => (Pi.single i 1 :
+      Fin (n + 1) → ℝ)) y i = bary y i := fun y i => by
+    rw [simplexPoint, Finset.sum_apply]
+    simp [Pi.single_apply]
+  have h2 : ∀ i k, simplexAverage (fun i : Fin (n + 1) => (Pi.single i 1 : Fin (n + 1) → ℝ))
+      (fun x => x i * x k) = ((n + 1) * (n + 2) : ℝ)⁻¹ * (1 + if i = k then 1 else 0) :=
+    fun i k => by
+      simp only [simplexAverage, h1, smul_eq_mul]
+      rw [integral_bary_mul]
+      split_ifs <;> ring
+  rw [← simplexAverage_sum_mul_sq (fun i => continuous_apply i) h2 fun i => g (p i)]
+  have h3 : ∀ y, g (simplexPoint p y) = ∑ i, g (p i) * bary y i := fun y => by
+    have h4 : ∀ x, g x = g.linear x + g 0 := fun x => congrFun g.decomp x
+    rw [simplexPoint, h4, map_sum]
+    simp only [map_smul, h4 (p _), smul_eq_mul, add_mul, sum_add_distrib, ← mul_sum, sum_bary,
+      mul_one]
+    exact congrArg (· + g 0) (sum_congr rfl fun i _ => mul_comm _ _)
+  simp only [simplexAverage, h1, h3]
 
 /-- **The energy of the bubble**, in dimension `d = n + 1`. -/
 theorem simplexAverage_bubbleDeriv_sq (b : AffineBasis (Fin (n + 2)) ℝ X) (w : X) :

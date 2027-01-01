@@ -29,15 +29,6 @@ namespace NumericalAnalysis
 variable {n : ℕ} {𝒯 V J : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓑 : Set (Set V)}
 
-/-- The gradient of an affine function. -/
-noncomputable def affineGrad (g : V →ᵃ[ℝ] ℝ) : V :=
-  haveI := FiniteDimensional.completeSpace ℝ V
-  (InnerProductSpace.toDual ℝ V).symm g.linear.toContinuousLinearMap
-
-theorem inner_affineGrad (g : V →ᵃ[ℝ] ℝ) (v : V) : inner ℝ (affineGrad g) v = g.linear v :=
-  haveI := FiniteDimensional.completeSpace ℝ V
-  InnerProductSpace.toDual_symm_apply
-
 theorem sum_linear_mul_linear [Fintype J] (e : OrthonormalBasis J ℝ V) (g w : V →ᵃ[ℝ] ℝ) :
     ∑ k, g.linear (e k) * w.linear (e k) = w.linear (affineGrad g) := by
   conv_rhs => rw [← e.sum_repr (affineGrad g), map_sum]

@@ -11,7 +11,8 @@ public import Mathlib
 # Derivatives of the barycentric coordinates
 
 For an affine basis `b`, the derivatives `(b.coord i).linear` of the barycentric coordinates have
-sum zero, and they recover a vector from its components along the edges.
+sum zero, and they recover a vector from its components along the edges. In a Euclidean space they
+are the products with the gradients `affineGrad`, normal to the faces.
 -/
 
 @[expose] public section
@@ -144,5 +145,36 @@ theorem norm_sub_le_of_mem_convexHull {b : AffineBasis ι ℝ X} {h : ℝ}
   obtain ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, h1⟩ := convexHull_exists_dist_ge2 hx hy
   rw [dist_eq_norm, dist_eq_norm] at h1
   exact h1.trans (hh i j)
+
+/-! ### Gradients -/
+
+section Gradient
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+
+/-- The gradient of an affine function. -/
+noncomputable def affineGrad (g : V →ᵃ[ℝ] ℝ) : V :=
+  haveI := FiniteDimensional.completeSpace ℝ V
+  (InnerProductSpace.toDual ℝ V).symm g.linear.toContinuousLinearMap
+
+theorem inner_affineGrad (g : V →ᵃ[ℝ] ℝ) (v : V) : inner ℝ (affineGrad g) v = g.linear v :=
+  haveI := FiniteDimensional.completeSpace ℝ V
+  InnerProductSpace.toDual_symm_apply
+
+theorem sum_affineGrad_coord (b : AffineBasis ι ℝ V) : ∑ a, affineGrad (b.coord a) = 0 :=
+  ext_inner_right ℝ fun w => by
+    simp only [sum_inner, inner_affineGrad, sum_coord_linear, inner_zero_left]
+
+omit [Fintype ι] in
+/-- The gradient of a coordinate is not zero. -/
+theorem affineGrad_coord_ne_zero [Nontrivial ι] (b : AffineBasis ι ℝ V) (i : ι) :
+    affineGrad (b.coord i) ≠ 0 := fun h => by
+  obtain ⟨j, hj⟩ := exists_ne i
+  have h1 := inner_affineGrad (b.coord i) (b i - b j)
+  rw [h, inner_zero_left, coord_linear_sub, b.coord_apply_eq, b.coord_apply_ne hj.symm,
+    sub_zero] at h1
+  exact zero_ne_one h1
+
+end Gradient
 
 end NumericalAnalysis

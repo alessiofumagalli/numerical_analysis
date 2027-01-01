@@ -137,10 +137,6 @@ noncomputable def faceStress (b : AffineBasis (Fin (n + 2)) ℝ V) (Ω : V →L[
 
 variable {b : AffineBasis (Fin (n + 2)) ℝ V} {m : Fin (n + 2) → ℝ}
 
-theorem sum_affineGrad_coord (b : AffineBasis (Fin (n + 2)) ℝ V) :
-    ∑ a, affineGrad (b.coord a) = 0 := ext_inner_right ℝ fun w => by
-  simp only [sum_inner, inner_affineGrad, sum_coord_linear, inner_zero_left]
-
 /-- The component of a row along the gradient of a coordinate, in a vertex. -/
 theorem coord_rowL_faceStress_vertex (e : V) (j a : Fin (n + 2)) :
     (b.coord j).linear (rowL e (faceStress b Ω m (b a))) =
