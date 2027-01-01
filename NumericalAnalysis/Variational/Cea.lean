@@ -6,6 +6,7 @@ Authors: Alessio Fumagalli
 module
 
 public import NumericalAnalysis.Analysis.Inequalities
+public import NumericalAnalysis.LinearAlgebra.FormNorm
 
 /-!
 # Galerkin orthogonality and Céa's lemma
@@ -59,13 +60,11 @@ theorem cea_symmetric (a : V →L[ℝ] V →L[ℝ] ℝ) (f : V →L[ℝ] ℝ)
   have horth : a (u - uh) (uh - vh) = 0 :=
     galerkin_orthogonality a f Vh hu huh _ (Vh.sub_mem huh_mem hvh)
   have hbest : a (u - uh) (u - uh) ≤ a (u - vh) (u - vh) := by
-    have h : a (u - vh) (u - vh) = a (u - uh) (u - uh) + a (uh - vh) (uh - vh) := by
-      rw [← sub_add_sub_cancel u uh vh]
-      simp only [map_add, add_apply, horth, hsymm (uh - vh) (u - uh)]
-      ring
-    have h1 := hcoer (uh - vh)
-    have h2 : 0 ≤ α * ‖uh - vh‖ ^ 2 := by positivity
-    linarith
+    let B : LinearMap.BilinForm ℝ V := (ContinuousLinearMap.coeLM ℝ) ∘ₗ (a : V →ₗ[ℝ] V →L[ℝ] ℝ)
+    have h1 := (galerkin_energy_le (B := B) (u := u) (w := vh) (uh := uh) ⟨hsymm⟩
+      (fun v => (by positivity : 0 ≤ α * ‖v‖ ^ 2).trans (hcoer v)) le_rfl
+      (by rw [zero_mul]; exact (abs_eq_zero.2 horth).le)).1
+    rwa [zero_pow two_ne_zero, add_zero] at h1
   refine ⟨hbest, ?_⟩
   have hbound : a (u - vh) (u - vh) ≤ ‖a‖ * ‖u - vh‖ * ‖u - vh‖ :=
     (Real.le_norm_self _).trans (a.le_opNorm₂ _ _)

@@ -16,8 +16,8 @@ orthogonality of the error is used. `K_h` is the kernel of the discrete constrai
 
 ## Main results
 
-* `norm_sub_le_of_mem_affine_kernel`: error of `uh` with a function `zh` that has the same discrete
-  constraint as `u`, for instance its image by a Fortin operator.
+* `norm_sub_le_of_residual`, `norm_sub_le_of_mem_affine_kernel`: error of `uh` with a function `zh`
+  that has the same discrete constraint as `u`, for instance its image by a Fortin operator.
 * `norm_sub_le_of_kernel_le`: if `K_h ⊆ K` the error of `uh` does not depend on `p`.
 * `norm_multiplier_sub_projection_le`: superconvergence of `ph` to the projection of `p`.
 * `abs_dual_error_le`: duality estimate for a functional of the error.
@@ -36,39 +36,48 @@ variable {V Q : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddComm
   [NormedSpace ℝ Q] {a : V →L[ℝ] V →L[ℝ] ℝ} {b : V →L[ℝ] Q →L[ℝ] ℝ} {Vh : Submodule ℝ V}
   {Qh : Submodule ℝ Q} {α β : ℝ} {u uh : V} {p ph : Q}
 
-/-- The error of `uh` when `zh` has the same discrete constraint as `u`. -/
-theorem norm_sub_le_of_mem_affine_kernel (hα : 0 < α)
-    (ha : ∀ v ∈ Vh, (∀ q ∈ Qh, b v q = 0) → α * ‖v‖ ^ 2 ≤ a v v) (huh : uh ∈ Vh) (hph : ph ∈ Qh)
-    (h1 : ∀ v ∈ Vh, a (u - uh) v + b v (p - ph) = 0) (h2 : ∀ q ∈ Qh, b (u - uh) q = 0) {zh : V}
-    (hzh : zh ∈ Vh) (hz : ∀ q ∈ Qh, b (u - zh) q = 0) {qh : Q} (hqh : qh ∈ Qh) :
-    ‖u - uh‖ ≤ (1 + ‖a‖ / α) * ‖u - zh‖ + ‖b‖ / α * ‖p - qh‖ := by
+/-- The error of `uh` when `zh` has the same discrete constraint as `u`, with a residual `δ`. -/
+theorem norm_sub_le_of_residual (hα : 0 < α)
+    (ha : ∀ v ∈ Vh, (∀ q ∈ Qh, b v q = 0) → α * ‖v‖ ^ 2 ≤ a v v) (huh : uh ∈ Vh)
+    (h2 : ∀ q ∈ Qh, b (u - uh) q = 0) {zh : V} (hzh : zh ∈ Vh) (hz : ∀ q ∈ Qh, b (u - zh) q = 0)
+    {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ : ∀ v ∈ Vh, (∀ q ∈ Qh, b v q = 0) → |a (u - uh) v| ≤ δ * ‖v‖) :
+    ‖u - uh‖ ≤ (1 + ‖a‖ / α) * ‖u - zh‖ + δ / α := by
   have hw : ∀ q ∈ Qh, b (uh - zh) q = 0 := fun q hq => by
     have h3 := h2 q hq
     have h4 := hz q hq
     simp only [map_sub, sub_apply] at h3 h4 ⊢
     linarith
   have hmem : uh - zh ∈ Vh := Vh.sub_mem huh hzh
-  have hkey : ‖uh - zh‖ ≤ (‖a‖ * ‖u - zh‖ + ‖b‖ * ‖p - qh‖) / α := by
+  have hkey : ‖uh - zh‖ ≤ (‖a‖ * ‖u - zh‖ + δ) / α := by
     rw [le_div_iff₀ hα, mul_comm]
     refine mul_le_of_mul_sq_le (norm_nonneg _) (by positivity) ?_
-    have h3 := h1 _ hmem
-    have h4 := hw _ (Qh.sub_mem hph hqh)
-    have h5 : a (uh - zh) (uh - zh) = a (u - zh) (uh - zh) + b (uh - zh) (p - qh) := by
-      have h6 : a (uh - zh) (uh - zh) = a (u - zh) (uh - zh) - a (u - uh) (uh - zh) := by
-        rw [← sub_apply, ← map_sub, sub_sub_sub_cancel_left]
-      have h7 : b (uh - zh) (p - qh) = b (uh - zh) (p - ph) + b (uh - zh) (ph - qh) := by
-        rw [← map_add, sub_add_sub_cancel]
-      linarith
     calc α * ‖uh - zh‖ ^ 2 ≤ a (uh - zh) (uh - zh) := ha _ hmem hw
-      _ = a (u - zh) (uh - zh) + b (uh - zh) (p - qh) := h5
-      _ ≤ ‖a‖ * ‖u - zh‖ * ‖uh - zh‖ + ‖b‖ * ‖uh - zh‖ * ‖p - qh‖ :=
-          add_le_add ((Real.le_norm_self _).trans (a.le_opNorm₂ _ _))
-            ((Real.le_norm_self _).trans (b.le_opNorm₂ _ _))
+      _ = a (u - zh) (uh - zh) - a (u - uh) (uh - zh) := by
+          rw [← sub_apply, ← map_sub, sub_sub_sub_cancel_left]
+      _ ≤ ‖a‖ * ‖u - zh‖ * ‖uh - zh‖ + δ * ‖uh - zh‖ :=
+          sub_eq_add_neg (a (u - zh) (uh - zh)) _ ▸ add_le_add
+            ((Real.le_norm_self _).trans (a.le_opNorm₂ _ _)) (neg_le.1 (abs_le.1 (hδ _ hmem hw)).1)
       _ = _ := by ring
   calc ‖u - uh‖ ≤ ‖u - zh‖ + ‖uh - zh‖ := by
         rw [norm_sub_rev uh zh]; exact norm_sub_le_norm_sub_add_norm_sub u zh uh
-    _ ≤ ‖u - zh‖ + (‖a‖ * ‖u - zh‖ + ‖b‖ * ‖p - qh‖) / α := by gcongr
+    _ ≤ ‖u - zh‖ + (‖a‖ * ‖u - zh‖ + δ) / α := by gcongr
     _ = _ := by ring
+
+/-- The error of `uh` when `zh` has the same discrete constraint as `u`. -/
+theorem norm_sub_le_of_mem_affine_kernel (hα : 0 < α)
+    (ha : ∀ v ∈ Vh, (∀ q ∈ Qh, b v q = 0) → α * ‖v‖ ^ 2 ≤ a v v) (huh : uh ∈ Vh) (hph : ph ∈ Qh)
+    (h1 : ∀ v ∈ Vh, a (u - uh) v + b v (p - ph) = 0) (h2 : ∀ q ∈ Qh, b (u - uh) q = 0) {zh : V}
+    (hzh : zh ∈ Vh) (hz : ∀ q ∈ Qh, b (u - zh) q = 0) {qh : Q} (hqh : qh ∈ Qh) :
+    ‖u - uh‖ ≤ (1 + ‖a‖ / α) * ‖u - zh‖ + ‖b‖ / α * ‖p - qh‖ := by
+  rw [div_mul_eq_mul_div ‖b‖]
+  refine norm_sub_le_of_residual hα ha huh h2 hzh hz (by positivity) fun v hv hv0 => ?_
+  have h3 : a (u - uh) v = -b v (p - qh) := by
+    have h4 := h1 v hv
+    have h5 := hv0 _ (Qh.sub_mem hph hqh)
+    rw [← sub_add_sub_cancel p qh ph, map_add, ← neg_sub ph qh, map_neg, h5] at h4
+    linarith
+  rw [h3, abs_neg, mul_right_comm]
+  exact b.le_opNorm₂ _ _
 
 /-- If the discrete kernel is contained in the kernel, the term with `p` is absent. -/
 theorem norm_sub_le_of_mem_affine_kernel' (hα : 0 < α)
@@ -77,26 +86,11 @@ theorem norm_sub_le_of_mem_affine_kernel' (hα : 0 < α)
     (h1 : ∀ v ∈ Vh, a (u - uh) v + b v (p - ph) = 0) (h2 : ∀ q ∈ Qh, b (u - uh) q = 0) {zh : V}
     (hzh : zh ∈ Vh) (hz : ∀ q ∈ Qh, b (u - zh) q = 0) :
     ‖u - uh‖ ≤ (1 + ‖a‖ / α) * ‖u - zh‖ := by
-  have hw : ∀ q ∈ Qh, b (uh - zh) q = 0 := fun q hq => by
-    have h3 := h2 q hq
-    have h4 := hz q hq
-    simp only [map_sub, sub_apply] at h3 h4 ⊢
-    linarith
-  have hmem : uh - zh ∈ Vh := Vh.sub_mem huh hzh
-  have h3 := h1 _ hmem
-  rw [hK _ hmem hw, add_zero] at h3
-  have hkey : ‖uh - zh‖ ≤ ‖a‖ * ‖u - zh‖ / α := by
-    rw [le_div_iff₀ hα, mul_comm]
-    refine mul_le_of_mul_sq_le (norm_nonneg _) (by positivity) ?_
-    calc α * ‖uh - zh‖ ^ 2 ≤ a (uh - zh) (uh - zh) := ha _ hmem hw
-      _ = a (u - zh) (uh - zh) - a (u - uh) (uh - zh) := by
-          rw [← sub_apply, ← map_sub, sub_sub_sub_cancel_left]
-      _ ≤ ‖a‖ * ‖u - zh‖ * ‖uh - zh‖ := by
-          rw [h3, sub_zero]; exact (Real.le_norm_self _).trans (a.le_opNorm₂ _ _)
-  calc ‖u - uh‖ ≤ ‖u - zh‖ + ‖uh - zh‖ := by
-        rw [norm_sub_rev uh zh]; exact norm_sub_le_norm_sub_add_norm_sub u zh uh
-    _ ≤ ‖u - zh‖ + ‖a‖ * ‖u - zh‖ / α := by gcongr
-    _ = _ := by ring
+  have h3 := norm_sub_le_of_residual hα ha huh h2 hzh hz le_rfl fun v hv hv0 => by
+    have h4 := h1 v hv
+    rw [hK v hv hv0, add_zero] at h4
+    rw [h4, abs_zero, zero_mul]
+  rwa [zero_div, add_zero] at h3
 
 /-- With a Fortin operator `Π` and `K_h ⊆ K`, `uh` is as close to `u` as `Π u`. -/
 theorem IsFortin.norm_sub_le {Pi : V →L[ℝ] V} {C : ℝ} (h : IsFortin b Vh Qh Pi C) (hα : 0 < α)

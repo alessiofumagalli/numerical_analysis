@@ -1,0 +1,28 @@
+/-
+Copyright (c) 2027 Alessio Fumagalli. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alessio Fumagalli
+-/
+import NumericalAnalysis.Variational.HellingerReissner
+
+/-! The hypotheses on the discrete stresses can be satisfied, with a rotation that is not zero. -/
+
+open scoped InnerProductSpace
+
+namespace NumericalAnalysis.Test
+
+/-- Stresses with two components: the first one is the deviatoric part and sees the rotation, the
+second one is the trace and the divergence. -/
+example : IsStableStress (LinearMap.fst ℝ ℝ ℝ) (LinearMap.snd ℝ ℝ ℝ) (LinearMap.snd ℝ ℝ ℝ) 2 ⊤ ⊤ ⊤
+    0 1 1 where
+  trace_nonneg := le_rfl
+  div_nonneg := zero_le_one
+  asym_nonneg := zero_le_one
+  div_mem _ _ := Submodule.mem_top
+  trace_le τ _ h := by rw [zero_mul]; exact h.le
+  exists_stress v _ r _ := ⟨(r, v), Submodule.mem_top, fun _ _ => rfl, fun _ _ => rfl, by
+    have h : ‖r‖ ^ 2 + ‖v‖ ^ 2 / 2 ≤ (1 * ‖v‖ + 1 * ‖r‖) ^ 2 := by
+      nlinarith [norm_nonneg r, norm_nonneg v, mul_nonneg (norm_nonneg r) (norm_nonneg v)]
+    exact Real.sqrt_le_iff.2 ⟨by positivity, h⟩⟩
+
+end NumericalAnalysis.Test

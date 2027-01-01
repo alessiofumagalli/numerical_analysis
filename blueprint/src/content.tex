@@ -2038,15 +2038,47 @@ $\alpha\norm e^2\le a(e,e)=a(e,u-v_h)\le\norm a\norm e\norm{u-v_h}$.
 \uses{mul_le_of_mul_sq_le, galerkin_orthogonality}
 \mathlib{map_sub, map_add, sub_add_sub_cancel, Submodule.sub_mem, Real.le_norm_self, ContinuousLinearMap.le_opNorm₂}
 \end{proof}
+\subsection*{The energy of a semidefinite form}\label{sec:seminorm}
+\begin{definition}\lean{formNorm}
+Let $A$ be a symmetric bilinear form on a real vector space $W$, with $A(v,v)\ge0$. Its seminorm is $\abs v_A=A(v,v)^{1/2}$.
+\end{definition}
+\begin{lemma}\lean{formNorm_nonneg, formNorm_sq, formNorm_sub_comm, abs_le_formNorm_mul, formNorm_add_le, formNorm_sub_le}
+$\abs{A(v,w)}\le\abs v_A\abs w_A$ and $\abs{v+w}_A\le\abs v_A+\abs w_A$.
+\end{lemma}
+\begin{proof}
+The first one is the Cauchy--Schwarz inequality for semidefinite forms, and implies the second.
+\uses{formNorm, formNorm_nonneg, formNorm_sq, abs_le_formNorm_mul, formNorm_add_le}
+\mathlib{LinearMap.BilinForm.apply_sq_le_of_symm, Real.abs_le_sqrt}
+\end{proof}
+\begin{theorem}[Best approximation with a residual]\label{thm:energyresidual}\lean{galerkin_pythagoras, galerkin_energy_le}
+For all $u,w,u_h\in W$
+\[ A(u-w,u-w)=A(u-u_h,u-u_h)+2A(u-u_h,u_h-w)+A(u_h-w,u_h-w). \]
+If $\abs{A(u-u_h,u_h-w)}\le s\,\abs{u_h-w}_A$ with $s\ge0$, then
+\[ \abs{u-u_h}_A^2\le\abs{u-w}_A^2+s^2,\qquad\abs{u_h-w}_A\le\abs{u-w}_A+s . \]
+\end{theorem}
+\begin{proof}
+With $\delta=\abs{u_h-w}_A$ the first claim gives $\abs{u-u_h}_A^2\le\abs{u-w}_A^2+2s\delta-\delta^2\le\abs{u-w}_A^2+s^2$. Moreover $\delta^2=A(u-w,u_h-w)-A(u-u_h,u_h-w)\le(\abs{u-w}_A+s)\delta$.
+\uses{formNorm_sq, formNorm_nonneg, abs_le_formNorm_mul}
+\mathlib{LinearMap.BilinForm.add_left, LinearMap.BilinForm.add_right}
+\end{proof}
+For a Galerkin method $s=0$, and the discrete solution is the best one in energy. A consistency error, or a multiplier that is not in the discrete space, gives $s>0$.
+\begin{lemma}\lean{existsUnique_of_pos}
+Let $V_h\subset W$ have finite dimension, and let $B$ be a bilinear form such that $B(v,v)\le0$ only for $v=0$ in $V_h$. For every linear $l$ on $V_h$ there is exactly one $u\in V_h$ with $B(u,\cdot)=l$ on $V_h$.
+\end{lemma}
+\begin{proof}
+$u\mapsto B(u,\cdot)$ is injective from $V_h$ to its dual, which has the same dimension.
+\mathlib{LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Subspace.dual_finrank_eq}
+\end{proof}
+
+\subsection*{C\'ea's lemma for symmetric forms}
 \begin{theorem}\lean{cea_symmetric}
-If moreover $a$ is symmetric, then for all $v_h\in V_h$ one has
+If the form $a$ of C\'ea's lemma is symmetric, then for all $v_h\in V_h$ one has
 $a(u-u_h,u-u_h)\le a(u-v_h,u-v_h)$ and
 $\norm{u-u_h}\le\sqrt{\norm a/\alpha}\,\norm{u-v_h}$.
 \end{theorem}
 \begin{proof}
-By orthogonality $a(u-v_h,u-v_h)=a(u-u_h,u-u_h)+a(u_h-v_h,u_h-v_h)$, and the last term is
-nonnegative. Bound the two sides by coercivity and continuity.
-\uses{galerkin_orthogonality}
+Theorem~\ref{thm:energyresidual} with $s=0$, by orthogonality. Bound the two sides by coercivity and continuity.
+\uses{galerkin_energy_le, galerkin_orthogonality}
 \mathlib{ContinuousLinearMap.le_opNorm₂, Real.le_sqrt_of_sq_le}
 \end{proof}
 \begin{definition}\lean{UniformInfSup}
@@ -2212,25 +2244,7 @@ Interior penalties for discontinuous elements are in \cite{Wheeler78} and \cite{
 \end{remark}
 
 \subsection*{Virtual element methods}
-\begin{definition}\lean{formNorm}
-Let $A$ be a symmetric bilinear form on a real vector space $W$, with $A(v,v)\ge0$. Its seminorm is $\abs v_A=A(v,v)^{1/2}$.
-\end{definition}
-\begin{lemma}\lean{formNorm_nonneg, formNorm_sq, formNorm_sub_comm, abs_le_formNorm_mul, formNorm_add_le, formNorm_sub_le}
-$\abs{A(v,w)}\le\abs v_A\abs w_A$ and $\abs{v+w}_A\le\abs v_A+\abs w_A$.
-\end{lemma}
-\begin{proof}
-The first one is the Cauchy--Schwarz inequality for semidefinite forms, and implies the second.
-\uses{formNorm, formNorm_nonneg, formNorm_sq, abs_le_formNorm_mul, formNorm_add_le}
-\mathlib{LinearMap.BilinForm.apply_sq_le_of_symm, Real.abs_le_sqrt}
-\end{proof}
-\begin{lemma}\lean{existsUnique_of_pos}
-Let $V_h\subset W$ have finite dimension, and let $B$ be a bilinear form such that $B(v,v)\le0$ only for $v=0$ in $V_h$. For every linear $l$ on $V_h$ there is exactly one $u\in V_h$ with $B(u,\cdot)=l$ on $V_h$.
-\end{lemma}
-\begin{proof}
-$u\mapsto B(u,\cdot)$ is injective from $V_h$ to its dual, which has the same dimension.
-\mathlib{LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Subspace.dual_finrank_eq}
-\end{proof}
-Let $W$ be the space of the functions defined element by element, $A$ the exact form, sum of those of the elements, $L\subset W$ the functions that are in the local virtual space of every element, $P\subset L$ those that are polynomials of degree $k$ on every element, and $V_h\subset L$ the discrete space.
+The seminorm $\abs\cdot_A$ of a semidefinite form is the one of Section~\ref{sec:seminorm}. Let $W$ be the space of the functions defined element by element, $A$ the exact form, sum of those of the elements, $L\subset W$ the functions that are in the local virtual space of every element, $P\subset L$ those that are polynomials of degree $k$ on every element, and $V_h\subset L$ the discrete space.
 \begin{definition}\lean{IsVirtualForm}
 $A_h$ is a virtual form with constants $\alpha_*,\alpha^*$ if it is symmetric on $L$ and
 \[ A_h(p,v)=A(p,v)\ \ (p\in P,\ v\in L),\qquad \alpha_*A(v,v)\le A_h(v,v)\le\alpha^*A(v,v)\ \ (v\in L). \]
@@ -4234,8 +4248,8 @@ $V$ is a Euclidean space of dimension $d$ with an orthonormal basis $(o_k)$, and
 \begin{definition}\lean{frob, symPart, hooke}
 $A:B=\sum_kAo_k\cdot Bo_k$ is the product of Frobenius, with $\abs A^2=A:A$. The \emph{strain} is $\varepsilon(A)=\frac12(A+A^T)$ and the \emph{stress} of an isotropic material is $\sigma(A)=2\mu\,\varepsilon(A)+\lambda\operatorname{tr}(A)\,I$, with the constants of Lam\'e $\mu$ and $\lambda$.
 \end{definition}
-\begin{lemma}\lean{frob_eq_trace, frob_comm, frob_add_left, frob_add_right, frob_smul_left, frob_smul_right, frob_id_left, frob_self, frob_adjoint_adjoint, frob_adjoint_left, trace_adjoint, symPart_add, symPart_smul, trace_symPart, adjoint_hooke}
-$A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilinear and symmetric, $I:A=\operatorname{tr}A$, $A:A=\sum_k\abs{Ao_k}^2$, $A^T:B^T=A:B$ and $A^T:B=\operatorname{tr}(AB)$. Moreover $\operatorname{tr}A^T=\operatorname{tr}\varepsilon(A)=\operatorname{tr}A$, the strain is linear in $A$, and the stress is symmetric.
+\begin{lemma}\lean{frob_eq_trace, frob_comm, frob_add_left, frob_add_right, frob_smul_left, frob_smul_right, frob_id_left, frob_self, frob_adjoint_adjoint, frob_adjoint_left, trace_adjoint, symPart_eq_selfAdjointPart, symPart_add, symPart_smul, adjoint_symPart, trace_symPart, adjoint_hooke}
+$A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilinear and symmetric, $I:A=\operatorname{tr}A$, $A:A=\sum_k\abs{Ao_k}^2$, $A^T:B^T=A:B$ and $A^T:B=\operatorname{tr}(AB)$. Moreover $\operatorname{tr}A^T=\operatorname{tr}\varepsilon(A)=\operatorname{tr}A$, the strain is linear in $A$, and strain and stress are symmetric. The strain is the self-adjoint part of \textsf{mathlib}.
 \end{lemma}
 \begin{proof}
 The trace of $L$ is $\sum_ko_k\cdot Lo_k$, and $\operatorname{tr}(LM)=\operatorname{tr}(ML)$.
@@ -4263,8 +4277,8 @@ $U$ is a real vector space of displacements. The strain $E:U\to X$ and the diver
 \begin{definition}\lean{elasticForm}
 $a(u,v)=2\mu\langle Eu,Ev\rangle+\lambda\langle Du,Dv\rangle$.
 \end{definition}
-\begin{lemma}\lean{elasticForm_self, elasticForm_sub_left, elasticForm_add_self, elasticForm_self_bounds}
-$a$ is bilinear and symmetric, $a(v,v)=2\mu\norm{Ev}^2+\lambda\norm{Dv}^2$, and if $\norm{Dv}\le c\norm{Ev}$ then $2\mu\norm{Ev}^2\le a(v,v)\le(2\mu+c^2\lambda)\norm{Ev}^2$.
+\begin{lemma}\lean{elasticForm_apply, elasticForm_self, elasticForm_isSymm, elasticForm_self_nonneg, elasticForm_self_bounds}
+$a$ is bilinear and symmetric, $a(v,v)=2\mu\norm{Ev}^2+\lambda\norm{Dv}^2\ge0$, and if $\norm{Dv}\le c\norm{Ev}$ then $2\mu\norm{Ev}^2\le a(v,v)\le(2\mu+c^2\lambda)\norm{Ev}^2$.
 \end{lemma}
 \begin{proof}
 The inner products are bilinear and symmetric.
@@ -4287,15 +4301,14 @@ $\lambda\norm{Du}^2=\lambda\langle Du,Dv\rangle=F(v)-2\mu\langle Eu,Ev\rangle\le
 \uses{elasticForm_self}
 \mathlib{abs_real_inner_le_norm, ContinuousLinearMap.le_opNorm}
 \end{proof}
-\begin{theorem}[C\'ea's lemma]\label{thm:elcea}\lean{elastic_pythagoras, elastic_cea, elastic_cea_strain}
+\begin{theorem}[C\'ea's lemma]\label{thm:elcea}\lean{elastic_cea, elastic_cea_strain}
 Let $u_h$ and $w$ satisfy $a(u-u_h,u_h-w)=0$, as for the Galerkin solution $u_h$ and every discrete $w$. Then
-\[ a(u-w,u-w)=a(u-u_h,u-u_h)+a(u_h-w,u_h-w)\ge a(u-u_h,u-u_h), \]
-and, if $\norm{D(u-w)}\le c\norm{E(u-w)}$,
+$a(u-u_h,u-u_h)\le a(u-w,u-w)$ and, if $\norm{D(u-w)}\le c\norm{E(u-w)}$,
 \[ \norm{E(u-u_h)}\le\sqrt{1+\frac{c^2\lambda}{2\mu}}\,\norm{E(u-w)} . \]
 \end{theorem}
 \begin{proof}
-$u-w=(u-u_h)+(u_h-w)$, and then the bounds of $a(v,v)$.
-\uses{elasticForm_add_self, elasticForm_self_bounds, elasticForm_self}
+Theorem~\ref{thm:energyresidual} with $s=0$, and then the bounds of $a(v,v)$.
+\uses{galerkin_energy_le, elasticForm_isSymm, elasticForm_self_nonneg, elasticForm_self_bounds, elasticForm_self}
 \end{proof}
 The factor is not bounded for $\lambda\to\infty$. This is not a defect of the proof:
 \begin{theorem}[Locking]\label{thm:locking}\lean{elastic_locking}
@@ -4304,19 +4317,30 @@ Let $\norm{Du}=0$, $a(u-u_h,u_h)=0$ and $\norm{Eu_h}\le C\norm{Du_h}$. Then
 \end{theorem}
 \begin{proof}
 $2\mu\norm{Eu_h}^2+\lambda\norm{Du_h}^2=2\mu\langle Eu,Eu_h\rangle$ and $\norm{Du_h}\ge\norm{Eu_h}/C$ give $(2\mu C^2+\lambda)\norm{Eu_h}^2\le2\mu C^2\norm{Eu}\norm{Eu_h}$. The second claim is the triangle inequality. In Lean the two inequalities are multiplied by $\lambda+2\mu C^2$.
-\uses{elasticForm_self, elasticForm_sub_left}
+\uses{elasticForm_self, elasticForm_apply}
 \mathlib{abs_real_inner_le_norm}
 \end{proof}
 Thus the discrete solution tends to zero with $\lambda\to\infty$ on a fixed mesh, whenever only zero has zero divergence in the discrete space. An example is in Theorem~\ref{thm:lockmesh}.
 
 \subsection*{Displacement and pressure}
 With the pressure $p=-\lambda Du$ the problem is $2\mu\langle Eu,Ev\rangle-\langle p,Dv\rangle=F(v)$, $\langle q,Du\rangle+\frac1\lambda\langle p,q\rangle=0$. $R$ is the space of the pressures, $P:R\to Y$ and $S:R\to Z$ are linear: $P$ is the pressure itself and $S$ a stabilization, which can be zero. Here $\lambda>0$.
+Functions on a mesh have a semidefinite inner product, and the next two constructions pass to the quotient by the vectors of norm zero.
+\begin{definition}\lean{prodL2}
+$J:Y\times Z\to Y/\!\!\sim\,\times\,Z/\!\!\sim$ maps a pair to the pair of its classes, with the sum of the two inner products.
+\end{definition}
+\begin{lemma}\label{lem:semidefinite}\lean{inner_prodL2, exists_projection}
+$\langle J(y,z),J(y',z')\rangle=\langle y,y'\rangle+\langle z,z'\rangle$. If $S\subset Y$ is a subspace of finite dimension, for every $y$ there is $v\in S$ with $\langle y-v,w\rangle=0$ for all $w\in S$, and $\norm v\le\norm y$.
+\end{lemma}
+\begin{proof}
+The image of $S$ in the quotient has finite dimension, and the projection of the class of $y$ is the class of some $v\in S$. Then $\norm y^2=\norm{y-v}^2+\norm v^2$.
+\mathlib{SeparationQuotient.inner_mk_mk, Submodule.HasOrthogonalProjection.exists_orthogonal}
+\end{proof}
 \begin{lemma}\label{lem:elstab}\lean{exists_stabilization}
 There is a linear map $T$ with $\langle Tp,Tq\rangle=\frac1\lambda\langle Pp,Pq\rangle+\langle Sp,Sq\rangle$.
 \end{lemma}
 \begin{proof}
-$T=(\lambda^{-1/2}P,S)$, in the product of the quotients of $Y$ and $Z$ by the vectors of norm zero.
-\mathlib{SeparationQuotient.inner_mk_mk}
+$T=J\circ(\lambda^{-1/2}P,S)$.
+\uses{inner_prodL2}
 \end{proof}
 \begin{theorem}[Error robust in $\lambda$]\label{thm:elmixed}\lean{elastic_mixed_error}
 Let $w$ and $r$ be discrete, $e=w-u_h$, $s=r-p_h$, $Sp=0$, and suppose that
@@ -4352,6 +4376,7 @@ if and only if there is $p_h\in Q_h$ such that $(u_h,p_h)$ solves the problem fo
 \end{theorem}
 \begin{proof}
 $p_h=-\lambda Ju_h$ in one direction. In the other one, the second equation with $q=p_h+\lambda Ju_h$ gives $\norm{P(p_h+\lambda Ju_h)}=0$.
+\uses{elasticForm_apply}
 \end{proof}
 \begin{remark}
 This is the equivalence of Malkus and Hughes \cite{MH78}: a quadrature rule of low order for the term with $\lambda$, which removes the locking, is a mixed method, and its quality depends on the inf-sup condition. See also \cite[Section 8.12]{BBF}.
@@ -4412,7 +4437,7 @@ On a conforming mesh the exact solution satisfies the equation of the discrete p
 \end{theorem}
 \begin{proof}
 Theorem~\ref{thm:virtualwork} with $\sigma(\nabla u):\nabla w=2G\,\varepsilon(u):\varepsilon(w)+\lambda\operatorname{div}u\operatorname{div}w$.
-\uses{inner_strain, elasticForm_eq, elasticForm_sub_left, simplexAverage_congr, IsEquilibrated.weak, IsEquilibrated.continuousOn_force, frob_hooke}
+\uses{inner_strain, elasticForm_eq, simplexAverage_congr, IsEquilibrated.weak, IsEquilibrated.continuousOn_force, frob_hooke}
 \end{proof}
 \begin{theorem}[Error estimates]\label{thm:elerr}\lean{elastic_fem_energy, elastic_fem_error, gradNorm_error_of_korn}
 Let $V_h$ be a space of conforming displacements, zero on $\mathcal D$. For every $w\in V_h$
@@ -4724,13 +4749,13 @@ Bounds with the same structure, uniform for small $c$, are in \cite[Section 4.3]
 $V_h\subset V$ and $Q_h\subset Q$ are subspaces, $K_h=\{v\in V_h:b(v,q)=0\ \forall q\in Q_h\}$, $u_h\in V_h$, $p_h\in Q_h$, and
 \[ a(u-u_h,v)+b(v,p-p_h)=0\ \ (v\in V_h),\qquad b(u-u_h,q)=0\ \ (q\in Q_h). \]
 $\alpha$ is the coercivity constant of $a$ on $K_h$ and $\beta$ the discrete inf-sup constant, both positive.
-\begin{theorem}\lean{norm_sub_le_of_mem_affine_kernel, norm_sub_le_of_mem_affine_kernel', IsFortin.norm_sub_le}
+\begin{theorem}\lean{norm_sub_le_of_residual, norm_sub_le_of_mem_affine_kernel, norm_sub_le_of_mem_affine_kernel', IsFortin.norm_sub_le}
 Let $z_h\in V_h$ with $b(u-z_h,q)=0$ for all $q\in Q_h$, for instance $z_h=\Pi u$ with a Fortin operator $\Pi$. For all $q_h\in Q_h$
 \[ \norm{u-u_h}\le\Bigl(1+\frac{\norm a}\alpha\Bigr)\norm{u-z_h}+\frac{\norm b}\alpha\norm{p-q_h}, \]
-and if $K_h\subset K$ the last term is absent.
+and if $K_h\subset K$ the last term is absent. In general, if $\abs{a(u-u_h,v)}\le\delta\norm v$ for all $v\in K_h$, the last term is $\delta/\alpha$.
 \end{theorem}
 \begin{proof}
-$w=u_h-z_h\in K_h$, so $a(w,w)=a(u-z_h,w)-a(u-u_h,w)=a(u-z_h,w)+b(w,p-q_h)$, and $b(w,p-q_h)=0$ if $w\in K$. Coercivity gives the bound of $\norm w$; then the triangle inequality.
+$w=u_h-z_h\in K_h$, so $\alpha\norm w^2\le a(w,w)=a(u-z_h,w)-a(u-u_h,w)\le(\norm a\norm{u-z_h}+\delta)\norm w$; then the triangle inequality. For $v\in K_h$ we have $a(u-u_h,v)=-b(v,p-p_h)=-b(v,p-q_h)$, so $\delta=\norm b\norm{p-q_h}$, and $\delta=0$ if $K_h\subset K$.
 \uses{mul_le_of_mul_sq_le, IsFortin, norm_sub_le_of_mem_affine_kernel'}
 \mathlib{ContinuousLinearMap.le_opNorm₂, norm_sub_le_norm_sub_add_norm_sub}
 \end{proof}
@@ -4896,6 +4921,123 @@ Both $\norm u$ and $\norm{u_h}$ are at most $\norm f/\alpha$, so $(1-\kappa)\nor
 Here $V_h$ is the discrete kernel, and $r(v)=-b(v,p)=-b(v,p-q_h)$ for $q_h\in Q_h$: one can take $R=\norm b\norm{p-q_h}$, and $R=0$ if the discrete fields have no divergence.
 \begin{remark}
 The condition $\kappa<1$ and the convergence of the Picard iteration from any initial field are recalled in \cite{PRX}. The condition is sufficient, not necessary, for uniqueness.
+\end{remark}
+
+\section{Linear elasticity: the stress as unknown}\label{sec:stress}
+\subsection*{Compliance}
+The notation is the one of Section~\ref{sec:elasticity}, in dimension $d$.
+\begin{definition}\lean{devPart, compliance}
+The \emph{deviatoric part} of $S$ is $\operatorname{dev}S=S-\frac1d\operatorname{tr}(S)I$. The \emph{compliance} is
+\[ \mathcal A S=\frac1{2\mu}\Bigl(S-\frac\lambda{2\mu+d\lambda}\operatorname{tr}(S)\,I\Bigr). \]
+\end{definition}
+\begin{lemma}\label{lem:dev}\lean{trace_smul_add_smul_id, trace_div_mul_finrank, trace_devPart, frob_devPart_left, frob_eq_devPart, frob_self_eq_devPart, frob_devPart_le, frob_eq_zero_of_skew, frob_devPart_of_skew}
+$\operatorname{tr}\operatorname{dev}S=0$, $\operatorname{dev}S:T=\operatorname{dev}S:\operatorname{dev}T$ and
+\[ S:T=\operatorname{dev}S:\operatorname{dev}T+\frac1d\operatorname{tr}(S)\operatorname{tr}(T),\qquad\abs{\operatorname{dev}S}\le\abs S . \]
+If $B^T=-B$, then $A:B=0$ for every symmetric $A$, and $\operatorname{dev}S:B=S:B$ for every $S$.
+\end{lemma}
+\begin{proof}
+$\operatorname{tr}(rA+sI)=r\operatorname{tr}A+sd$, and $I:B=\operatorname{tr}B$. For the last claim $A:B=A^T:B^T=-A:B$, and $I$ is symmetric.
+\uses{frob_adjoint_adjoint, frob_smul_left, frob_comm, frob_add_left, frob_id_left, frob_add_right, frob_smul_right}
+\mathlib{LinearMap.trace_id}
+\end{proof}
+\begin{theorem}[The compliance inverts Hooke's law]\label{thm:compliance}\lean{trace_hooke, trace_compliance, compliance_hooke, hooke_compliance}
+Let $\mu\ne0$ and $2\mu+d\lambda\ne0$. Then $\mathcal A\sigma(A)=\varepsilon(A)$ for every $A$, and $\sigma(\mathcal AS)=S$ for every symmetric $S$. The traces are $\operatorname{tr}\sigma(A)=(2\mu+d\lambda)\operatorname{tr}A$ and $\operatorname{tr}\mathcal AS=\operatorname{tr}S/(2\mu+d\lambda)$.
+\end{theorem}
+\begin{proof}
+The traces follow from the one of $rA+sI$. Then $2\mu\,\mathcal A\sigma(A)=\sigma(A)-\lambda\operatorname{tr}(A)I=2\mu\,\varepsilon(A)$, and the second claim is the same computation.
+\uses{trace_symPart, trace_smul_add_smul_id}
+\end{proof}
+\begin{theorem}[Energy of a stress]\label{thm:complianceenergy}\lean{frob_compliance, frob_compliance_comm, mul_frob_self_le_compliance, frob_compliance_id}
+Under the same hypotheses
+\[ \mathcal AS:T=\frac1{2\mu}\operatorname{dev}S:\operatorname{dev}T+\frac1{d(2\mu+d\lambda)}\operatorname{tr}(S)\operatorname{tr}(T)=\mathcal AT:S . \]
+If $\mu>0$ and $\lambda\ge0$, then $\mathcal AS:S\ge\frac1{2\mu+d\lambda}\abs S^2$, with equality for $S=I$.
+\end{theorem}
+\begin{proof}
+Lemma~\ref{lem:dev}. For the bound $\frac1{2\mu}\ge\frac1{2\mu+d\lambda}$.
+\uses{frob_self, frob_smul_left, trace_div_mul_finrank, frob_self_eq_devPart, frob_comm, frob_add_left, frob_id_left, frob_eq_devPart, trace_compliance}
+\end{proof}
+The constant of the last bound goes to zero for $\lambda\to\infty$, and the identity shows that this is not a defect of the proof: a uniform pressure does not deform an incompressible material. The energy controls the deviatoric part uniformly, and the trace has to be controlled in another way, with the equilibrium.
+
+\subsection*{The formulation of Hellinger and Reissner}
+$W$ is a real vector space of stresses. The deviatoric part $N:W\to X$, the trace $T:W\to Y$ and the divergence $D:W\to U$ are linear, with values in spaces with a semidefinite inner product; $\mu>0$, $\lambda\ge0$ and $d>0$.
+\begin{definition}\lean{complianceForm, stressNorm}
+$a(\sigma,\tau)=\frac1{2\mu}\langle N\sigma,N\tau\rangle+\frac1{d(2\mu+d\lambda)}\langle T\sigma,T\tau\rangle$ and $\abs\tau_0^2=\norm{N\tau}^2+\frac1d\norm{T\tau}^2$. In Lean $a$ is the form of elasticity of Section~\ref{sec:elasticity} with other constants.
+\end{definition}
+\begin{lemma}\label{lem:complianceform}\lean{complianceForm_apply, complianceForm_isSymm, complianceForm_self_nonneg, complianceForm_self_bounds, stressNorm_sq, stressNorm_nonneg, norm_le_stressNorm, sqrt_mul_formNorm_le, norm_le_sqrt_mul_formNorm}
+$a$ is symmetric and $\norm{N\tau}^2\le2\mu\,a(\tau,\tau)\le\abs\tau_0^2$.
+\end{lemma}
+\begin{proof}
+$2\mu\,a(\tau,\tau)=\norm{N\tau}^2+\frac{2\mu}{2\mu+d\lambda}\frac1d\norm{T\tau}^2$.
+\uses{elasticForm_apply, elasticForm_isSymm, elasticForm_self_nonneg}
+\mathlib{real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Existence, uniqueness and stability]\label{thm:stresswell}\lean{stress_well_posed}
+Let $V$ and $Q$ be real Hilbert spaces, $N$, $T$ and the form $b$ on $V\times Q$ continuous, and $\beta>0$ with $\beta\norm q\le\norm{b(\cdot,q)}$ for every $q$. Let $\abs\tau_0\le\norm\tau$ for every $\tau$, and
+\[ \norm\tau\le\abs\tau_0,\qquad\norm{T\tau}\le C_0\norm{N\tau}\qquad\text{if }b(\tau,\cdot)=0 . \]
+For every $F$ and $g$ there is exactly one $(\sigma,p)$ with $a(\sigma,\tau)+b(\tau,p)=F(\tau)$ and $b(\sigma,q)=g(q)$ for all $\tau$, $q$. With $k=1+C_0^2/d$
+\[ \norm\sigma\le2\mu k\norm F+\frac{1+k}\beta\norm g,\qquad\norm p\le\frac{1+k}\beta\norm F+\frac{1+k}{2\mu\beta^2}\norm g . \]
+\end{theorem}
+\begin{proof}
+$\norm a\le\frac1{2\mu}$ by the Cauchy--Schwarz inequality for $a$. If $b(\tau,\cdot)=0$, then $\norm\tau^2\le\norm{N\tau}^2+\frac1d\norm{T\tau}^2\le k\norm{N\tau}^2\le2\mu k\,a(\tau,\tau)$. Then Brezzi's theorem.
+\uses{stressNorm_sq, sqrt_mul_formNorm_le, formNorm_nonneg, complianceForm_self_nonneg, abs_le_formNorm_mul, complianceForm_isSymm, complianceForm_self_bounds, brezzi}
+\mathlib{ContinuousLinearMap.opNorm_le_bound₂}
+\end{proof}
+No constant depends on $\lambda$. In the application $Q$ contains displacements and rotations, and $\norm\tau^2=\abs\tau_0^2+\norm{D\tau}^2$.
+
+\subsection*{Discrete stresses with weak symmetry}
+The symmetry of the stress is the condition $\langle N\sigma,r\rangle=0$ for the rotations $r$, skew-symmetric matrices that are in $X$ by Lemma~\ref{lem:dev}. The discrete spaces are $W_h\subset W$, $U_h\subset U$ and $R_h\subset X$. With symmetric stresses $R_h=0$.
+\begin{definition}\lean{IsStressSolution}
+$(\sigma,u,p)$ solves the equations tested with $W_h,U_h,R_h$ if, for all $\tau\in W_h$, $v\in U_h$ and $r\in R_h$,
+\[ a(\sigma,\tau)+\langle D\tau,u\rangle+\langle N\tau,p\rangle=F(\tau),\qquad\langle D\sigma,v\rangle=\langle g,v\rangle,\qquad\langle N\sigma,r\rangle=0 . \]
+\end{definition}
+The exact solution satisfies them for every conforming choice of the spaces, the discrete one $(\sigma_h,u_h,p_h)$ is in $W_h\times U_h\times R_h$.
+\begin{definition}\lean{IsStableStress}
+The spaces are \emph{stable} with constants $C_0,C_1,C_2\ge0$ if $DW_h\subset U_h$, $\norm{T\tau}\le C_0\norm{N\tau}$ for the $\tau\in W_h$ with $\norm{D\tau}=0$, and for all $v\in U_h$, $r\in R_h$ there is $\tau\in W_h$ with
+\[ \langle D\tau,v'\rangle=\langle v,v'\rangle\ (v'\in U_h),\qquad\langle N\tau,r'\rangle=\langle r,r'\rangle\ (r'\in R_h),\qquad\abs\tau_0\le C_1\norm v+C_2\norm r . \]
+\end{definition}
+\begin{lemma}\lean{IsStressSolution.sub}
+The differences $\sigma-\sigma_h$, $u-u_h$, $p-p_h$ solve the equations with zero data.
+\end{lemma}
+\begin{theorem}[Error of the stress]\label{thm:stresserror}\lean{IsStableStress.stress_error}
+Let $z\in W_h$ with $\langle D(\sigma-z),v\rangle=0$ for $v\in U_h$ and $\langle N(\sigma-z),r\rangle=0$ for $r\in R_h$. For every $r\in R_h$
+\begin{align*}
+a(\sigma-\sigma_h,\sigma-\sigma_h)&\le a(\sigma-z,\sigma-z)+2\mu\norm{p-r}^2,\\
+\norm{N(\sigma-\sigma_h)}^2&\le\abs{\sigma-z}_0^2+(2\mu\norm{p-r})^2,\\
+\norm{T(\sigma-\sigma_h)}&\le\norm{T(\sigma-z)}+C_0\bigl(\abs{\sigma-z}_0+2\mu\norm{p-r}\bigr).
+\end{align*}
+\end{theorem}
+\begin{proof}
+$\delta=\sigma_h-z=(\sigma-z)-(\sigma-\sigma_h)$ has $\langle D\delta,v\rangle=0$ for $v\in U_h$, also for $v=D\delta$, so $\norm{D\delta}=0$. In the same way $\langle N\delta,r-p_h\rangle=0$. The first equation with $\tau=\delta$ gives $a(\sigma-\sigma_h,\delta)=-\langle N\delta,p-r\rangle$, and $\norm{N\delta}\le\sqrt{2\mu}\,\abs\delta_a$. Theorem~\ref{thm:energyresidual} with $s=\sqrt{2\mu}\norm{p-r}$ gives the first claim, and then the second by Lemma~\ref{lem:complianceform}. It gives also $\norm{N\delta}\le\sqrt{2\mu}(\abs{\sigma-z}_a+s)\le\abs{\sigma-z}_0+2\mu\norm{p-r}$, and $\norm{T\delta}\le C_0\norm{N\delta}$.
+\uses{norm_le_sqrt_mul_formNorm, sqrt_mul_formNorm_le, complianceForm_self_nonneg, complianceForm_isSymm, complianceForm_self_bounds, IsStressSolution.sub, galerkin_energy_le}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+The bounds of the energy and of the deviatoric part have constant one and do not need $C_0$.
+\begin{theorem}[Error of displacement and rotation]\label{thm:stressmult}\lean{IsStableStress.multiplier_error}
+In Theorem~\ref{thm:stresserror} let also $v\in U_h$ be the projection of $u$, that is $\langle u-v,v'\rangle=0$ for $v'\in U_h$. Then
+\[ \norm{v-u_h}\le C_1e,\qquad\norm{r-p_h}\le C_2e,\qquad e=\frac{\abs{\sigma-z}_0}{2\mu}+2\norm{p-r} . \]
+\end{theorem}
+\begin{proof}
+For $\tau\in W_h$ we have $\langle D\tau,v-u_h\rangle+\langle N\tau,r-p_h\rangle=-a(\sigma-\sigma_h,\tau)-\langle N\tau,p-r\rangle$, because $D\tau\in U_h$. The right-hand side is at most $e\abs\tau_0$, by Theorem~\ref{thm:stresserror} and $\sqrt{2\mu}\abs\tau_a\le\abs\tau_0$. Take the $\tau$ of the stability for $(v-u_h,0)$ and for $(0,r-p_h)$.
+\uses{stressNorm_nonneg, norm_le_stressNorm, sqrt_mul_formNorm_le, formNorm_sq, formNorm_nonneg, complianceForm_self_nonneg, complianceForm_isSymm, IsStressSolution.sub, IsStableStress.stress_error, abs_le_formNorm_mul}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+\begin{theorem}[Interpolant]\label{thm:stressinterp}\lean{IsStableStress.exists_interpolant}
+Let $U_h$ and $R_h$ have finite dimension. For every $\sigma\in W$ and $w\in W_h$ there is a $z$ as in Theorem~\ref{thm:stresserror} with
+\[ \abs{\sigma-z}_0\le(1+C_2)\abs{\sigma-w}_0+C_1\norm{D(\sigma-w)} . \]
+\end{theorem}
+\begin{proof}
+$z=w+\tau$, with the $\tau$ of the stability for the projections of $D(\sigma-w)$ and $N(\sigma-w)$ on $U_h$ and $R_h$.
+\uses{formNorm_sub_comm, norm_le_stressNorm, elasticForm_isSymm, elasticForm_self_nonneg, elasticForm_self, exists_projection, formNorm_sub_le}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:stressex}\lean{IsStableStress.existsUnique}
+Let the discrete spaces be stable and have finite dimension, and let only zero have norm zero in them. For every linear $F$ and every $g$ there is exactly one discrete solution.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:stabex} without stabilization, with the pair of the multipliers as pressure. The inf-sup condition is the stability with $(v,r)$.
+\uses{complianceForm_apply, existsUnique_stabilized_mixed, exists_stabilization, inner_prodL2}
+\end{proof}
+\begin{remark}
+The variational principle is in \cite{Hellinger14} and \cite{Reissner50}. The weak symmetry with low order elements is in \cite{ABD84}, and for simplices of dimension three in \cite{AFW07}. The abstract theory is compared with \cite[Sections 9.1 and 9.3]{BBF}, where the bounds have unspecified constants. The bounds with constant one for the energy and for the deviatoric part follow from the Pythagorean theorem and have no second source.
 \end{remark}
 
 \section{Hilbert complexes and the Hodge Laplacian}\label{sec:hilbertcomplex}
@@ -5716,5 +5858,9 @@ Theorem 15.6.
 \bibitem{BB24} C.~Bacuta, C.~Bacuta, Connections between finite difference and finite element approximations for a convection-diffusion problem, arXiv:2402.03574 (2024).
 \bibitem{Horgan95} C.~O.~Horgan, Korn's inequalities and their applications in continuum mechanics, \emph{SIAM Rev.} 37 (1995), no. 4, 491--511, doi:10.1137/1037123.
 \bibitem{BS92} I.~Babu\v{s}ka, M.~Suri, Locking effects in the finite element approximation of elasticity problems, \emph{Numer. Math.} 62 (1992), 439--463, doi:10.1007/BF01396238.
+\bibitem{Hellinger14} E.~Hellinger, Die allgemeinen Ans\"atze der Mechanik der Kontinua, in \emph{Enzyklop\"adie der mathematischen Wissenschaften}, vol.~4, part~4, 1914, 602--694.
+\bibitem{Reissner50} E.~Reissner, On a variational theorem in elasticity, \emph{J. Math. Phys.} 29 (1950), 90--95.
+\bibitem{ABD84} D.~N.~Arnold, F.~Brezzi, J.~Douglas, PEERS: a new mixed finite element for plane elasticity, \emph{Japan J. Appl. Math.} 1 (1984), 347--367.
+\bibitem{AFW07} D.~N.~Arnold, R.~S.~Falk, R.~Winther, Mixed finite element methods for linear elasticity with weakly imposed symmetry, \emph{Math. Comp.} 76 (2007), 1699--1723.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

@@ -180,7 +180,7 @@ theorem IsElasticFEM.orthogonality (hu : IsElasticSolution b 𝓓 𝓝 o G l f u
     rw [← hh.eq w hw']
     exact sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => h0 _ K x)
   rw [map_sub, sub_eq_zero] at h1 h2
-  rw [elasticForm_sub_left, elasticForm_eq, elasticForm_eq, sub_eq_zero]
+  rw [LinearMap.BilinForm.sub_left, elasticForm_eq, elasticForm_eq, sub_eq_zero]
   exact h1.trans h2.symm
 
 /-- **Quasi-optimality in energy**, with constant one. -/

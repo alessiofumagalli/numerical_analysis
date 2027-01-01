@@ -4,6 +4,7 @@ public import NumericalAnalysis.Analysis.ConvexCombination
 public import NumericalAnalysis.Analysis.Inequalities
 public import NumericalAnalysis.Analysis.InnerProductSpace.ConjugateGradient
 public import NumericalAnalysis.Analysis.InnerProductSpace.GMRES
+public import NumericalAnalysis.Analysis.InnerProductSpace.Semidefinite
 public import NumericalAnalysis.Analysis.Matrix.Cholesky
 public import NumericalAnalysis.Analysis.Matrix.QR
 public import NumericalAnalysis.Analysis.RichardsonExtrapolation
@@ -60,6 +61,7 @@ public import NumericalAnalysis.FiniteVolume.Monotone
 public import NumericalAnalysis.FiniteVolume.TwoPointFlux
 public import NumericalAnalysis.FloatingPoint.Rounding
 public import NumericalAnalysis.LinearAlgebra.AffineBasis
+public import NumericalAnalysis.LinearAlgebra.Compliance
 public import NumericalAnalysis.LinearAlgebra.Conditioning
 public import NumericalAnalysis.LinearAlgebra.DiagonalDominance
 public import NumericalAnalysis.LinearAlgebra.EigenvaluePerturbation
@@ -106,6 +108,7 @@ public import NumericalAnalysis.Variational.Cea
 public import NumericalAnalysis.Variational.Elasticity
 public import NumericalAnalysis.Variational.Fortin
 public import NumericalAnalysis.Variational.HeatGalerkin
+public import NumericalAnalysis.Variational.HellingerReissner
 public import NumericalAnalysis.Variational.HilbertComplex
 public import NumericalAnalysis.Variational.HodgeLaplacian
 public import NumericalAnalysis.Variational.InfSup

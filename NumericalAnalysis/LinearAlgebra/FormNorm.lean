@@ -16,6 +16,8 @@ space without topology.
 ## Main results
 
 * `abs_le_formNorm_mul`, `formNorm_add_le`: Cauchy-Schwarz and triangle inequalities.
+* `galerkin_pythagoras`, `galerkin_energy_le`: best approximation in energy of a Galerkin method
+  with a residual, for instance a consistency error. Without residual it is Céa's lemma.
 * `existsUnique_of_pos`: a form positive on a finite-dimensional subspace gives a solvable problem.
 -/
 
@@ -55,6 +57,33 @@ theorem formNorm_sub_le (hs : B.IsSymm) (hp : ∀ v, 0 ≤ B v v) (u v w : W) :
     formNorm B (u - w) ≤ formNorm B (u - v) + formNorm B (v - w) := by
   rw [← sub_add_sub_cancel u v w]
   exact formNorm_add_le hs hp _ _
+
+/-- The energy of the error of `w`, with the one of `uh` and the residual `B (u - uh, uh - w)`. -/
+theorem galerkin_pythagoras (hs : B.IsSymm) (u w uh : W) : B (u - w) (u - w) =
+    B (u - uh) (u - uh) + 2 * B (u - uh) (uh - w) + B (uh - w) (uh - w) := by
+  have h1 : B (uh - w) (u - uh) = B (u - uh) (uh - w) := hs.eq _ _
+  rw [← sub_add_sub_cancel u uh w, LinearMap.BilinForm.add_left, LinearMap.BilinForm.add_right,
+    LinearMap.BilinForm.add_right, h1]
+  ring
+
+/-- **Best approximation in energy with a residual**: if `|B (u - uh, uh - w)| ≤ s |uh - w|`, the
+error of `uh` is the one of `w` with the addition of `s`, in the sense of the squares. -/
+theorem galerkin_energy_le (hs : B.IsSymm) (hp : ∀ v, 0 ≤ B v v) {u w uh : W} {s : ℝ} (hs0 : 0 ≤ s)
+    (h : |B (u - uh) (uh - w)| ≤ s * formNorm B (uh - w)) :
+    B (u - uh) (u - uh) ≤ B (u - w) (u - w) + s ^ 2 ∧
+      formNorm B (uh - w) ≤ formNorm B (u - w) + s := by
+  have h1 := galerkin_pythagoras hs u w uh
+  have h2 := neg_le_of_abs_le h
+  have h3 := formNorm_sq (hp (uh - w))
+  refine ⟨by nlinarith [sq_nonneg (formNorm B (uh - w) - s)], ?_⟩
+  rcases (formNorm_nonneg (B := B) (uh - w)).eq_or_lt with h4 | h4
+  · rw [← h4]
+    exact add_nonneg (formNorm_nonneg _) hs0
+  · refine le_of_mul_le_mul_right ?_ h4
+    have h5 := (le_abs_self _).trans (abs_le_formNorm_mul hs hp (u - w) (uh - w))
+    have h6 : B (u - w) (uh - w) = B (u - uh) (uh - w) + B (uh - w) (uh - w) := by
+      rw [← LinearMap.BilinForm.add_left, sub_add_sub_cancel]
+    linarith
 
 /-- A form that is positive on a subspace of finite dimension gives a uniquely solvable problem. -/
 theorem existsUnique_of_pos (Vh : Submodule ℝ W) [FiniteDimensional ℝ Vh]

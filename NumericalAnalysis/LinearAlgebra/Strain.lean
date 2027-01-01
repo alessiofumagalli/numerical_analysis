@@ -110,14 +110,23 @@ theorem trace_adjoint :
   exact ContinuousLinearMap.adjoint_id.symm
 
 omit [Fintype κ] in
+/-- The symmetric part is the self-adjoint part of mathlib. -/
+theorem symPart_eq_selfAdjointPart : symPart A = selfAdjointPart ℝ A := by
+  rw [selfAdjointPart_apply_coe, invOf_eq_inv, ← one_div]
+  rfl
+
+omit [Fintype κ] in
 theorem symPart_add : symPart (A + B) = symPart A + symPart B := by
-  simp only [symPart, map_add]
-  module
+  simp only [symPart_eq_selfAdjointPart, map_add, AddSubgroup.coe_add]
 
 omit [Fintype κ] in
 theorem symPart_smul (r : ℝ) : symPart (r • A) = r • symPart A := by
-  rw [symPart, map_smulₛₗ, conj_trivial, symPart]
-  module
+  simp only [symPart_eq_selfAdjointPart, map_smul, selfAdjoint.val_smul]
+
+omit [Fintype κ] in
+theorem adjoint_symPart : ContinuousLinearMap.adjoint (symPart A) = symPart A := by
+  rw [symPart_eq_selfAdjointPart]
+  exact (selfAdjointPart ℝ A).property
 
 theorem trace_symPart : LinearMap.trace ℝ V (symPart A) = LinearMap.trace ℝ V A := by
   change LinearMap.trace ℝ V ((1 / 2 : ℝ) • ((A : V →ₗ[ℝ] V) +
@@ -186,10 +195,7 @@ theorem frob_hooke_le {μ l : ℝ} (hl : 0 ≤ l) : frob o (hooke μ l A) A ≤
 
 /-- The stress is symmetric. -/
 theorem adjoint_hooke (μ l : ℝ) : ContinuousLinearMap.adjoint (hooke μ l A) = hooke μ l A := by
-  have h1 : ContinuousLinearMap.adjoint (symPart A) = symPart A := by
-    rw [symPart, map_smulₛₗ, map_add, ContinuousLinearMap.adjoint_adjoint, add_comm]
-    rfl
-  rw [hooke, map_add, map_smulₛₗ, map_smulₛₗ, h1, ContinuousLinearMap.adjoint_id]
+  rw [hooke, map_add, map_smulₛₗ, map_smulₛₗ, adjoint_symPart, ContinuousLinearMap.adjoint_id]
   rfl
 
 end NumericalAnalysis

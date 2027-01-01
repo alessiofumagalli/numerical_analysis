@@ -5,6 +5,8 @@ Authors: Alessio Fumagalli
 -/
 module
 
+public import NumericalAnalysis.Analysis.InnerProductSpace.Semidefinite
+public import NumericalAnalysis.LinearAlgebra.FormNorm
 public import NumericalAnalysis.Variational.LaxMilgram
 public import NumericalAnalysis.Variational.StabilizedMixed
 
@@ -43,26 +45,25 @@ variable {U X Y : Type*} [AddCommGroup U] [Module ℝ U] [SeminormedAddCommGroup
   [InnerProductSpace ℝ X] [SeminormedAddCommGroup Y] [InnerProductSpace ℝ Y]
 
 /-- **The form of linear elasticity**, with the constants of Lamé `μ` and `l`. -/
-noncomputable def elasticForm (E : U →ₗ[ℝ] X) (D : U →ₗ[ℝ] Y) (μ l : ℝ) (u v : U) : ℝ :=
-  2 * μ * ⟪E u, E v⟫_ℝ + l * ⟪D u, D v⟫_ℝ
+noncomputable def elasticForm (E : U →ₗ[ℝ] X) (D : U →ₗ[ℝ] Y) (μ l : ℝ) : LinearMap.BilinForm ℝ U :=
+  (2 * μ) • (innerₗ X).compl₁₂ E E + l • (innerₗ Y).compl₁₂ D D
 
 variable {E : U →ₗ[ℝ] X} {D : U →ₗ[ℝ] Y} {μ l c : ℝ}
 
+theorem elasticForm_apply (u v : U) :
+    elasticForm E D μ l u v = 2 * μ * ⟪E u, E v⟫_ℝ + l * ⟪D u, D v⟫_ℝ := rfl
+
 theorem elasticForm_self (v : U) :
     elasticForm E D μ l v v = 2 * μ * ‖E v‖ ^ 2 + l * ‖D v‖ ^ 2 := by
-  rw [elasticForm, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
+  rw [elasticForm_apply, real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
 
-theorem elasticForm_sub_left (u v w : U) :
-    elasticForm E D μ l (u - v) w = elasticForm E D μ l u w - elasticForm E D μ l v w := by
-  simp only [elasticForm, map_sub, inner_sub_left]
-  ring
+theorem elasticForm_isSymm : (elasticForm E D μ l).IsSymm := ⟨fun u v => by
+  rw [elasticForm_apply, elasticForm_apply, real_inner_comm, real_inner_comm (D v)]⟩
 
-/-- The energy of the sum of two displacements. -/
-theorem elasticForm_add_self (v w : U) : elasticForm E D μ l (v + w) (v + w) =
-    elasticForm E D μ l v v + 2 * elasticForm E D μ l v w + elasticForm E D μ l w w := by
-  simp only [elasticForm, map_add, inner_add_left, inner_add_right, real_inner_comm (E v) (E w),
-    real_inner_comm (D v) (D w)]
-  ring
+theorem elasticForm_self_nonneg (hμ : 0 ≤ μ) (hl : 0 ≤ l) (v : U) :
+    0 ≤ elasticForm E D μ l v v := by
+  rw [elasticForm_self]
+  positivity
 
 /-- **The energy and the strain**: the constant on the left does not depend on `l`, the one on the
 right is not bounded in `l`. -/
@@ -73,19 +74,13 @@ theorem elasticForm_self_bounds (hl : 0 ≤ l) {v : U} (hD : ‖D v‖ ≤ c * �
   rw [elasticForm_self]
   exact ⟨le_add_of_nonneg_right (by positivity), by linarith⟩
 
-/-- **Pythagoras' theorem in energy** for the Galerkin solution `uh`, and a discrete `w`. -/
-theorem elastic_pythagoras {u w uh : U} (h : elasticForm E D μ l (u - uh) (uh - w) = 0) :
-    elasticForm E D μ l (u - w) (u - w) = elasticForm E D μ l (u - uh) (u - uh) +
-      elasticForm E D μ l (uh - w) (uh - w) := by
-  rw [← sub_add_sub_cancel u uh w, elasticForm_add_self, h]
-  ring
-
 /-- **Céa's lemma in energy**: the Galerkin solution is the best one. -/
 theorem elastic_cea (hμ : 0 ≤ μ) (hl : 0 ≤ l) {u w uh : U}
     (h : elasticForm E D μ l (u - uh) (uh - w) = 0) :
     elasticForm E D μ l (u - uh) (u - uh) ≤ elasticForm E D μ l (u - w) (u - w) := by
-  rw [elastic_pythagoras h, elasticForm_self (uh - w)]
-  exact le_add_of_nonneg_right (by positivity)
+  have h1 := (galerkin_energy_le (B := elasticForm E D μ l) (u := u) (w := w) (uh := uh)
+    elasticForm_isSymm (elasticForm_self_nonneg hμ hl) le_rfl (by rw [h, abs_zero, zero_mul])).1
+  rwa [zero_pow two_ne_zero, add_zero] at h1
 
 /-- **Céa's lemma for the strain**. The constant grows as the square root of `l`. -/
 theorem elastic_cea_strain (hμ : 0 < μ) (hl : 0 ≤ l) {u w uh : U}
@@ -112,7 +107,7 @@ theorem elastic_locking (hμ : 0 < μ) (hl : 0 ≤ l) {C : ℝ} {u uh : U} (hu :
   have h1 : 2 * μ * ‖E uh‖ ^ 2 + l * ‖D uh‖ ^ 2 = 2 * μ * ⟪E u, E uh⟫_ℝ := by
     have h0 : ⟪D u, D uh⟫_ℝ = 0 := abs_eq_zero.1 (((abs_real_inner_le_norm _ _).trans_eq
       (by rw [hu, zero_mul])).antisymm (abs_nonneg _))
-    rw [elasticForm_sub_left, elasticForm, h0, elasticForm_self] at h
+    rw [LinearMap.BilinForm.sub_left, elasticForm_apply, h0, elasticForm_self] at h
     linarith
   have h2 := mul_le_mul_of_nonneg_left (real_inner_le_norm (E u) (E uh)) (by positivity : 0 ≤ 2 * μ)
   have h3 : l * ‖E uh‖ ^ 2 ≤ C ^ 2 * (l * ‖D uh‖ ^ 2) := by
@@ -215,13 +210,10 @@ one map. -/
 theorem exists_stabilization (P : R →ₗ[ℝ] Y) (S : R →ₗ[ℝ] Z) (hl : 0 < l) :
     ∃ T : R →ₗ[ℝ] WithLp 2 (SeparationQuotient Y × SeparationQuotient Z),
       ∀ x y, ⟪T x, T y⟫_ℝ = l⁻¹ * ⟪P x, P y⟫_ℝ + ⟪S x, S y⟫_ℝ := by
-  refine ⟨(WithLp.linearEquiv 2 ℝ _).symm.toLinearMap ∘ₗ
-    (((√l)⁻¹ • (SeparationQuotient.mkCLM ℝ Y).toLinearMap) ∘ₗ P).prod
-      ((SeparationQuotient.mkCLM ℝ Z).toLinearMap ∘ₗ S), fun x y => ?_⟩
-  change ⟪(√l)⁻¹ • SeparationQuotient.mk (P x), (√l)⁻¹ • SeparationQuotient.mk (P y)⟫_ℝ +
-    ⟪SeparationQuotient.mk (S x), SeparationQuotient.mk (S y)⟫_ℝ = _
-  rw [real_inner_smul_left, real_inner_smul_right, ← mul_assoc, ← mul_inv,
-    Real.mul_self_sqrt hl.le, SeparationQuotient.inner_mk_mk, SeparationQuotient.inner_mk_mk]
+  refine ⟨prodL2 Y Z ∘ₗ ((√l)⁻¹ • P).prod S, fun x y => (inner_prodL2 _ _).trans ?_⟩
+  change ⟪(√l)⁻¹ • P x, (√l)⁻¹ • P y⟫_ℝ + _ = _
+  rw [real_inner_smul_left, real_inner_smul_right, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt hl.le]
+  rfl
 
 /-- **Error of the displacement-pressure form**, with the pressure `p = -l D u` and a stabilization
 `S` that can be zero. The discrete functions are `w`, `uh`, `v` and `r`, `ph`; `v` is the
@@ -337,7 +329,7 @@ theorem elastic_reduced_integration {Vh : Submodule ℝ U} {Qh : Submodule ℝ R
   constructor
   · intro h
     refine ⟨-l • J uh, Qh.smul_mem _ (hJ uh huh), fun v hv => ?_, fun q hq => ?_⟩
-    · rw [h1 v hv, ← h v hv, elasticForm]
+    · rw [h1 v hv, ← h v hv, elasticForm_apply]
       change _ = _ + l * ⟪P (J uh), P (J v)⟫_ℝ
       ring
     · rw [hJ' uh huh q hq, map_smul, real_inner_smul_left, real_inner_comm]
@@ -346,7 +338,7 @@ theorem elastic_reduced_integration {Vh : Submodule ℝ U} {Qh : Submodule ℝ R
   · rintro ⟨ph, hph, h2, h3⟩ v hv
     have h4 := h3 (J v) (hJ v hv)
     rw [hJ' uh huh _ (hJ v hv), ← hJ' v hv ph hph, real_inner_comm] at h4
-    rw [← h2 v hv, elasticForm]
+    rw [← h2 v hv, elasticForm_apply]
     change _ + l * ⟪P (J uh), P (J v)⟫_ℝ = _
     have h5 : l * ⟪P (J uh), P (J v)⟫_ℝ = -⟪P ph, D v⟫_ℝ := by
       have := congrArg (l * ·) h4
