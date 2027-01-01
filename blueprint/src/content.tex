@@ -2425,6 +2425,152 @@ The right-hand side is at most $\varepsilon\norm\lambda^2/4$, and it is not nega
 With $T$ the identity of a Hilbert space $V$, $C=K$ closed, $\lambda$ always exists by the theorem of Riesz. With $H=L^2$ the penalty is the usual one for the obstacle problem, and $\lambda\in L^2$ is a property of regularity of the solution. The constant $\sqrt{\varepsilon/(4\alpha)}$ is reached by one equation with $K=\{0\}$ and $\varepsilon=1/\alpha$. The existence theorem is due to \cite{LionsStampacchia} for bilinear forms, and \cite{Glowinski} remarks that its proof gives an algorithm; the error of the approximation is in \cite{Falk74}. Finite elements with penalty for the obstacle problem are studied in \cite{Scholz84}.
 \end{remark}
 
+\section{Regularization and optimal control}\label{sec:control}
+\subsection*{Regularized least squares}
+Let $U$ be a Hilbert space, $Z$ an inner product space, $T:U\to Z$ bounded and linear, $d\in Z$, $u_0\in U$, $\beta\ge0$, and $K\subseteq U$ convex.
+\begin{definition}[Regularized solution]\label{def:tikhonov}\lean{IsTikhonov, tikhonovForm}
+$u\in K$ is a regularized solution if it is a minimum on $K$ of $\frac12\norm{Tv-d}^2+\frac\beta2\norm{v-u_0}^2$. The bilinear form of the problem is $(Tv,Tw)+\beta(v,w)$.
+\end{definition}
+For the inverse problem $Tu=d$ this is Tikhonov's regularization, with the a priori guess $u_0$. For optimal control $T$ maps the control to the observation, and $\beta$ is the cost of the control.
+\begin{theorem}[Variational inequality]\label{thm:tikvi}\lean{tikhonovForm_apply, isTikhonov_iff}
+$u$ is a regularized solution if and only if $u\in K$ and, for all $v\in K$,
+\begin{equation}\label{eq:tikvi} (Tu-d,T(v-u))+\beta(u-u_0,v-u)\ge0. \end{equation}
+\end{theorem}
+\begin{proof}
+Up to a constant the functional is the energy of Theorem~\ref{thm:vimin} for the form of Definition~\ref{def:tikhonov}, which is symmetric and nonnegative.
+\uses{isVISolution_iff_isMinOn, tikhonovForm_apply}
+\mathlib{norm_sub_sq_real, convexOn_const}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:tikex}\lean{existsUnique_tikhonov}
+If $\beta>0$ and $K$ is closed and not empty there is exactly one regularized solution.
+\end{theorem}
+\begin{proof}
+The form is coercive with constant $\beta$: use Corollary~\ref{cor:lionsstamp}.
+\uses{lions_stampacchia, isTikhonov_iff, tikhonovForm_apply}
+\end{proof}
+\begin{theorem}[Stability]\label{thm:tikstab}\lean{IsTikhonov.energy_sub_le, IsTikhonov.sub_le}
+Let $u,w$ be the solutions with data $d,e$. Then
+\[ \norm{T(u-w)}^2+\beta\norm{u-w}^2\le(d-e,T(u-w)),\qquad\norm{T(u-w)}\le\norm{d-e},\qquad\norm{u-w}\le\frac{\norm{d-e}}{2\sqrt\beta}, \]
+the last one for $\beta>0$.
+\end{theorem}
+\begin{proof}
+Sum \eqref{eq:tikvi} for $u$ with $v=w$ and for $w$ with $v=u$. With $t=\norm{T(u-w)}$ and $\delta=\norm{d-e}$, $\beta\norm{u-w}^2\le\delta t-t^2\le\delta^2/4$.
+\uses{isTikhonov_iff, IsTikhonov.energy_sub_le, mul_le_of_mul_sq_le}
+\mathlib{real_inner_le_norm, Real.sq_sqrt}
+\end{proof}
+The constant is reached by one unknown with $T=\sqrt\beta$.
+\begin{theorem}[Error with noise]\label{thm:tiknoise}\lean{IsTikhonov.error_le, IsTikhonov.error_optimal}
+Let $u\in K$ and $s\in Z$ be such that $(s,T(v-u))\le(u-u_0,v-u)$ for all $v\in K$, and let $\norm{d-Tu}\le\delta$. The regularized solution $w$ with data $d$ satisfies
+\[ \norm{w-u}\le\frac\delta{2\sqrt\beta}+\frac{\sqrt\beta}2\norm s,\qquad\norm{T(w-u)}\le\delta+\beta\norm s. \]
+If $\delta>0$, $s\ne0$ and $\beta=\delta/\norm s$, then $\norm{w-u}\le\sqrt{\delta\norm s}$.
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:tikvi}, $u$ is the regularized solution with data $Tu+\beta s$. Use Theorem~\ref{thm:tikstab} with $\norm{d-Tu-\beta s}\le\delta+\beta\norm s$.
+\uses{isTikhonov_iff, IsTikhonov.sub_le, IsTikhonov.error_le}
+\mathlib{norm_sub_le, Real.div_sqrt, Real.sqrt_div', Real.sqrt_mul'}
+\end{proof}
+For $K=U$ the condition is $u-u_0=T^*s$, a condition of regularity of the exact solution; with constraints it concerns only the part that is not fixed by them \cite{Neubauer88}.
+\begin{lemma}[Two parameters]\label{lem:tiktwo}\lean{IsTikhonov.sq_sub_le}
+Let $u,w$ be the solutions with the same data and with parameters $\beta>\gamma\ge0$. Then $\norm{w-u}^2\le\norm{w-u_0}^2-\norm{u-u_0}^2$.
+\end{lemma}
+\begin{proof}
+The sum of the two inequalities \eqref{eq:tikvi} gives $(\beta-\gamma)(u-u_0,w-u)\ge\gamma\norm{w-u}^2+\norm{T(w-u)}^2\ge0$. Expand $\norm{(u-u_0)+(w-u)}^2$.
+\uses{isTikhonov_iff}
+\mathlib{norm_add_sq_real}
+\end{proof}
+\begin{theorem}[Vanishing regularization]\label{thm:tiklim}\lean{IsTikhonov.tendsto}
+Let $K$ be closed, and let the solutions $u_\beta$, $\beta>0$, be bounded. For $\beta\to0$ they converge in norm to a minimum on $K$ of $\norm{Tv-d}$, the nearest to $u_0$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:tiktwo} $\norm{u_\beta-u_0}$ increases when $\beta$ decreases, and it is bounded. So its square has a limit, and by the same lemma $u_\beta$ is a Cauchy family. The limit $u$ is in $K$, and it minimizes the residual since $\norm{Tu_\beta-d}^2\le\norm{Tv-d}^2+\beta\norm{v-u_0}^2$. For another minimum $w$ use Lemma~\ref{lem:tiktwo} with $\gamma=0$.
+\uses{IsTikhonov.sq_sub_le}
+\mathlib{Metric.cauchy_iff, CompleteSpace.complete, le_of_tendsto}
+\end{proof}
+\begin{corollary}[No regularization]\label{cor:tikzero}\lean{exists_isTikhonov_zero}
+If $K$ is convex, closed, bounded and not empty, there is a minimum on $K$ of $\norm{Tv-d}$, and one of them is the nearest to $u_0$.
+\end{corollary}
+\begin{proof}
+Theorems \ref{thm:tikex} and \ref{thm:tiklim}.
+\uses{existsUnique_tikhonov, IsTikhonov.tendsto}
+\mathlib{Bornology.IsBounded.subset_closedBall}
+\end{proof}
+\begin{remark}
+The usual proof of the corollary takes a sequence that converges weakly \cite{MQS}; here the convergence is in norm and no compactness is used. The estimates of Theorem~\ref{thm:tiknoise} are classical without constraints \cite{EHN96}, and \cite{Neubauer88} studies closed convex sets. In a statistical setting the same functional is minus the logarithm of a Gaussian a posteriori density, and $u_0$ is the a priori mean \cite{Tarantola}.
+\end{remark}
+
+\subsection*{Linear quadratic optimal control}
+The states are in an inner product space $V$, and the controls in a convex set $K$ of an inner product space $U$. Let $a:V\times V\to\mathbb R$, $B:U\times V\to\mathbb R$ be bilinear and bounded, $f\in V'$, $C:V\to Z$ linear and bounded, $z\in Z$. Let $V_h$ be a subspace of $V$, with $\alpha\norm v^2\le a(v,v)$ for $v\in V_h$, $\alpha>0$. The state $y\in V_h$ of the control $u$ solves $a(y,v)=f(v)+B(u,v)$ for $v\in V_h$, and the cost is
+\[ J(y,u)=\tfrac12\norm{Cy-z}^2+\tfrac\beta2\norm{u-u_0}^2. \]
+With $V_h=V$ this is the exact problem.
+\begin{definition}[Optimality system]\label{def:optsys}\lean{IsOptimalitySystem}
+$u\in K$, $y\in V_h$, $p\in V_h$ with $a(y,v)=f(v)+B(u,v)$ and $a(v,p)=(Cy-z,Cv)$ for all $v\in V_h$, and $\beta(u-u_0,w-u)+B(w-u,p)\ge0$ for all $w\in K$.
+\end{definition}
+\begin{lemma}[Solution operator]\label{lem:solop}\lean{exists_solutionOperator}
+If $V_h$ is complete there is $S:V'\to V_h$ linear with $a(Sg,v)=g(v)$ for $v\in V_h$, $\norm{Sg}\le\norm g/\alpha$, and $Sg$ is the only solution in $V_h$.
+\end{lemma}
+\begin{proof}
+The linear lifting of Section~\ref{sec:mixed} for the form $a$ on $V_h$: by coercivity $\alpha\norm q\le\norm{a(\cdot,q)}$.
+\uses{exists_continuousLinearMap_lift, mul_le_of_mul_sq_le, norm_comp_subtypeL_le}
+\mathlib{Submodule.subtypeL}
+\end{proof}
+\begin{lemma}[Reduced problem]\label{lem:reduced}\lean{isTikhonov_iff_cost}
+Let $u\in K$ with state $y$. Then $J(y,u)\le J(x,w)$ for every $w\in K$ with state $x$, if and only if $u$ is the regularized solution with $Tw=CS(B(w,\cdot))$ and data $z-CSf$.
+\end{lemma}
+\begin{proof}
+The state of $w$ is $S(f+B(w,\cdot))$, so $Cx-z=Tw-(z-CSf)$.
+\end{proof}
+\begin{theorem}[Optimality conditions]\label{thm:optcond}\lean{controlOptimal_iff}
+Let $V_h$ be complete, $\beta\ge0$, and $u\in K$ with state $y$. Then $J(y,u)\le J(x,w)$ for every $w\in K$ with state $x$, if and only if there is $p$ such that $u,y,p$ solve the optimality system.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:reduced} and \eqref{eq:tikvi}. The adjoint state $p$ exists by Lemma~\ref{lem:solop} for $a(v,w)$ with exchanged arguments, and with $T$ as in the reduced problem
+\[ (Tu-(z-CSf),T(w-u))=(Cy-z,CS(B(w-u,\cdot)))=a(S(B(w-u,\cdot)),p)=B(w-u,p). \]
+\uses{exists_solutionOperator, isTikhonov_iff_cost, isTikhonov_iff}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:controlex}\lean{existsUnique_optimalControl}
+Let $U$ and $V_h$ be complete, $\beta>0$, and $K$ closed and not empty. The optimality system has exactly one solution.
+\end{theorem}
+\begin{proof}
+The control exists and is unique by Lemma~\ref{lem:reduced} and Theorem~\ref{thm:tikex}; the state and the adjoint state are unique by Lemma~\ref{lem:solop}.
+\uses{exists_solutionOperator, existsUnique_tikhonov, isTikhonov_iff_cost, controlOptimal_iff}
+\end{proof}
+
+\subsection*{Error of the discrete control}
+Let $u,y,p$ solve the system with $V_h=V$, and let $u_h,y_h,p_h$ solve it with the subspace $V_h$ and with another convex set $K_h$ of controls. Let $\tilde y,\tilde p\in V_h$ be the discrete state and adjoint state for the \emph{exact} control: $a(\tilde y,v)=f(v)+B(u,v)$, $a(v,\tilde p)=(C\tilde y-z,Cv)$ for $v\in V_h$. Let $\delta$ be such that $\abs{B(w,p-\tilde p)}\le\delta\norm w$ for all $w\in U$, and $G(w)=\beta(u-u_0,w)+B(w,p)$ the derivative of the exact cost.
+\begin{theorem}[Error with other controls]\label{thm:controlerr}\lean{IsOptimalitySystem.error_le, IsOptimalitySystem.error_sq_le}
+For all $v\in K$ and $w_h\in K_h$
+\begin{align*} \beta\norm{u-u_h}^2+\norm{C(\tilde y-y_h)}^2\le{}&G(w_h-u)+G(v-u_h)+\delta\norm{u_h-w_h}\\&+\abs\beta\norm{u-u_h}\norm{u-w_h}+\frac{\norm B\norm C}\alpha\norm{C(\tilde y-y_h)}\norm{u-w_h}, \end{align*}
+and, if $\beta>0$ and $\delta\ge0$,
+\[ \beta\norm{u-u_h}^2+\norm{C(\tilde y-y_h)}^2\le2\bigl(G(w_h-u)+G(v-u_h)\bigr)+\frac{3\delta^2}\beta+\Bigl(3\beta+\frac{\norm B^2\norm C^2}{\alpha^2}\Bigr)\norm{u-w_h}^2. \]
+\end{theorem}
+\begin{proof}
+Let $e=u-u_h$, $\eta=\tilde y-y_h$, $\theta=\tilde p-p_h$. Then $a(\eta,v)=B(e,v)$ and $a(v,\theta)=(C\eta,Cv)$ for $v\in V_h$, so $B(e,\theta)=a(\eta,\theta)=\norm{C\eta}^2$ and $\alpha\norm\theta\le\norm C\norm{C\eta}$. The left-hand side is
+\[ \beta(e,e)+B(e,\theta)=\beta(e,u-w_h)+B(u-w_h,\theta)+\beta(u-u_h,w_h-u_h)+B(w_h-u_h,\tilde p-p_h). \]
+The discrete inequality with $w_h$ bounds the last two terms with $G(w_h-u_h)+B(u_h-w_h,p-\tilde p)$. Finally $G(w_h-u_h)=G(w_h-u)+G(u-v)+G(v-u_h)$ with $G(u-v)\le0$. The second estimate follows with Young's inequality.
+\uses{mul_le_of_mul_sq_le, IsOptimalitySystem.error_le, young_eps}
+\mathlib{ContinuousLinearMap.le_opNorm₂, real_inner_le_norm, abs_real_inner_le_norm, norm_sub_le_norm_sub_add_norm_sub}
+\end{proof}
+\begin{theorem}[Error with the same controls]\label{thm:controlvar}\lean{IsOptimalitySystem.error_variational}
+If $K_h=K$, $\beta>0$ and $\delta\ge0$, then $\norm{u-u_h}\le\delta/\beta$ and $\norm{C(\tilde y-y_h)}\le\delta/(2\sqrt\beta)$.
+\end{theorem}
+\begin{proof}
+With $v=u_h$ and $w_h=u$ Theorem~\ref{thm:controlerr} is $\beta\norm e^2+\norm{C\eta}^2\le\delta\norm e$.
+\uses{IsOptimalitySystem.error_le, mul_le_of_mul_sq_le}
+\mathlib{Real.sq_sqrt}
+\end{proof}
+\begin{corollary}[Galerkin method]\label{cor:controlgal}\lean{control_galerkin_error}
+Let also $\alpha\norm v^2\le a(v,v)$ on $V$, and let $V_h$ be complete. For all $x_h,q_h\in V_h$
+\[ \norm{u-u_h}\le\frac{\norm B\norm a}{\alpha\beta}\Bigl(\norm{p-q_h}+\frac{\norm C^2}\alpha\norm{y-x_h}\Bigr),\qquad\norm{y-y_h}\le\frac{\norm a}\alpha\norm{y-x_h}+\frac{\norm B}\alpha\norm{u-u_h}. \]
+\end{corollary}
+\begin{proof}
+By C\'ea's lemma $\norm{y-\tilde y}\le\frac{\norm a}\alpha\norm{y-x_h}$, and $\norm{p-\hat p}\le\frac{\norm a}\alpha\norm{p-q_h}$ for the Galerkin approximation $\hat p$ of $p$ with the exact state. Moreover $a(v,\hat p-\tilde p)=(C(y-\tilde y),Cv)$ gives $\norm{\hat p-\tilde p}\le\frac{\norm C^2}\alpha\norm{y-\tilde y}$. Then take $\delta=\norm B\norm{p-\tilde p}$ in Theorem~\ref{thm:controlvar}. For the state $a(\tilde y-y_h,v)=B(u-u_h,v)$.
+\uses{exists_solutionOperator, cea, IsOptimalitySystem.error_variational, mul_le_of_mul_sq_le}
+\mathlib{ContinuousLinearMap.opNorm_flip, norm_sub_le_norm_sub_add_norm_sub, ContinuousLinearMap.le_opNorm₂, real_inner_le_norm}
+\end{proof}
+\begin{remark}
+The problem and its optimality system are in \cite{MQS}. Early estimates of the error are in \cite{Falk73}. The discretization with $K_h=K$ is the one of \cite{Hinze05}: the control is not discretized, but it is computable since $u_h$ is the projection on $K$ of $u_0-\frac1\beta B^*p_h$. The bound with $\delta$ needs only the error of the adjoint state in the norm seen by $B$: in $L^2$ for a distributed control, with one order more than in the energy norm.
+\end{remark}
+
 \section{Finite elements in one dimension}
 $-u''=f$ on $[x_0,x_N]$, with $f$ continuous and mesh $x_0<x_1<\dots<x_N$, $h_i=x_{i+1}-x_i$.
 \begin{definition}\lean{slope₁, IsP1Solution}
@@ -5000,7 +5146,7 @@ Theorem~\ref{thm:elmixedex}, and Korn's inequality with Lemma~\ref{lem:p1spaces}
 \uses{norm_pressureOp, inner_strain, norm_strainOp, contDiff_of_mem_lagrange, BrokenL2.inner_eq_integral, isVelocity_of_mem_lagrange, simplexAverage_congr, existsUnique_elastic_mixed, korn, eq_zero_of_gradNorm_eq_zero}
 \end{proof}
 
-\section{Mixed problems}
+\section{Mixed problems}\label{sec:mixed}
 $V,Q$ are real Hilbert spaces, $a$ and $b$ bounded bilinear forms on $V\times V$ and $V\times Q$,
 $f\in V'$, $g\in Q'$, and $K=\{v:b(v,q)=0\ \forall q\}$.
 \begin{definition}\lean{IsSaddlePoint}
@@ -7178,5 +7324,11 @@ Theorem 15.6.
 \bibitem{LionsStampacchia} J.-L.~Lions, G.~Stampacchia, Variational inequalities, \emph{Comm. Pure Appl. Math.} 20 (1967), no. 3, 493--519, doi:10.1002/cpa.3160200302.
 \bibitem{Falk74} R.~S.~Falk, Error estimates for the approximation of a class of variational inequalities, \emph{Math. Comp.} 28 (1974), no. 128, 963--971, doi:10.1090/S0025-5718-1974-0391502-8.
 \bibitem{Scholz84} R.~Scholz, Numerical solution of the obstacle problem by the penalty method, \emph{Computing} 32 (1984), no. 4, 297--306, doi:10.1007/BF02243774.
+\bibitem{MQS} A.~Manzoni, A.~Quarteroni, S.~Salsa, \emph{Optimal Control of Partial Differential Equations}, Springer, 2021, doi:10.1007/978-3-030-77226-0.
+\bibitem{Falk73} R.~S.~Falk, Approximation of a class of optimal control problems with order of convergence estimates, \emph{J. Math. Anal. Appl.} 44 (1973), no. 1, 28--47, doi:10.1016/0022-247X(73)90022-X.
+\bibitem{Hinze05} M.~Hinze, A variational discretization concept in control constrained optimization: the linear-quadratic case, \emph{Comput. Optim. Appl.} 30 (2005), no. 1, 45--61, doi:10.1007/s10589-005-4559-5.
+\bibitem{Neubauer88} A.~Neubauer, Tikhonov-regularization of ill-posed linear operator equations on closed convex sets, \emph{J. Approx. Theory} 53 (1988), no. 3, 304--320, doi:10.1016/0021-9045(88)90025-1.
+\bibitem{EHN96} H.~W.~Engl, M.~Hanke, A.~Neubauer, \emph{Regularization of Inverse Problems}, Kluwer, 1996, doi:10.1007/978-94-009-1740-8.
+\bibitem{Tarantola} A.~Tarantola, \emph{Inverse Problem Theory and Methods for Model Parameter Estimation}, SIAM, 2005, doi:10.1137/1.9780898717921.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

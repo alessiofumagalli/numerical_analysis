@@ -139,12 +139,14 @@ public import NumericalAnalysis.Variational.LaxMilgram
 public import NumericalAnalysis.Variational.Maxwell
 public import NumericalAnalysis.Variational.MixedApproximation
 public import NumericalAnalysis.Variational.NavierStokes
+public import NumericalAnalysis.Variational.OptimalControl
 public import NumericalAnalysis.Variational.PerturbedSaddlePoint
 public import NumericalAnalysis.Variational.ResidualStabilization
 public import NumericalAnalysis.Variational.SaddlePoint
 public import NumericalAnalysis.Variational.StabilizedMixed
 public import NumericalAnalysis.Variational.StabilizedSaddlePoint
 public import NumericalAnalysis.Variational.Strang
+public import NumericalAnalysis.Variational.Tikhonov
 public import NumericalAnalysis.Variational.Uzawa
 public import NumericalAnalysis.Variational.VariationalInequality
 public import NumericalAnalysis.Variational.VirtualElement

@@ -2,6 +2,7 @@ module -- shake: keep-all -- deprecated_module: ignore
 
 public import NumericalAnalysisTest.BrokenSpaces
 public import NumericalAnalysisTest.Complexes
+public import NumericalAnalysisTest.Control
 public import NumericalAnalysisTest.Diffusion
 public import NumericalAnalysisTest.DivFree
 public import NumericalAnalysisTest.EdgeElements

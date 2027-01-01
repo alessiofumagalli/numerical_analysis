@@ -401,4 +401,80 @@ report("penalty_error, one unknown", [
     abs(0 - penalized(np.array([[a]]), np.array([-1.0]), 1 / a)[0]) / math.sqrt(1 / a / (4 * a))
     for a in (0.5, 1, 7)], sharp=True)
 
+# --- regularization and optimal control ----------------------------------------------------------
+def regularized(t, d, beta, u0, low=0.0):
+    """Minimum of `|t v - d|^2 / 2 + beta / 2 |v - u0|^2` for `v >= low`."""
+    n = t.shape[1]
+    return obstacle(t.T @ t + beta * np.eye(n), t.T @ d + beta * u0, np.full(n, low))
+
+
+def tikhonov():
+    t, beta = rng.normal(size=(5, 3)) * rng.uniform(0.01, 2, 3), 10 ** rng.uniform(-3, 1)
+    d, e, s, noise = rng.normal(size=(4, 5))
+    u0 = rng.normal(size=3)
+    u, w = regularized(t, d, beta, u0), regularized(t, e, beta, u0)
+    # the exact solution `x` satisfies the source condition with `s`
+    x = np.maximum(rng.normal(size=3), 0)
+    guess = x - t.T @ s - (x == 0) * rng.uniform(0, 1, 3)
+    delta, root = norm(noise), math.sqrt(beta)
+    v = regularized(t, t @ x + noise, beta, guess)
+    best = regularized(t, t @ x + noise, delta / norm(s), guess)
+    less = regularized(t, d, beta / rng.uniform(1, 10), u0)
+    return (norm(t @ (u - w)) / norm(d - e), norm(u - w) / (norm(d - e) / (2 * root)),
+            norm(v - x) / (delta / (2 * root) + root / 2 * norm(s)),
+            norm(t @ (v - x)) / (delta + beta * norm(s)),
+            norm(best - x) / math.sqrt(delta * norm(s)),
+            norm(less - u) ** 2 / (norm(less - u0) ** 2 - norm(u - u0) ** 2 + 1e-12))
+
+
+table = [tikhonov() for _ in range(300)]
+for i, name in enumerate(("IsTikhonov.sub_le, image", "IsTikhonov.sub_le", "IsTikhonov.error_le",
+                          "IsTikhonov.error_le, image", "IsTikhonov.error_optimal",
+                          "IsTikhonov.sq_sub_le")):
+    report(name, [r[i] for r in table])
+report("IsTikhonov.sub_le, one unknown", [
+    b * 3 / (b**2 + b**2) / (3 / (2 * b)) for b in (0.1, 1, 4)], sharp=True)
+
+
+def control(a, b, c, f, z, beta, q, low=0.0):
+    """Control, state, adjoint state, with the states in the range of `q`."""
+    s = q @ np.linalg.solve(q.T @ a @ q, q.T)
+    u = regularized(c @ s @ b, z - c @ s @ f, beta, np.zeros(b.shape[1]), low)
+    return (u, *states(a, b, c, f, z, q, u))
+
+
+def states(a, b, c, f, z, q, u):
+    y = q @ np.linalg.solve(q.T @ a @ q, q.T @ (f + b @ u))
+    return y, q @ np.linalg.solve(q.T @ a.T @ q, q.T @ c.T @ (c @ y - z))
+
+
+def discrete_control():
+    m, beta = rng.normal(size=(6, 6)), 10 ** rng.uniform(-2, 1)
+    a, b, c = spd(6) + m - m.T, rng.normal(size=(6, 3)), rng.normal(size=(4, 6))
+    f, z = rng.normal(size=6), 3 * rng.normal(size=4)
+    alpha, q = np.linalg.eigvalsh((a + a.T) / 2)[0], np.linalg.qr(rng.normal(size=(6, 4)))[0]
+    u, y, p = control(a, b, c, f, z, beta, np.eye(6))
+    uh, yh, ph = control(a, b, c, f, z, beta, q)
+    ys, ps = states(a, b, c, f, z, q, u)
+    delta, far = norm(b.T @ (p - ps)), lambda v: norm(v - q @ q.T @ v)
+    nb, na, nc = norm(b, 2), norm(a, 2), norm(c, 2)
+    # controls with another bound
+    low = rng.uniform(-0.2, 0.2)
+    uk, yk, _ = control(a, b, c, f, z, beta, q, low)
+    wh, v, grad = np.maximum(u, low), np.maximum(uk, 0), beta * u + b.T @ p
+    res, n, s = grad @ (wh - u) + grad @ (v - uk), norm(c @ (ys - yk)), norm(u - wh)
+    left = beta * norm(u - uk) ** 2 + n**2
+    return (norm(u - uh) / (delta / beta), norm(c @ (ys - yh)) / (delta / (2 * math.sqrt(beta))),
+            norm(u - uh) / (nb * na / (alpha * beta) * (far(p) + nc**2 / alpha * far(y))),
+            norm(y - yh) / (na / alpha * far(y) + nb / alpha * norm(u - uh)),
+            left / (res + delta * norm(uk - wh) + beta * norm(u - uk) * s + nb * nc / alpha * n * s),
+            left / (2 * res + 3 * delta**2 / beta + (3 * beta + (nb * nc / alpha) ** 2) * s**2))
+
+
+table = [discrete_control() for _ in range(200)]
+for i, name in enumerate(("error_variational, control", "error_variational, state",
+                          "control_galerkin_error, control", "control_galerkin_error, state",
+                          "IsOptimalitySystem.error_le", "IsOptimalitySystem.error_sq_le")):
+    report(name, [r[i] for r in table])
+
 sys.exit(failed)
