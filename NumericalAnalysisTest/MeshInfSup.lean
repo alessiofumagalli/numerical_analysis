@@ -73,4 +73,56 @@ theorem exists_hasInfSup_twoMesh (k : ℕ) :
       · rw [h]
       · exact (adj_twoMesh b h).reachable) k
 
+/-- One constant for all the degrees up to `k`. -/
+theorem exists_hasInfSup_le_oneMesh (k : ℕ) :
+    ∃ β > 0, ∀ j ≤ k, HasInfSup μ (oneMesh b) (oneBoundary b) (brokenPoly (oneMesh b) j) β := by
+  obtain ⟨β, hβ, h⟩ := exists_hasInfSup_oneMesh b μ k
+  exact ⟨β, hβ, fun j hj => h.mono (brokenPoly_mono hj)⟩
+
+theorem exists_hasInfSup_le_twoMesh (k : ℕ) :
+    ∃ β > 0, ∀ j ≤ k, HasInfSup μ (twoMesh b) (twoBoundary b) (brokenPoly (twoMesh b) j) β := by
+  obtain ⟨β, hβ, h⟩ := exists_hasInfSup_twoMesh b μ k
+  exact ⟨β, hβ, fun j hj => h.mono (brokenPoly_mono hj)⟩
+
+/-! ### The pressures that are orthogonal to the divergences -/
+
+omit [FiniteDimensional ℝ V] in
+/-- The constants are orthogonal to the divergences. -/
+theorem isOrthogonalToDivergence_const {𝒯 : Type*} [Fintype 𝒯]
+    {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓑 : Set (Set V)} (hb : IsConformingMesh b 𝓑)
+    {q : 𝒯 → V → ℝ} {c : ℝ} (hq : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)), q K x = c) :
+    IsOrthogonalToDivergence μ b 𝓑 q := by
+  intro u u' hu h0
+  have h := IsDisplacement.sum_divergence_eq_zero (μ := μ) (b := b) (𝓑 := 𝓑) (w := fun _ => u)
+    (w' := u') ⟨hu.hasFDerivWithinAt, hu.continuousOn, fun _ _ _ _ _ _ _ => rfl,
+      fun K i hF x hx => h0 _ hF x hx⟩ hb
+  rw [← mul_zero c, ← h, mul_sum]
+  refine sum_congr rfl fun K _ => ?_
+  rw [mul_left_comm, ← smul_eq_mul c, ← simplexAverage_smul]
+  exact congrArg _ (simplexAverage_congr fun x hx => by rw [hq K x hx, smul_eq_mul])
+
+/-- **On one simplex** only the constants are orthogonal to the divergences. -/
+theorem isOrthogonalToDivergence_oneMesh_iff {g : V → ℝ} (hg : ContDiff ℝ 2 g) :
+    IsOrthogonalToDivergence μ (oneMesh b) (oneBoundary b) (fun _ => g) ↔
+      ∃ c, ∀ x ∈ convexHull ℝ (Set.range b), g x = c :=
+  ⟨fun h => (h.exists_eq (isConformingMesh_oneMesh b) (isFaceToFace_oneMesh b) (face_oneBoundary b)
+    (boundary_oneMesh b) (fun _ _ => .rfl) fun _ => hg).imp fun _ h => h (),
+  fun ⟨_, hc⟩ => isOrthogonalToDivergence_const μ (isConformingMesh_oneMesh b) fun _ => hc⟩
+
+/-- **On two simplices**: also the two values have to be equal. -/
+theorem isOrthogonalToDivergence_twoMesh_iff (a : Bool → ℝ) :
+    IsOrthogonalToDivergence μ (twoMesh b) (twoBoundary b) (fun K _ => a K) ↔
+      a true = a false := by
+  constructor
+  · intro h
+    obtain ⟨c, hc⟩ := h.exists_eq (isConformingMesh_twoMesh b) (isFaceToFace_twoMesh b)
+      (face_twoBoundary b) (boundary_twoMesh b) (fun K L => by
+        by_cases h : K = L
+        · rw [h]
+        · exact (adj_twoMesh b h).reachable) fun _ => contDiff_const
+    rw [hc true _ (subset_convexHull ℝ _ ⟨0, rfl⟩), hc false _ (subset_convexHull ℝ _ ⟨0, rfl⟩)]
+  · intro h
+    exact isOrthogonalToDivergence_const μ (isConformingMesh_twoMesh b) (c := a false)
+      fun K _ _ => by cases K <;> simp [h]
+
 end NumericalAnalysis.Test

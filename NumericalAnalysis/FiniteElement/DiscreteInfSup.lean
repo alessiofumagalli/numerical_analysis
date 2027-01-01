@@ -157,7 +157,7 @@ theorem simplexAverage_fderiv_faceBubble [FiniteDimensional ℝ V]
     (fun m hm x hx => faceBubble_eq_zero hm hx) w, simplexAverage_faceBubble]
 
 /-- **A function is constant on a simplex** if its derivatives are zero where the bubble is not. -/
-theorem eq_centroid_of_bubble_mul_fderiv [FiniteDimensional ℝ V] {q : V → ℝ} (hq : ContDiff ℝ 1 q)
+theorem eq_centroid_of_bubble_mul_fderiv {q : V → ℝ} (hq : ContDiff ℝ 1 q)
     (h : ∀ x ∈ convexHull ℝ (Set.range b), ∀ w, bubble b x * fderiv ℝ q x w ^ 2 = 0) {x : V}
     (hx : x ∈ convexHull ℝ (Set.range b)) : q x = q (univ.centroid ℝ b) := by
   set z := univ.centroid ℝ b

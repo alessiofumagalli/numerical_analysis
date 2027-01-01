@@ -204,7 +204,7 @@ variable [Fintype κ] {o : OrthonormalBasis κ ℝ V}
 
 /-- **The norm of the gradient is definite on the velocities**, if every simplex is connected to the
 boundary through the faces. -/
-theorem IsVelocity.eq_zero_of_gradNorm_eq_zero [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure]
+theorem IsVelocity.eq_zero_of_gradNorm_eq_zero [μ.IsAddHaarMeasure]
     {v : 𝒯 → V → V} (hv : IsVelocity b 𝓑 v)
     (hc : ∀ K, ∃ L i, (faceGraph b).Reachable K L ∧ meshFace b L i ∈ 𝓑)
     (h : gradNorm μ b o (fun K => fderiv ℝ (v K)) = 0) (K : 𝒯) {x : V}

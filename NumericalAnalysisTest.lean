@@ -42,6 +42,7 @@ public import NumericalAnalysisTest.Simplices
 public import NumericalAnalysisTest.StabilizedForms
 public import NumericalAnalysisTest.StokesLine
 public import NumericalAnalysisTest.StokesPairs
+public import NumericalAnalysisTest.StressPairs
 public import NumericalAnalysisTest.Tensors
 public import NumericalAnalysisTest.Traces
 public import NumericalAnalysisTest.Transport
