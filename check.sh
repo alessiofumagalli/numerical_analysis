@@ -11,5 +11,5 @@ lake env lean scripts/audit.lean & a=$!
 python3 blueprint/check.py & b=$!
 lake env lean scripts/redundant.lean & c=$!
 lake env lean scripts/coverage.lean & d=$!
-wait $a; wait $b; wait $c; wait $d
-lake lint
+lake lint & e=$!
+wait $a; wait $b; wait $c; wait $d; wait $e

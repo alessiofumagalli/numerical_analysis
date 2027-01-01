@@ -2,11 +2,13 @@ module -- shake: keep-all -- deprecated_module: ignore
 
 public import NumericalAnalysisTest.Diffusion
 public import NumericalAnalysisTest.Elasticity
+public import NumericalAnalysisTest.FiniteVolume
 public import NumericalAnalysisTest.HellingerReissner
 public import NumericalAnalysisTest.Interpolation
 public import NumericalAnalysisTest.Krylov
 public import NumericalAnalysisTest.LinearSystems
 public import NumericalAnalysisTest.Mesh
+public import NumericalAnalysisTest.Mimetic
 public import NumericalAnalysisTest.Multistep
 public import NumericalAnalysisTest.Nonlinear
 public import NumericalAnalysisTest.NormalNormal
