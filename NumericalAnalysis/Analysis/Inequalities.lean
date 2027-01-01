@@ -40,4 +40,13 @@ theorem mul_add_mul_le_sqrt_mul_sqrt (p r x y : ℝ) :
   rw [mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
   nlinarith [sq_nonneg (p * y - r * x)]
 
+/-- The Cauchy-Schwarz inequality for the square of a sum. -/
+theorem add_sq_le_add_mul_add {α δ s t x y : ℝ} (hα : 0 ≤ α) (hδ : 0 ≤ δ) (hs : 0 ≤ s) (ht : 0 ≤ t)
+    (hx : x ^ 2 ≤ α * s) (hy : y ^ 2 ≤ δ * t) : (x + y) ^ 2 ≤ (α + δ) * (s + t) := by
+  have h1 : (2 * (x * y)) ^ 2 ≤ (α * t + δ * s) ^ 2 := by
+    have h2 := mul_le_mul hx hy (sq_nonneg y) (mul_nonneg hα hs)
+    nlinarith [sq_nonneg (α * t - δ * s)]
+  have h3 := (abs_le_of_sq_le_sq' h1 (by positivity)).2
+  nlinarith
+
 end NumericalAnalysis

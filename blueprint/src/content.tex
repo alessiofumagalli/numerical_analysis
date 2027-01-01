@@ -4209,6 +4209,47 @@ The three theorems give $v$ with $(q,\operatorname{div}v)=\norm q^2$ and the bou
 \uses{contDiff_brField, br_fortin, poincareConstant_nonneg, simplexAverage_smul, mini_inf_sup, isBRFamily_brInterp, contDiff_miniMeshField, meshNorm_sq, isVelocity_of_mem_lagrange, sqrt_mul_gradNorm_le, exists_isNodal, taylorHood_inf_sup}
 \end{proof}
 
+\subsection*{Stability of the mixed method of lowest order}
+The fluxes are in RT0 and the pressures are constant on each simplex. The velocity of the continuous inf-sup condition is interpolated in RT0.
+\begin{definition}\lean{HasInfSup, rt0Stability}
+The inf-sup condition of the continuous problem holds with constant $\beta$ if every $q$ with mean zero, continuous on each simplex, has a velocity $u$ as above: zero on the faces in $\mathcal B$, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\abs u_1\le\norm q$. For $\gamma,R\ge0$ let
+\[ C_{RT}=(d+1)\gamma\,(2R)^2\Bigl(\frac{d+1}{d^3}+\frac1d\Bigr) . \]
+\end{definition}
+\begin{theorem}[The interpolant in $L^2$]\label{thm:rt0l2}\lean{norm_rt0Interp_sq_le}
+Let $K$ have edges of length at most $h$, and $h^2\sum_i\abs{\nabla\lambda_i}^2\le\gamma$. For $u$ of class $C^1$ on $K$ and $x\in K$
+\[ \abs{\Pi u(x)}^2\le(d+1)\gamma\Bigl(\Bigl(1+\frac1d\Bigr)\overline{\abs u^2}_K+\frac{h^2}d\,\overline{\norm{\nabla u}^2}_K\Bigr) . \]
+\end{theorem}
+\begin{proof}
+$\Pi u(x)=\sum_i\sigma_i(x-b_i)$ with $\sigma_i=-\nabla\lambda_i\cdot\overline u_{F_i}$, and $\abs{x-b_i}\le h$. Then $\abs{\Pi u(x)}^2\le(d+1)h^2\sum_i\sigma_i^2$, and $\sigma_i^2\le\abs{\nabla\lambda_i}^2\,\overline{\abs u^2}_{F_i}$ is bounded with the trace inequality, Theorem~\ref{thm:traceineq}.
+\uses{norm_sub_le_of_mem_convexHull, sq_linear_le_sum, simplexAverage_face_norm_sq_le', rt0Dof_simplexMeasure, norm_simplexAverage_sq_le}
+\mathlib{sq_sum_le_card_mul_sum_sq, norm_sum_le}
+\end{proof}
+\begin{lemma}\label{lem:addsq}\lean{add_sq_le_add_mul_add}
+If $x^2\le\alpha s$ and $y^2\le\delta t$, with $\alpha,\delta,s,t\ge0$, then $(x+y)^2\le(\alpha+\delta)(s+t)$.
+\end{lemma}
+\begin{proof}
+$(2xy)^2\le4\alpha t\,\delta s\le(\alpha t+\delta s)^2$.
+\end{proof}
+\begin{theorem}[Discrete inf-sup condition]\label{thm:rt0infsup}\lean{exists_rt0_of_lift, rt0_inf_sup}
+Let the mesh be conforming and in the ball of centre $x_0$ and radius $R$, with $h_K$ and $\gamma$ as in Theorem~\ref{thm:rt0l2} for each simplex.
+\begin{itemize}
+\item If $q$ is constant on each simplex and has a velocity $u$ of the continuous inf-sup condition with constant $\beta$, then $v=\Pi u$ is in RT0 on the mesh, its divergence has mean zero, and
+\[ (q,\operatorname{div}v)=\norm q^2,\qquad\beta^2\norm v^2\le C_{RT}\norm q^2 . \]
+\item If the continuous inf-sup condition holds with $\beta>0$, for every $q$ constant on each simplex there is $v$ in RT0 with
+\[ (q,\operatorname{div}v)=\norm q^2,\qquad\norm v^2\le\Bigl(\frac{C_{RT}}{\beta^2}+\frac{R^2}{d^2}\Bigr)\norm q^2 . \]
+\end{itemize}
+\end{theorem}
+\begin{proof}
+$\operatorname{div}\Pi u$ is the average of $\operatorname{div}u$ on each simplex, so the products with $q$ and with $1$ do not change, and the second one is zero by Theorem~\ref{thm:meshparts}. Theorem~\ref{thm:rt0l2} holds with $\min(h_K,2R)$ instead of $h_K$, because the edges are in the ball, and the sum on the simplices gives
+\[ \norm{\Pi u}^2\le(d+1)\gamma\Bigl(\Bigl(1+\frac1d\Bigr)\norm u^2+\frac{(2R)^2}d\,\abs u_1^2\Bigr)\le C_{RT}\abs u_1^2 \]
+by Theorem~\ref{thm:friedrichs}. For the second claim let $c$ be the mean of $q$, $v_0$ the field of $q-c$, and $v=v_0+\frac cd(x-x_0)$, with divergence $\operatorname{div}v_0+c$. The products of $c$ with $q-c$ and with $\operatorname{div}v_0$ are zero, so $(q,\operatorname{div}v)=\norm{q-c}^2+\norm c^2=\norm q^2$. The norms of the two terms of $v$ are at most $\frac{\sqrt{C_{RT}}}\beta\norm{q-c}$ and $\frac Rd\norm c$: then Lemma~\ref{lem:addsq}.
+\uses{friedrichs_mesh, finrank_eq_of_affineBasis, BrokenL2.norm_sq_eq, IsPiecewiseC1.isDisplacement, trace_fderiv_rt0Interp_eq_average, simplexAverage_smul, measureReal_convexHull_pos, norm_rt0Interp_sq_le, add_sq_le_add_mul_add, isRT0Family_rt0Interp, sum_integral_mul_divergence, simplexAverage_mono, simplexAverage_const, rt0Field_mem}
+\mathlib{norm_add_le, LinearMap.trace_id, convexHull_min, convex_closedBall}
+\end{proof}
+\begin{remark}
+The argument with the interpolant is the one of \cite[Section 7.1.2]{BBF}, where the field is the gradient of the solution of a Poisson problem and the constants are not computed. Here the regularity of that problem is not used: a field with the gradient in $L^2$ is enough.
+\end{remark}
+
 \subsection*{Order of convergence}
 For each simplex let $h_K$ bound the edges, $M_K$ be a Lipschitz constant of $\nabla u$ and $R_K$ of $p$, and let $h_K\sum_i\abs{\partial_v\lambda_i}\le t\abs v$. The nodal interpolants are $Iu$ and $Ip$.
 \begin{lemma}[Interpolation errors]\label{lem:stokesinterp}\lean{gradNorm_sub_interp_le, abs_sub_vertex_le, abs_sub_vertexAffine_le, meshNorm_sub_interp_le, brokenNorm_grad_interp_le}

@@ -50,6 +50,7 @@ public import NumericalAnalysis.FiniteElement.OneDimensional
 public import NumericalAnalysis.FiniteElement.QuasiInterpolation
 public import NumericalAnalysis.FiniteElement.RaviartThomas
 public import NumericalAnalysis.FiniteElement.RaviartThomasBox
+public import NumericalAnalysis.FiniteElement.RaviartThomasStability
 public import NumericalAnalysis.FiniteElement.Simplex
 public import NumericalAnalysis.FiniteElement.StokesConvergence
 public import NumericalAnalysis.FiniteElement.StokesError

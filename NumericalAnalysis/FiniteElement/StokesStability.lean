@@ -236,6 +236,11 @@ def HasVelocityLifting (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Se
     (𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)) (β : ℝ) : Prop :=
   ∀ q ∈ 𝓠, HasVelocityLift μ b 𝓑 (fun K => q K) β
 
+/-- **The inf-sup condition of the continuous problem** for all the pressures with mean zero,
+continuous on each simplex. -/
+def HasInfSup (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Set (Set V)) (β : ℝ) : Prop :=
+  ∀ q : brokenContinuous b ℝ, BrokenL2.integral μ q = 0 → HasVelocityLift μ b 𝓑 q.val β
+
 variable {μ} {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓑 : Set (Set V)} {ν : ℝ} {δ h : 𝒯 → ℝ}
   {𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)} {N : ℕ} {ρ γ β : ℝ} {v : 𝒯 → V → V}
 
