@@ -122,18 +122,6 @@ structure IsStressSpace (𝓥 : Submodule ℝ (𝒯 → V → V))
 
 variable {μ b o}
 
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] in
-theorem inner_gradL_one (A B : V →L[ℝ] V) : ⟪gradL o 1 A, gradL o 1 B⟫_ℝ = frob o A B :=
-  (inner_gradL zero_le_one A B).trans (one_mul _)
-
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] in
-theorem eq_zero_of_gradL_eq_zero {A : V →L[ℝ] V} (h : gradL o 1 A = 0) : A = 0 := by
-  have h1 := inner_gradL_one (o := o) A A
-  rw [h, inner_zero_left, frob_self, eq_comm,
-    sum_eq_zero_iff_of_nonneg fun _ _ => sq_nonneg _] at h1
-  exact ContinuousLinearMap.coe_injective (o.toBasis.ext fun k => by
-    simpa using h1 k (mem_univ k))
-
 theorem norm_devOp (τ : brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V) :
     ‖devOp μ b o τ‖ = gradNorm μ b o fun K x => devPart (τ.1.val K x) := by
   have h := norm_gradOp (μ := μ) (o := o) zero_le_one (⟨fun K x => devL V (τ.1.val K x), fun K =>
@@ -277,24 +265,40 @@ theorem IsStressSpace.exists_div (hW : IsStressSpace μ b o 𝓥 Wh) (hb : IsCon
     rw [h]
     fun_prop
 
+omit [BorelSpace V] [μ.IsAddHaarMeasure] in
+/-- The constant skew-symmetric stresses are in the space. -/
+theorem IsStressSpace.const_mem (hW : IsStressSpace μ b o 𝓥 Wh) {Ω : V →L[ℝ] V}
+    (hΩ : ContinuousLinearMap.adjoint Ω = -Ω) {S : brokenContinuous b (V →L[ℝ] V)}
+    (hS : ∀ K x, S.val K x = Ω) : (S, 0) ∈ Wh := by
+  have hrow : ∀ i, stressRow o S.val i = fun _ _ => rowL (o i) Ω := fun i =>
+    funext fun K => funext fun x => congrArg (rowL (o i)) (hS K x)
+  refine hW.rt0_mem _ (fun i => ?_) (fun i K x => ?_) ?_
+  · rw [hrow]
+    exact isRT0Family_const _
+  · rw [hrow, fderiv_fun_const]
+    exact (map_zero _).trans (inner_zero_right (o i)).symm
+  · refine (BrokenL2.integral_congr (g := 0) fun K x _ => ?_).trans (map_zero _)
+    change LinearMap.trace ℝ V (S.val K x) = 0
+    rw [hS, ← frob_id_left o]
+    exact frob_eq_zero_of_skew o ContinuousLinearMap.adjoint_id hΩ
+
 /-- **Mixed elements with weak symmetry are stable**, if the rows are tested by RT0 and the
-rotations by the velocities of a stable pair for the Stokes problem. -/
-theorem isStableStress_of_stokes [Nonempty κ] [FiniteDimensional ℝ Wh]
+rotations by stresses without divergence, with constant `B`. -/
+theorem isStableStress_of_rotations [Nonempty κ] [FiniteDimensional ℝ Wh] {B : ℝ} (hB : 0 ≤ B)
     (hW : IsStressSpace μ b o 𝓥 Wh) (hb : IsConformingMesh b 𝓑) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R)
     (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
     (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) (hβ : 0 < β)
-    (hl : HasInfSup μ b 𝓑 β) (hs : IsWeaklyStable μ b o 1 δ 𝓥 𝓠 0 C)
-    (h𝓥 : ∀ φ ∈ 𝓥, IsVelocity b 𝓑 φ)
-    (h𝓠 : ∀ q ∈ 𝓠, BrokenL2.integral μ (affineFamily b ℝ q) = 0) :
+    (hl : HasInfSup μ b 𝓑 β) (hrot : ∀ A ∈ skewFamily 𝓠, ∃ S, (S, 0) ∈ Wh ∧
+      ‖gradOp μ b o 1 (affineFamily b _ A)‖ ^ 2 ≤
+        ⟪gradOp μ b o 1 (affineFamily b _ A), gradOp μ b o 1 S⟫_ℝ ∧
+      ‖gradOp μ b o 1 S‖ ≤ B * ‖gradOp μ b o 1 (affineFamily b _ A)‖) :
     IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ) Wh
       (LinearMap.range (constantOp μ b)) (LinearMap.range (rotationOp μ b o 𝓠))
       (Fintype.card κ * √(Fintype.card κ) / β)
-      (√(rt0Stability n γ R / β ^ 2 + (R / (n + 1)) ^ 2) *
-        (1 + rotationStability (Fintype.card κ) C)) (rotationStability (Fintype.card κ) C) := by
-  have hC := hs.right_nonneg
+      (√(rt0Stability n γ R / β ^ 2 + (R / (n + 1)) ^ 2) * (1 + B)) B := by
   have hμ := fun K => measureReal_convexHull_pos μ (b K)
   refine isStableStress_of_divFree (Nat.cast_nonneg _) (by positivity) (Real.sqrt_nonneg _)
-    (by unfold rotationStability; positivity) hW.div_mem (fun τ hτ h0 => ?_)
+    hB hW.div_mem (fun τ hτ h0 => ?_)
     (fun τ hτ h0 => ?_) ?_ ?_
   · obtain ⟨s, s', h1⟩ := hW.equilibrated τ hτ
     have h2 : IsEquilibrated b ∅ o 0 τ.1.val s s' := { h1 with
@@ -320,28 +324,34 @@ theorem isStableStress_of_stokes [Nonempty κ] [FiniteDimensional ℝ Wh]
     simp only [stressNorm_devOp]
     exact hW.exists_div hb hR hh hγ hβ hl g
   · rintro _ ⟨⟨A, hA⟩, rfl⟩
-    have hconst : ∀ Ω : V →L[ℝ] V, ContinuousLinearMap.adjoint Ω = -Ω →
-        ∀ S : brokenContinuous b (V →L[ℝ] V), (∀ K x, S.val K x = Ω) → (S, 0) ∈ Wh :=
-      fun Ω hΩ S hS => by
-        have hrow : ∀ i, stressRow o S.val i = fun _ _ => rowL (o i) Ω := fun i =>
-          funext fun K => funext fun x => congrArg (rowL (o i)) (hS K x)
-        refine hW.rt0_mem _ (fun i => ?_) (fun i K x => ?_) ?_
-        · rw [hrow]
-          exact isRT0Family_const _
-        · rw [hrow, fderiv_fun_const]
-          exact (map_zero _).trans (inner_zero_right (o i)).symm
-        · refine (BrokenL2.integral_congr (g := 0) fun K x _ => ?_).trans (map_zero _)
-          change LinearMap.trace ℝ V (S.val K x) = 0
-          rw [hS, ← frob_id_left o]
-          exact frob_eq_zero_of_skew o ContinuousLinearMap.adjoint_id hΩ
-    obtain ⟨S, hS, h1, h2⟩ := exists_divFree_stress hb hs h𝓥 h𝓠
-      (𝓦 := Wh.comap (LinearMap.inl ℝ _ _)) hW.velocity_mem hconst hA
+    obtain ⟨S, hS, h1, h2⟩ := hrot A hA
     refine ⟨(S, 0), hS, norm_zero, h1.trans_eq ?_, (stressNorm_devOp _).trans_le h2⟩
     refine sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => ?_)
     refine (inner_gradL_one _ _).trans (Eq.trans ?_ (inner_gradL_one (o := o) (A K x)
       (devL V (S.val K x))).symm)
     rw [devL_apply, frob_comm o _ (devPart _), frob_devPart_of_skew o _ (hA.1 K x), frob_comm]
     rfl
+
+/-- **Stability from the Stokes problem**: the rotations of a stable pair, if the stresses of its
+velocities are in the space. -/
+theorem isStableStress_of_stokes [Nonempty κ] [FiniteDimensional ℝ Wh]
+    (hW : IsStressSpace μ b o 𝓥 Wh) (hb : IsConformingMesh b 𝓑) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R)
+    (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
+    (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) (hβ : 0 < β)
+    (hl : HasInfSup μ b 𝓑 β) (hs : IsWeaklyStable μ b o 1 δ 𝓥 𝓠 0 C)
+    (h𝓥 : ∀ φ ∈ 𝓥, IsVelocity b 𝓑 φ)
+    (h𝓠 : ∀ q ∈ 𝓠, BrokenL2.integral μ (affineFamily b ℝ q) = 0) :
+    IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ) Wh
+      (LinearMap.range (constantOp μ b)) (LinearMap.range (rotationOp μ b o 𝓠))
+      (Fintype.card κ * √(Fintype.card κ) / β)
+      (√(rt0Stability n γ R / β ^ 2 + (R / (n + 1)) ^ 2) *
+        (1 + rotationStability (Fintype.card κ) C)) (rotationStability (Fintype.card κ) C) := by
+  have hC := hs.right_nonneg
+  refine isStableStress_of_rotations (by unfold rotationStability; positivity) hW hb hR hh hγ hβ hl
+    fun A hA => ?_
+  obtain ⟨S, hS, h⟩ := exists_divFree_stress hb hs h𝓥 h𝓠 (𝓦 := Wh.comap (LinearMap.inl ℝ _ _))
+    hW.velocity_mem (fun _ hΩ _ hS => hW.const_mem hΩ hS) hA
+  exact ⟨S, hS, h⟩
 
 end Operators
 

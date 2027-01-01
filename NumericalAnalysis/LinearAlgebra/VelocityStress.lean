@@ -263,4 +263,45 @@ theorem norm_wedge_le_one (i j : κ) : ‖wedge (o i) (o j)‖ ≤ 1 := by
     sq_abs, sq_abs]
   linarith
 
+omit [FiniteDimensional ℝ V] in
+/-- The product from the entries. -/
+theorem frob_eq_sum_entries (A B : V →L[ℝ] V) :
+    frob o A B = ∑ p : κ × κ, ⟪o p.1, A (o p.2)⟫_ℝ * ⟪o p.1, B (o p.2)⟫_ℝ := by
+  rw [Fintype.sum_prod_type, sum_comm]
+  refine sum_congr rfl fun k _ => (o.sum_inner_mul_inner _ _).symm.trans
+    (sum_congr rfl fun i _ => ?_)
+  rw [real_inner_comm]
+
+/-- **The elementary rotations are complete**: they give the skew-symmetric part. -/
+theorem sum_frob_wedge_mul (A : V →L[ℝ] V) (hR : ContinuousLinearMap.adjoint R = -R) :
+    ∑ p : κ × κ, frob o (wedge (o p.1) (o p.2)) A * frob o (wedge (o p.1) (o p.2)) R =
+      4 * frob o A R := by
+  have h1 : ∀ p : κ × κ, frob o (wedge (o p.1) (o p.2)) A * frob o (wedge (o p.1) (o p.2)) R =
+      2 * (⟪o p.1, A (o p.2)⟫_ℝ * ⟪o p.1, R (o p.2)⟫_ℝ) +
+        2 * (⟪o p.2, A (o p.1)⟫_ℝ * ⟪o p.2, R (o p.1)⟫_ℝ) := fun p => by
+    have h2 : ⟪o p.1, R (o p.2)⟫_ℝ = -⟪o p.2, R (o p.1)⟫_ℝ := by
+      rw [real_inner_comm, inner_skew hR]
+    rw [frob_wedge_left, frob_wedge_left, h2]
+    ring
+  rw [sum_congr rfl fun p _ => h1 p, sum_add_distrib, ← mul_sum, ← mul_sum, ← frob_eq_sum_entries,
+    ← Equiv.sum_comp (Equiv.prodComm κ κ) fun p : κ × κ =>
+      ⟪o p.2, A (o p.1)⟫_ℝ * ⟪o p.2, R (o p.1)⟫_ℝ]
+  refine (congrArg _ (congrArg _ (frob_eq_sum_entries (o := o) A R).symm)).trans ?_
+  ring
+
+omit [FiniteDimensional ℝ V] in
+theorem sum_frob_wedge_sq_le (A : V →L[ℝ] V) :
+    ∑ p : κ × κ, frob o (wedge (o p.1) (o p.2)) A ^ 2 ≤ 4 * frob o A A := by
+  have h1 : ∀ p : κ × κ, frob o (wedge (o p.1) (o p.2)) A ^ 2 ≤
+      2 * (⟪o p.1, A (o p.2)⟫_ℝ * ⟪o p.1, A (o p.2)⟫_ℝ) +
+        2 * (⟪o p.2, A (o p.1)⟫_ℝ * ⟪o p.2, A (o p.1)⟫_ℝ) := fun p => by
+    rw [frob_wedge_left]
+    nlinarith [sq_nonneg (⟪o p.1, A (o p.2)⟫_ℝ + ⟪o p.2, A (o p.1)⟫_ℝ)]
+  refine (sum_le_sum fun p _ => h1 p).trans_eq ?_
+  rw [sum_add_distrib, ← mul_sum, ← mul_sum, ← frob_eq_sum_entries,
+    ← Equiv.sum_comp (Equiv.prodComm κ κ) fun p : κ × κ =>
+      ⟪o p.2, A (o p.1)⟫_ℝ * ⟪o p.2, A (o p.1)⟫_ℝ]
+  refine (congrArg _ (congrArg _ (frob_eq_sum_entries (o := o) A A).symm)).trans ?_
+  ring
+
 end NumericalAnalysis

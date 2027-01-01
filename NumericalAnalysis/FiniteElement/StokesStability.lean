@@ -512,7 +512,7 @@ theorem br_stable (hν : 0 < ν) (hη : IsFaceNormal b η)
       have h4 := hr.ratio_nonneg
       have h5 := hr.shape_nonneg
       have h6 := poincareConstant_nonneg (n + 1 + 1)
-      unfold brStability quasiInterpStability quasiInterpError brConstant
+      unfold brStability quasiInterpTrace quasiInterpStability quasiInterpError brConstant
       positivity
     obtain ⟨u, u', hu, hu0, hdiv, hU⟩ := hl q hq
     obtain ⟨σ, hσ⟩ := exists_isNodal hc h𝓑 hu0

@@ -24,6 +24,7 @@ public import NumericalAnalysis.FiniteDifference.PoissonGrid
 public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.AdvectionDiffusion
+public import NumericalAnalysis.FiniteElement.ArnoldFalkWinther
 public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
 public import NumericalAnalysis.FiniteElement.BarycentricSplit
 public import NumericalAnalysis.FiniteElement.BernardiRaugel
@@ -37,8 +38,10 @@ public import NumericalAnalysis.FiniteElement.CrouzeixRaviartPoisson
 public import NumericalAnalysis.FiniteElement.ElasticityError
 public import NumericalAnalysis.FiniteElement.ElasticityMixed
 public import NumericalAnalysis.FiniteElement.Equilibrium
+public import NumericalAnalysis.FiniteElement.FaceStress
 public import NumericalAnalysis.FiniteElement.Friedrichs
 public import NumericalAnalysis.FiniteElement.Hermite
+public import NumericalAnalysis.FiniteElement.JohnsonMercier
 public import NumericalAnalysis.FiniteElement.Korn
 public import NumericalAnalysis.FiniteElement.Lagrange
 public import NumericalAnalysis.FiniteElement.Locking

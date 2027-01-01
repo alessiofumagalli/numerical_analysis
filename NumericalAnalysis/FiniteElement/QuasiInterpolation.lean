@@ -70,19 +70,27 @@ theorem coord_eq_zero_of_mem_meshFace {b : 𝒯 → AffineBasis (Fin (n + 2)) �
     {i : Fin (n + 2)} {x : X} (hx : x ∈ convexHull ℝ (meshFace b K i)) : (b K).coord i x = 0 :=
   coord_eq_zero_of_mem_face (b K) hx
 
+/-- The derivative of an affine function that is zero in the vertices of a face is a multiple of the
+one of the coordinate. -/
+theorem linear_eq_of_eq_zero_on_face (b : AffineBasis (Fin (n + 2)) ℝ X) {i : Fin (n + 2)}
+    {g : X →ᵃ[ℝ] E} (hg : ∀ a ≠ i, g (b a) = 0) (w : X) :
+    g.linear w = (b.coord i).linear w • g (b i) := by
+  have h1 : g = (LinearMap.toSpanSingleton ℝ E (g (b i))).toAffineMap.comp (b.coord i) :=
+    affine_ext b fun a => by
+      change g (b a) = b.coord i (b a) • g (b i)
+      rcases eq_or_ne a i with rfl | h
+      · rw [b.coord_apply_eq, one_smul]
+      · rw [hg a h, b.coord_apply_ne h.symm, zero_smul]
+  conv_lhs => rw [h1]
+  rfl
+
 /-- **The coordinates of two simplices with a common face** have proportional derivatives. -/
 theorem coord_linear_eq_of_face_eq {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X} {K L : 𝒯}
     {i j : Fin (n + 2)} (h : meshFace b K i = meshFace b L j) (w : X) :
     ((b L).coord j).linear w = (b L).coord j (b K i) * ((b K).coord i).linear w := by
-  obtain ⟨m, hm⟩ := exists_ne i
-  have h3 : ∀ k, k ≠ i → (b L).coord j (b K k) = 0 := fun k hk => by
-    obtain ⟨l, rfl⟩ := Fin.exists_succAbove_eq hk
-    exact coord_eq_zero_of_mem_meshFace (subset_convexHull ℝ _ (h ▸ ⟨l, rfl⟩))
-  have h4 := congrArg ((b L).coord j).linear (sum_coord_linear_smul_sub (b K) w (b K m))
-  rw [map_sum, sum_eq_single i (fun k _ hk => by
-    rw [map_smul, coord_linear_sub, h3 k hk, h3 m hm, sub_zero, smul_zero]) (by simp),
-    map_smul, coord_linear_sub, h3 m hm, sub_zero, smul_eq_mul] at h4
-  rw [← h4, mul_comm]
+  rw [linear_eq_of_eq_zero_on_face (b K) (i := i) (fun a ha => ?_), smul_eq_mul, mul_comm]
+  obtain ⟨l, rfl⟩ := Fin.exists_succAbove_eq ha
+  exact coord_eq_zero_of_mem_meshFace (subset_convexHull ℝ _ (h ▸ ⟨l, rfl⟩))
 
 /-! ### Averages on neighbours -/
 
@@ -508,5 +516,94 @@ theorem sum_quasiInterp_error_sq_le [CompleteSpace H] {u : X → H} {u' : 𝒯 �
   rw [quasiInterpError]
   field_simp
   ring
+
+/-! ### Traces of the error on the faces -/
+
+section Traces
+
+variable {V F : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [NormedAddCommGroup F]
+  [InnerProductSpace ℝ F] [CompleteSpace F]
+
+/-- The operator norm is at most the norm of Hilbert and Schmidt. -/
+theorem norm_sq_le_sum_norm_sq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (o : OrthonormalBasis κ ℝ V) (A : V →L[ℝ] E) : ‖A‖ ^ 2 ≤ ∑ k, ‖A (o k)‖ ^ 2 := by
+  have h0 : 0 ≤ ∑ k, ‖A (o k)‖ ^ 2 := sum_nonneg fun k _ => sq_nonneg _
+  have h1 : ‖A‖ ≤ √(∑ k, ‖A (o k)‖ ^ 2) := by
+    refine A.opNorm_le_bound (Real.sqrt_nonneg _) fun x => ?_
+    have h2 : ‖A x‖ ≤ ∑ k, ‖A (o k)‖ * ‖inner ℝ (o k) x‖ := by
+      conv_lhs => rw [← o.sum_repr x, map_sum]
+      refine (norm_sum_le _ _).trans_eq (sum_congr rfl fun k _ => ?_)
+      rw [map_smul, norm_smul, o.repr_apply_apply, mul_comm]
+    refine h2.trans ((Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans_eq ?_)
+    rw [o.sum_sq_norm_inner_right, Real.sqrt_sq (norm_nonneg x)]
+  exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans_eq (Real.sq_sqrt h0)
+
+/-- The constant of the traces of the error of the quasi-interpolant, in dimension `d = n + 1`. -/
+noncomputable def quasiInterpTrace (n N : ℕ) (ρ γ : ℝ) : ℝ :=
+  (1 + 1 / (n + 1)) * quasiInterpError n N ρ γ +
+    2 * γ / (n + 1) * (1 + quasiInterpStability n N ρ γ)
+
+/-- **Traces of the error of the quasi-interpolation**: the sum on the mesh of the bounds of the
+trace inequality, weighted with the inverse squares of the heights. -/
+theorem sum_quasiInterp_trace_le {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V}
+    {o : OrthonormalBasis κ ℝ V} {u : V → F} {u' : 𝒯 → V → V →L[ℝ] F}
+    (hr : IsRegularMesh b o ω h N ρ γ) (hu : IsPiecewiseC1 b u u') {Γ : Set V} {σ : V → 𝒯}
+    (hm : IsNodal b Γ σ u)
+    {G : 𝒯 → V →L[ℝ] F} (hG : ∀ K w, G K w = (quasiInterp b Γ σ u K).linear w) :
+    ∑ K, ω K * ((∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) *
+      ((1 + 1 / (n + 1)) * simplexAverage (b K) (fun x => ‖u x - quasiInterp b Γ σ u K x‖ ^ 2) +
+        h K ^ 2 / (n + 1) * simplexAverage (b K) fun x => ‖u' K x - G K‖ ^ 2)) ≤
+      quasiInterpTrace n N ρ γ * ∑ K, ω K * simplexAverage (b K) fun x => ‖u' K x‖ ^ 2 := by
+  set S : 𝒯 → ℝ := fun K => ∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2
+  set a : 𝒯 → ℝ := fun K => simplexAverage (b K) fun x => ‖u' K x‖ ^ 2
+  set t : 𝒯 → ℝ := fun K => ∑ k, ‖(quasiInterp b Γ σ u K).linear (o k)‖ ^ 2
+  set r : 𝒯 → ℝ := fun K => simplexAverage (b K) fun x => ‖u x - quasiInterp b Γ σ u K x‖ ^ 2
+  have h1 : ∀ K, simplexAverage (b K) (fun x => ‖u' K x - G K‖ ^ 2) ≤
+      2 * a K + 2 * t K := fun K => by
+    have h3 : ContinuousOn (fun x => (2 : ℝ) • ‖u' K x‖ ^ 2) (convexHull ℝ (Set.range (b K))) :=
+      ((hu.continuousOn K).norm.fun_pow 2).fun_const_smul 2
+    have h4 : ∀ x ∈ convexHull ℝ (Set.range (b K)),
+        ‖u' K x - G K‖ ^ 2 ≤ (2 : ℝ) • ‖u' K x‖ ^ 2 + 2 * t K := fun x _ => by
+      have h6 := pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le (u' K x) (G K)) 2
+      have h7 : ‖G K‖ ^ 2 ≤ t K := (norm_sq_le_sum_norm_sq o (G K)).trans_eq
+        (sum_congr rfl fun k _ => by rw [hG])
+      simp only [smul_eq_mul]
+      nlinarith [sq_nonneg (‖u' K x‖ - ‖G K‖)]
+    refine (simplexAverage_mono (((hu.continuousOn K).sub continuousOn_const).norm.pow 2)
+      (h3.fun_add continuousOn_const) h4).trans_eq ?_
+    rw [simplexAverage_add h3 continuousOn_const, simplexAverage_smul, simplexAverage_const,
+      smul_eq_mul]
+  have h2 : ∀ K, S K * ((1 + 1 / (n + 1)) * r K + h K ^ 2 / (n + 1) *
+      simplexAverage (b K) fun x => ‖u' K x - G K‖ ^ 2) ≤
+        (1 + 1 / (n + 1)) * (S K * r K) + 2 * γ / (n + 1) * (a K + t K) := fun K => by
+    have h3 : S K * h K ^ 2 * simplexAverage (b K) (fun x => ‖u' K x - G K‖ ^ 2) ≤
+        γ * (2 * a K + 2 * t K) := mul_le_mul (hr.height_le K) (h1 K) (by
+      rw [← simplexAverage_const (b K) (0 : ℝ)]
+      exact simplexAverage_mono continuousOn_const
+        (((hu.continuousOn K).sub continuousOn_const).norm.pow 2) fun x _ => sq_nonneg _)
+      hr.shape_nonneg
+    have h4 := div_le_div_of_nonneg_right h3 (by positivity : (0 : ℝ) ≤ n + 1)
+    refine le_of_eq_of_le ?_ ((add_le_add_right h4 ((1 + 1 / (n + 1)) * (S K * r K))).trans_eq ?_)
+      <;> ring
+  refine (sum_le_sum fun K _ => mul_le_mul_of_nonneg_left (h2 K) (hr.volume_nonneg K)).trans ?_
+  have h3 : ∑ K, ω K * ((1 + 1 / (n + 1)) * (S K * r K) + 2 * γ / (n + 1) * (a K + t K)) =
+      (1 + 1 / (n + 1)) * ∑ K, ω K * (S K * r K) +
+        2 * γ / (n + 1) * (∑ K, ω K * a K + ∑ K, ω K * t K) := by
+    simp only [mul_sum, ← sum_add_distrib]
+    exact sum_congr rfl fun K _ => by ring
+  have h4 := sum_quasiInterp_linear_sq_le hr hu hm
+  have h5 := sum_quasiInterp_error_sq_le hr hu hm
+  have hγ := hr.shape_nonneg
+  rw [h3]
+  have h6 : (1 + 1 / (n + 1)) * ∑ K, ω K * (S K * r K) +
+      2 * γ / (n + 1) * (∑ K, ω K * a K + ∑ K, ω K * t K) ≤
+        (1 + 1 / (n + 1)) * (quasiInterpError n N ρ γ * ∑ K, ω K * a K) +
+          2 * γ / (n + 1) * (∑ K, ω K * a K + quasiInterpStability n N ρ γ * ∑ K, ω K * a K) := by
+    gcongr
+  refine h6.trans_eq ?_
+  rw [quasiInterpTrace]
+  ring
+
+end Traces
 
 end NumericalAnalysis

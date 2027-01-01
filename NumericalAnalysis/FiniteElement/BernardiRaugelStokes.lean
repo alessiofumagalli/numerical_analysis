@@ -130,26 +130,11 @@ theorem isBRFamily_brInterp {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} (ν :
 
 /-! ### The Fortin operator -/
 
-/-- The operator norm is at most the norm of Hilbert and Schmidt. -/
-theorem norm_sq_le_sum_norm_sq [Fintype κ] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (o : OrthonormalBasis κ ℝ V) (A : V →L[ℝ] E) : ‖A‖ ^ 2 ≤ ∑ k, ‖A (o k)‖ ^ 2 := by
-  have h0 : 0 ≤ ∑ k, ‖A (o k)‖ ^ 2 := sum_nonneg fun k _ => sq_nonneg _
-  have h1 : ‖A‖ ≤ √(∑ k, ‖A (o k)‖ ^ 2) := by
-    refine A.opNorm_le_bound (Real.sqrt_nonneg _) fun x => ?_
-    have h2 : ‖A x‖ ≤ ∑ k, ‖A (o k)‖ * ‖inner ℝ (o k) x‖ := by
-      conv_lhs => rw [← o.sum_repr x, map_sum]
-      refine (norm_sum_le _ _).trans_eq (sum_congr rfl fun k _ => ?_)
-      rw [map_smul, norm_smul, o.repr_apply_apply, mul_comm]
-    refine h2.trans ((Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans_eq ?_)
-    rw [o.sum_sq_norm_inner_right, Real.sqrt_sq (norm_nonneg x)]
-  exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans_eq (Real.sq_sqrt h0)
-
 /-- The constant of the Fortin operator of the Bernardi-Raugel element, in dimension
 `d = n + 2`. -/
 noncomputable def brStability (n N : ℕ) (ρ γ : ℝ) : ℝ :=
   2 * quasiInterpStability (n + 1) N ρ γ + 2 * brConstant n * (n + 3) *
-    ((1 + 1 / (n + 2)) * quasiInterpError (n + 1) N ρ γ +
-      2 * γ / (n + 2) * (1 + quasiInterpStability (n + 1) N ρ γ))
+    quasiInterpTrace (n + 1) N ρ γ
 
 variable [Fintype 𝒯] [Fintype κ] {b : 𝒯 → AffineBasis (Fin (n + 3)) ℝ V} {ν : Set V → V}
   {o : OrthonormalBasis κ ℝ V} {ω h : 𝒯 → ℝ} {N : ℕ} {ρ γ : ℝ} {u : V → V}
@@ -212,55 +197,41 @@ theorem br_fortin (hν : IsFaceNormal b ν) (hr : IsRegularMesh b o ω h N ρ γ
   have := hV K₀
   set P := quasiInterp b Γ σ u
   set S : 𝒯 → ℝ := fun K => ∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2
-  set a : 𝒯 → ℝ := fun K => simplexAverage (b K) fun x => ‖u' K x‖ ^ 2
   set t : 𝒯 → ℝ := fun K => ∑ k, ‖(P K).linear (o k)‖ ^ 2
-  set r : 𝒯 → ℝ := fun K => simplexAverage (b K) fun x => ‖u x - P K x‖ ^ 2
+  have hfd : ∀ K : 𝒯, FiniteDimensional ℝ V := fun K => (b K).finiteDimensional
+  have := hfd K₀
+  let G : 𝒯 → V →L[ℝ] V := fun K => (P K).linear.toContinuousLinearMap
+  set T : 𝒯 → ℝ := fun K => S K * ((1 + 1 / ((n + 1 : ℕ) + 1)) *
+    simplexAverage (b K) (fun x => ‖u x - P K x‖ ^ 2) + h K ^ 2 / ((n + 1 : ℕ) + 1) *
+      simplexAverage (b K) fun x => ‖u' K x - G K‖ ^ 2)
   have hB : 0 ≤ brConstant n := by unfold brConstant; positivity
   have key : ∀ K, ∑ k, simplexAverage (b K) (fun x => ‖lineDeriv ℝ
       (brMeshField b ν P (brInterpCoeff b ν Γ σ u) K) x (o k)‖ ^ 2) ≤
-      2 * t K + 2 * brConstant n * (n + 3) * ((1 + 1 / (n + 2)) * (S K * r K) +
-        2 * γ / (n + 2) * (a K + t K)) := fun K => by
-    have := (b K).finiteDimensional
+      2 * t K + 2 * brConstant n * (n + 3) * T K := fun K => by
     set ν' : Fin (n + 3) → V := fun i => ν (meshFace b K i)
     set ℓ : Fin (n + 3) → V →L[ℝ] ℝ := fun i => innerSL ℝ (ν' i)
-    set G := (P K).linear.toContinuousLinearMap
     set R := brCorrection (b K) ν' ℓ fun x => u x - P K x
-    have hS : 0 ≤ S K := sum_nonneg fun k _ => sum_nonneg fun i _ => sq_nonneg _
     -- the correction
     have h1 := brCorrection_energy_le' (b K) o (ν := ν') (fun i => (hν K i).1.le) (ℓ := ℓ)
       (fun i => by rw [innerSL_apply_norm]; exact (hν K i).1.le) (u := fun x => u x - P K x)
-      (u' := fun x => u' K x - G) (fun x hx => (hu.hasFDerivWithinAt K x hx).sub (by
-        have h2 : (P K : V → V) = fun x => G x + P K 0 := (P K).decomp
+      (u' := fun x => u' K x - G K) (fun x hx => (hu.hasFDerivWithinAt K x hx).sub (by
+        have h2 : (P K : V → V) = fun x => G K x + P K 0 := (P K).decomp
         rw [h2]
-        exact (G.hasFDerivAt.add_const _).hasFDerivWithinAt))
+        exact ((G K).hasFDerivAt.add_const _).hasFDerivWithinAt))
       ((hu.continuousOn K).sub continuousOn_const)
       fun i j => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩) j i
-    have h2 : simplexAverage (b K) (fun x => ‖u' K x - G‖ ^ 2) ≤ 2 * a K + 2 * t K := by
-      have h3 : ContinuousOn (fun x => (2 : ℝ) • ‖u' K x‖ ^ 2) (convexHull ℝ (Set.range (b K))) :=
-        ((hu.continuousOn K).norm.fun_pow 2).fun_const_smul 2
-      have h4 : ∀ x ∈ convexHull ℝ (Set.range (b K)),
-          ‖u' K x - G‖ ^ 2 ≤ (2 : ℝ) • ‖u' K x‖ ^ 2 + 2 * t K := fun x _ => by
-        have h5 := norm_sq_le_sum_norm_sq o G
-        have h6 := pow_le_pow_left₀ (norm_nonneg _) (norm_sub_le (u' K x) G) 2
-        have h7 : ‖G‖ ^ 2 ≤ t K := h5
-        simp only [smul_eq_mul]
-        nlinarith [sq_nonneg (‖u' K x‖ - ‖G‖)]
-      refine (simplexAverage_mono (((hu.continuousOn K).sub continuousOn_const).norm.pow 2)
-        (h3.fun_add continuousOn_const) h4).trans_eq ?_
-      rw [simplexAverage_add h3 continuousOn_const, simplexAverage_smul, simplexAverage_const,
-        smul_eq_mul]
     -- the two parts
     have h3 : ∀ x w, lineDeriv ℝ (brMeshField b ν P (brInterpCoeff b ν Γ σ u) K) x w =
-        G w + lineDeriv ℝ R x w := fun x w => by
+        G K w + lineDeriv ℝ R x w := fun x w => by
       have h4 := hasLineDerivAt_brField_zero (b := b K) (ν := ν') (brInterpCoeff b ν Γ σ u K) x w
-      have h5 : HasLineDerivAt ℝ (P K) (G w) x w := by
-        have h6 : (P K : V → V) = fun x => G x + P K 0 := (P K).decomp
+      have h5 : HasLineDerivAt ℝ (P K) (G K w) x w := by
+        have h6 : (P K : V → V) = fun x => G K x + P K 0 := (P K).decomp
         rw [h6]
-        exact (G.hasFDerivAt.add_const _).hasLineDerivAt w
+        exact ((G K).hasFDerivAt.add_const _).hasLineDerivAt w
       have h6 : brMeshField b ν P (brInterpCoeff b ν Γ σ u) K = (P K : V → V) + R := by
         ext x
         simp [brMeshField, brField, R, brCorrection, brInterpCoeff, ν', ℓ, P]
-      have h7 : HasLineDerivAt ℝ ((P K : V → V) + R) (G w + lineDeriv ℝ R x w) x w := by
+      have h7 : HasLineDerivAt ℝ ((P K : V → V) + R) (G K w + lineDeriv ℝ R x w) x w := by
         refine HasDerivAt.add h5 ?_
         exact h4.lineDifferentiableAt.hasLineDerivAt
       rw [h6, h7.lineDeriv]
@@ -274,55 +245,35 @@ theorem br_fortin (hν : IsFaceNormal b ν) (hr : IsRegularMesh b o ω h N ρ γ
           ((b K).coord (i.succAbove j)).continuous_of_finiteDimensional))).smul continuous_const
     have h4 : ∀ k, simplexAverage (b K) (fun x => ‖lineDeriv ℝ
         (brMeshField b ν P (brInterpCoeff b ν Γ σ u) K) x (o k)‖ ^ 2) ≤
-        2 * ‖G (o k)‖ ^ 2 + 2 * simplexAverage (b K) fun x => ‖lineDeriv ℝ R x (o k)‖ ^ 2 :=
+        2 * ‖G K (o k)‖ ^ 2 + 2 * simplexAverage (b K) fun x => ‖lineDeriv ℝ R x (o k)‖ ^ 2 :=
       fun k => by
         simp only [h3]
-        refine (simplexAverage_norm_add_sq_le (f := fun _ => G (o k)) continuousOn_const
+        refine (simplexAverage_norm_add_sq_le (f := fun _ => G K (o k)) continuousOn_const
           (hRc k).continuousOn).trans_eq ?_
         rw [simplexAverage_const]
     refine (sum_le_sum fun k _ => h4 k).trans ?_
     rw [sum_add_distrib, ← mul_sum, ← mul_sum]
     have h5 : ∑ k, simplexAverage (b K) (fun x => ‖lineDeriv ℝ R x (o k)‖ ^ 2) ≤
-        brConstant n * (n + 3) * ((1 + 1 / (n + 2)) * (S K * r K) +
-          2 * γ / (n + 2) * (a K + t K)) := by
-      refine h1.trans ?_
-      have h6 : S K * h K ^ 2 * simplexAverage (b K) (fun x => ‖u' K x - G‖ ^ 2) ≤
-          γ * (2 * a K + 2 * t K) :=
-        mul_le_mul (hr.height_le K) h2 (by
-          rw [← simplexAverage_const (b K) (0 : ℝ)]
-          exact simplexAverage_mono continuousOn_const
-            (((hu.continuousOn K).sub continuousOn_const).norm.pow 2) fun x _ => sq_nonneg _)
-          hr.shape_nonneg
-      have h7 : brConstant n * (n + 3) * ((1 + 1 / (n + 2)) * (S K * r K) + 1 / (n + 2) *
-          (S K * h K ^ 2 * simplexAverage (b K) fun x => ‖u' K x - G‖ ^ 2)) ≤
-          brConstant n * (n + 3) * ((1 + 1 / (n + 2)) * (S K * r K) +
-            1 / (n + 2) * (γ * (2 * a K + 2 * t K))) := by gcongr
-      refine le_of_eq_of_le ?_ (h7.trans_eq ?_) <;> ring
-    have h6 : ∑ k, ‖G (o k)‖ ^ 2 = t K := rfl
+        brConstant n * (n + 3) * T K := by
+      refine h1.trans_eq ?_
+      have h6 : ((n + 1 : ℕ) + 1 : ℝ) = n + 2 := by push_cast; ring
+      simp only [T, S, h6]
+      ring
+    have h6 : ∑ k, ‖G K (o k)‖ ^ 2 = t K := rfl
     rw [h6]
     linarith
   -- the sum on the mesh
   have hT := sum_quasiInterp_linear_sq_le hr hu hm
-  have hE := sum_quasiInterp_error_sq_le hr hu hm
+  have hE := sum_quasiInterp_trace_le hr hu hm (G := G) fun _ _ => rfl
   refine (sum_le_sum fun K _ => mul_le_mul_of_nonneg_left (key K) (hr.volume_nonneg K)).trans ?_
-  have h1 : ∑ K, ω K * (2 * t K + 2 * brConstant n * (n + 3) * ((1 + 1 / (n + 2)) * (S K * r K) +
-      2 * γ / (n + 2) * (a K + t K))) = 2 * ∑ K, ω K * t K + 2 * brConstant n * (n + 3) *
-      ((1 + 1 / (n + 2)) * ∑ K, ω K * (S K * r K) +
-        2 * γ / (n + 2) * (∑ K, ω K * a K + ∑ K, ω K * t K)) := by
+  have h1 : ∑ K, ω K * (2 * t K + 2 * brConstant n * (n + 3) * T K) =
+      2 * ∑ K, ω K * t K + 2 * brConstant n * (n + 3) * ∑ K, ω K * T K := by
     simp only [mul_sum, ← sum_add_distrib]
     exact sum_congr rfl fun K _ => by ring
-  rw [h1]
-  have hγ := hr.shape_nonneg
-  have h2 : 2 * ∑ K, ω K * t K + 2 * brConstant n * (n + 3) *
-      ((1 + 1 / (n + 2)) * ∑ K, ω K * (S K * r K) +
-        2 * γ / (n + 2) * (∑ K, ω K * a K + ∑ K, ω K * t K)) ≤
-      2 * (quasiInterpStability (n + 1) N ρ γ * ∑ K, ω K * a K) + 2 * brConstant n * (n + 3) *
-      ((1 + 1 / (n + 2)) * (quasiInterpError (n + 1) N ρ γ * ∑ K, ω K * a K) +
-        2 * γ / (n + 2) * (∑ K, ω K * a K +
-          quasiInterpStability (n + 1) N ρ γ * ∑ K, ω K * a K)) := by gcongr
-  refine h2.trans_eq ?_
-  rw [brStability]
-  ring
+  have h2 := mul_le_mul_of_nonneg_left hE
+    (by positivity : 0 ≤ 2 * brConstant n * ((n : ℝ) + 3))
+  rw [h1, brStability]
+  linarith
 
 /-- **The discrete inf-sup condition** for the Bernardi-Raugel element and piecewise constant
 pressures. Let `u` vanish on the boundary faces `𝓑`, with average divergences `q`, and
@@ -353,7 +304,7 @@ theorem br_inf_sup (hν : IsFaceNormal b ν) (hr : IsRegularMesh b o ω h N ρ �
     have h4 := hr.ratio_nonneg
     have h5 := hr.shape_nonneg
     have h6 := poincareConstant_nonneg (n + 1 + 1)
-    unfold brStability quasiInterpStability quasiInterpError brConstant
+    unfold brStability quasiInterpTrace quasiInterpStability quasiInterpError brConstant
     positivity
   refine (mul_le_mul_of_nonneg_left h2 (sq_nonneg β)).trans ?_
   rw [mul_left_comm]

@@ -5,6 +5,7 @@
 - every result cited by a proof is used by the Lean proof;
 - every theorem of this library used by the Lean proof is cited;
 - every theorem of this library appears in the LaTeX.
+- no label or bibliography key is repeated or missing, and every reference is cited.
 """
 import re, subprocess, sys, tempfile
 
@@ -19,6 +20,17 @@ for m in re.finditer(r"\\lean\{([^}]*)\}", tex):
     own = ["NumericalAnalysis." + n for n in split(m[1])]
     entries.append((own, ["NumericalAnalysis." + n for n in cite("uses")], cite("mathlib")))
 print(f"{len(entries)} entries, {sum(len(e[0]) for e in entries)} declarations")
+
+keys = lambda c: [n for g in re.findall(r"\\%s(?:\[[^]]*\])?\{([^}]*)\}" % c, tex) for n in split(g)]
+bad = []
+for define, use in ("label", "(?:eq)?ref"), ("bibitem", "cite"):
+    defined, used = keys(define), set(keys(use))
+    bad += [f"{define} {k} is repeated" for k in set(defined) if defined.count(k) > 1]
+    bad += [f"{define} {k} is missing" for k in used - set(defined)]
+    if define == "bibitem":
+        bad += [f"{define} {k} is never cited" for k in set(defined) - used]
+if bad:
+    sys.exit("\n".join("error: " + b for b in sorted(bad)))
 
 # one entry per line, read by Lean at run time
 rows = "\n".join("|".join(" ".join(names) for names in e) for e in entries)

@@ -32,6 +32,27 @@ namespace NumericalAnalysis
 variable {n : ℕ} {𝒯 κ V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [Fintype κ]
   {o : OrthonormalBasis κ ℝ V} [MeasurableSpace V] [BorelSpace V]
 
+omit [MeasurableSpace V] [BorelSpace V] in
+/-- **The flux of a field through a face** of a simplex with edges of length at most `h`. -/
+theorem sq_flux_simplexAverage_le (b : AffineBasis (Fin (n + 2)) ℝ V) {u : V → V}
+    {u' : V → V →L[ℝ] V} (hu : ∀ x ∈ convexHull ℝ (Set.range b),
+      HasFDerivWithinAt u (u' x) (convexHull ℝ (Set.range b)) x)
+    (hu' : ContinuousOn u' (convexHull ℝ (Set.range b))) {h : ℝ} (hh : ∀ i j, ‖b i - b j‖ ≤ h)
+    (i : Fin (n + 2)) :
+    (b.coord i).linear (simplexAverage (b ∘ i.succAbove) u) ^ 2 ≤
+      (∑ k, (b.coord i).linear (o k) ^ 2) *
+        ((1 + 1 / (n + 1 : ℝ)) * simplexAverage b (fun x => ‖u x‖ ^ 2) +
+          h ^ 2 / (n + 1) * simplexAverage b fun x => ‖u' x‖ ^ 2) := by
+  have := b.finiteDimensional
+  have := FiniteDimensional.completeSpace ℝ V
+  have hF : ContinuousOn u (convexHull ℝ (Set.range (b ∘ i.succAbove))) :=
+    ContinuousOn.mono (fun x hx => (hu x hx).continuousWithinAt)
+      (convexHull_mono (Set.range_comp_subset_range _ _))
+  refine (sq_linear_le_sum o _ _).trans (mul_le_mul_of_nonneg_left ?_
+    (sum_nonneg fun _ _ => sq_nonneg _))
+  exact (norm_simplexAverage_sq_le hF).trans
+    (simplexAverage_face_norm_sq_le' b i hu hu' fun j => hh j i)
+
 /-- **The interpolant in RT0 is bounded in `L²`** on a simplex with edges of length at most `h` and
 shape constant `γ`. -/
 theorem norm_rt0Interp_sq_le (b : AffineBasis (Fin (n + 2)) ℝ V) {u : V → V} {u' : V → V →L[ℝ] V}
@@ -50,13 +71,8 @@ theorem norm_rt0Interp_sq_le (b : AffineBasis (Fin (n + 2)) ℝ V) {u : V → V}
     h ^ 2 / (n + 1) * simplexAverage b fun x => ‖u' x‖ ^ 2
   set σ := rt0Dof b (fun i => simplexMeasure (b ∘ i.succAbove)) u
   have h1 : ∀ i, σ i ^ 2 ≤ (∑ k, (b.coord i).linear (o k) ^ 2) * t := fun i => by
-    have hF : ContinuousOn u (convexHull ℝ (Set.range (b ∘ i.succAbove))) :=
-      huc.mono (convexHull_mono (Set.range_comp_subset_range _ _))
     rw [show σ i = _ from rt0Dof_simplexMeasure huc i, neg_sq]
-    refine (sq_linear_le_sum o _ _).trans (mul_le_mul_of_nonneg_left ?_
-      (sum_nonneg fun _ _ => sq_nonneg _))
-    exact (norm_simplexAverage_sq_le hF).trans
-      (simplexAverage_face_norm_sq_le' b i hu hu' fun j => hh j i)
+    exact sq_flux_simplexAverage_le b hu hu' hh i
   have h2 : ‖rt0Field b σ x‖ ≤ ∑ i, |σ i| * h := by
     refine (norm_sum_le _ _).trans (sum_le_sum fun i _ => ?_)
     rw [norm_smul, Real.norm_eq_abs]

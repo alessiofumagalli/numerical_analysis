@@ -20,7 +20,6 @@ stresses. On the split of a mesh with the barycentres this is the element of Joh
 * `symmStress`: the symmetric stresses with polynomial rows.
 * `mem_symmStress_of_inner_eq_zero`: the discrete symmetry is the exact symmetry.
 * `isStableStress_symmStress`: from weak to strong symmetry.
-* `isStableStress_split`, `johnsonMercier_stable`: the stability on the split of a mesh.
 * `symmStress_fem_error`: first order, with constants that do not depend on `l`.
 -/
 
@@ -204,73 +203,5 @@ theorem symmStress_fem_error [Nonempty κ] {𝓑 : Set (Set V)} {𝓥 : Submodul
   · rw [add_mul]
     refine add_le_add (h5.trans ?_) ?_ <;> gcongr
   · gcongr
-
-/-! ### The split of a mesh -/
-
-/-- The constant of the pair of Scott and Vogelius in dimension `d`, for the viscosity one, from the
-constant `C` of the pair on the mesh. -/
-noncomputable def splitPairStability (n : ℕ) (d γ C : ℝ) : ℝ :=
-  C + √(splitStability n γ) * (1 + √d * C)
-
-/-- **Linear stresses with weak symmetry on the split of a mesh**, with all the discontinuous linear
-rotations, are stable if on the mesh there are velocities of degree two stable with the piecewise
-constant pressures. -/
-theorem isStableStress_split [Nonempty κ] {𝓑 : Set (Set V)} {𝓥 : Submodule ℝ (𝒯 → V → V)}
-    {δ h : 𝒯 → ℝ} {C β γ R : ℝ} {x₀ : V} (hb : IsConformingMesh b 𝓑)
-    (hz : ∀ K L, K ≠ L → univ.centroid ℝ (b K) ∉ convexHull ℝ (Set.range (b L)))
-    (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R)
-    (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
-    (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) (hβ : 0 < β)
-    (hl : HasInfSup μ (splitMesh b) 𝓑 β) (h𝓥 : 𝓥 ≤ lagrangeVelocity b 𝓑 2)
-    (hs : IsWeaklyStable μ b o 1 δ 𝓥 (p0Pressure μ b) 0 C) :
-    IsStableStress (devOp μ (splitMesh b) o) (traceOp μ (splitMesh b)) (stressDivOp μ (splitMesh b))
-      (Fintype.card κ) (polyStress μ (splitMesh b) o 1)
-      (LinearMap.range (constantOp μ (splitMesh b)))
-      (LinearMap.range (rotationOp μ (splitMesh b) o (brokenP1Pressure μ (splitMesh b))))
-      (Fintype.card κ * √(Fintype.card κ) / β)
-      (√(rt0Stability n ((n + 3) ^ 2 * γ) R / β ^ 2 + (R / (n + 1)) ^ 2) *
-        (1 + rotationStability (Fintype.card κ) (splitPairStability n (Fintype.card κ) γ C)))
-      (rotationStability (Fintype.card κ) (splitPairStability n (Fintype.card κ) γ C)) := by
-  have h1 := split_stable (δ' := 0) one_pos hb hz h𝓑 hh hγ h𝓥 hs
-  rw [Real.sqrt_one, one_mul, div_one] at h1
-  refine isStableStress_polyStress (h := fun p => h p.1) (x₀ := x₀) le_rfl (hb.split hz)
-    (fun p j => ?_) (fun p j m => norm_sub_le_of_mem_convexHull (hh p.1)
-      (splitBasis_mem_convexHull _ _ _) (splitBasis_mem_convexHull _ _ _)) (fun p => ?_) hβ hl
-    le_rfl h1 fun _ hq => hq
-  · have h2 := convexHull_min (s := Set.range (b p.1)) (t := Metric.closedBall x₀ R) (by
-      rintro _ ⟨i, rfl⟩
-      exact mem_closedBall_iff_norm.2 (hR p.1 i)) (convex_closedBall _ _)
-    exact mem_closedBall_iff_norm.1 (h2 (splitBasis_mem_convexHull (b p.1) p.2 j))
-  · refine (mul_le_mul_of_nonneg_right (sum_le_sum fun k _ =>
-      sum_coord_splitBasis_sq_le (b p.1) p.2 (o k)) (sq_nonneg _)).trans ?_
-    rw [← mul_sum, mul_assoc]
-    exact mul_le_mul_of_nonneg_left (hγ p.1) (by positivity)
-
-/-- **The element of Johnson and Mercier** in the plane: on the split of every triangle with its
-barycentre, symmetric stresses with linear rows and continuous normal component, and piecewise
-constant displacements. -/
-theorem johnsonMercier_stable [Nonempty κ] {b : 𝒯 → AffineBasis (Fin 3) ℝ V} {𝓑 : Set (Set V)}
-    {h : 𝒯 → ℝ} {N : ℕ} {ρ γ β β' R : ℝ} {η : Set V → V} {x₀ : V} (hη : IsFaceNormal b η)
-    (hb : IsConformingMesh b 𝓑)
-    (hr : IsRegularMesh b o (fun K => μ.real (convexHull ℝ (Set.range (b K)))) h N ρ γ)
-    (hc : ∀ K i, ((faceGraph b).induce {L | b K i ∈ Set.range (b L)}).Preconnected)
-    (hz : ∀ K L, K ≠ L → univ.centroid ℝ (b K) ∉ convexHull ℝ (Set.range (b L)))
-    (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R) (hβ : 0 < β)
-    (hl : HasInfSup μ (splitMesh (n := 1) b) 𝓑 β) (hβ' : 0 < β') (hl' : HasInfSup μ b 𝓑 β') :
-    IsStableStress (devOp μ (splitMesh (n := 1) b) o) (traceOp μ (splitMesh (n := 1) b))
-      (stressDivOp μ (splitMesh (n := 1) b)) (Fintype.card κ)
-      (symmStress μ (splitMesh (n := 1) b) o 1)
-      (LinearMap.range (constantOp μ (splitMesh (n := 1) b))) ⊥
-      (Fintype.card κ * √(Fintype.card κ) / β)
-      (√(rt0Stability 1 (4 ^ 2 * γ) R / β ^ 2 + (R / 2) ^ 2) * (1 + rotationStability
-        (Fintype.card κ) (splitPairStability 1 (Fintype.card κ) γ (√(brStability 0 N ρ γ) / β'))))
-      0 := by
-  have hs := br_stable (μ := μ) (o := o) (𝓠 := p0Pressure μ b) (δ := 0) one_pos hη hr hc h𝓑
-    (fun _ hq => hq.2) hβ' fun q hq => hl' (affineFamily b ℝ q) hq.1
-  rw [one_mul] at hs
-  have h1 := isStableStress_symmStress (isStableStress_split (n := 1) hb hz h𝓑 hR
-    (fun K => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩)) hr.height_le hβ hl brVelocity_le hs)
-  rw [show (4 : ℝ) = (1 : ℕ) + 3 by norm_num, show (R / 2 : ℝ) = R / ((1 : ℕ) + 1) by norm_num]
-  exact h1
 
 end NumericalAnalysis

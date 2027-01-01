@@ -24,7 +24,7 @@ Taylor-Hood, Bernardi-Raugel and MINI give elements for elasticity in any dimens
 
 * `isStressSpace_polyStress`: it contains the rows of RT0 and the stresses of the velocities.
 * `isStableStress_polyStress`: stability with the rotations of a stable pair.
-* `isStableStress_taylorHood`, `isStableStress_br`, `isStableStress_mini`: the three elements.
+* `isStableStress_taylorHood`, `isStableStress_mini`: two elements.
 -/
 
 @[expose] public section
@@ -147,6 +147,10 @@ def polyStress : Submodule ℝ (brokenContinuous b (V →L[ℝ] V) × brokenCont
   smul_mem' r τ h := by
     have h1 : IsPolyStress μ b o k (0 + r • τ) := isPolyStress_zero.add_smul h r
     rwa [zero_add] at h1
+
+theorem polyStress_mono {j : ℕ} (h : j ≤ k) : polyStress μ b o j ≤ polyStress μ b o k :=
+  fun _ hτ => ⟨fun K i l => polySimplex_mono h (hτ.mem K i l), hτ.normal, hτ.div_eq, hτ.div_const,
+    hτ.mean_trace⟩
 
 /-- The stress determines its divergence. -/
 theorem IsPolyStress.ext (h : IsPolyStress μ b o k τ) (h' : IsPolyStress μ b o k σ)
@@ -302,30 +306,5 @@ theorem isStableStress_mini [Nonempty κ] (hn : n + 1 ≤ k) (hb : IsConformingM
   exact isStableStress_polyStress ((Nat.le_add_left 1 n).trans hn) hb hR
     (fun K => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩)) hr.height_le hβ hl
     (miniVelocity_le.trans (lagrangeVelocity_mono (Nat.succ_le_succ hn))) hs fun _ hq => hq.2
-
-/-- **The element of Arnold, Falk and Winther** of lowest order in the plane, from the pair of
-Bernardi and Raugel: linear rows, piecewise constant displacements and rotations. In dimension `d`
-the rows have degree `d - 1`. -/
-theorem isStableStress_br [Nonempty κ] {b : 𝒯 → AffineBasis (Fin (n + 3)) ℝ V} {η : Set V → V}
-    (hη : IsFaceNormal b η) (hn : n + 1 ≤ k) (hb : IsConformingMesh b 𝓑)
-    (hr : IsRegularMesh b o (fun K => μ.real (convexHull ℝ (Set.range (b K)))) h N ρ γ)
-    (hc : ∀ K i, ((faceGraph b).induce {L | b K i ∈ Set.range (b L)}).Preconnected)
-    (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i)
-    (hR : ∀ K i, ‖b K i - x₀‖ ≤ R) (hβ : 0 < β) (hl : HasInfSup μ b 𝓑 β)
-    (h𝓠c : ∀ q ∈ 𝓠, ∀ K, ∃ c, q K = AffineMap.const ℝ V c)
-    (h𝓠 : ∀ q ∈ 𝓠, BrokenL2.integral μ (affineFamily b ℝ q) = 0) :
-    IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ)
-      (polyStress μ b o k) (LinearMap.range (constantOp μ b))
-      (LinearMap.range (rotationOp μ b o 𝓠)) (Fintype.card κ * √(Fintype.card κ) / β)
-      (√(rt0Stability (n + 1) γ R / β ^ 2 + (R / (n + 2)) ^ 2) *
-        (1 + rotationStability (Fintype.card κ) (√(brStability n N ρ γ) / β)))
-      (rotationStability (Fintype.card κ) (√(brStability n N ρ γ) / β)) := by
-  have hs := br_stable (μ := μ) (o := o) (𝓠 := 𝓠) (δ := 0) one_pos hη hr hc h𝓑 h𝓠c hβ
-    fun q hq => hl (affineFamily b ℝ q) (h𝓠 q hq)
-  rw [one_mul] at hs
-  rw [show (n + 2 : ℝ) = (n + 1 : ℕ) + 1 by push_cast; ring]
-  exact isStableStress_polyStress ((Nat.le_add_left 1 n).trans hn) hb hR
-    (fun K => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩)) hr.height_le hβ hl
-    (brVelocity_le.trans (lagrangeVelocity_mono (Nat.succ_le_succ hn))) hs h𝓠
 
 end NumericalAnalysis
