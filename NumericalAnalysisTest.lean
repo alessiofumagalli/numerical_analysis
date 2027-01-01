@@ -9,6 +9,7 @@ public import NumericalAnalysisTest.ElasticPairs
 public import NumericalAnalysisTest.Elasticity
 public import NumericalAnalysisTest.FaceElements
 public import NumericalAnalysisTest.FiniteVolume
+public import NumericalAnalysisTest.FirstOrder
 public import NumericalAnalysisTest.Galerkin
 public import NumericalAnalysisTest.HellingerReissner
 public import NumericalAnalysisTest.Interpolation
@@ -25,6 +26,7 @@ public import NumericalAnalysisTest.NavierStokes
 public import NumericalAnalysisTest.Nonconforming
 public import NumericalAnalysisTest.Nonlinear
 public import NumericalAnalysisTest.NormalNormal
+public import NumericalAnalysisTest.NormalStressPairs
 public import NumericalAnalysisTest.OneStepMethods
 public import NumericalAnalysisTest.Operators
 public import NumericalAnalysisTest.PechsteinSchoberl
