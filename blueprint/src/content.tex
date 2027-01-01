@@ -2396,6 +2396,14 @@ An affine map is its linear part plus a constant. For the second claim it is eno
 \uses{affineMap_mem_polySimplex, contDiff_of_mem_polySimplex, mul_mem_polySimplex}
 \mathlib{fderiv_fun_mul, Submodule.span_induction}
 \end{proof}
+\begin{lemma}\lean{polySimplex_le, exists_affineMap_eq}
+The space $\mathbb P_k$ does not depend on the simplex, and the elements of $\mathbb P_1$ are the affine functions.
+\end{lemma}
+\begin{proof}
+The coordinates of a simplex are affine, hence in the space $\mathbb P_1$ of the other, and a product of $k$ functions of $\mathbb P_1$ is in $\mathbb P_k$. A monomial of degree one is a coordinate.
+\uses{affineMap_mem_polySimplex, prod_mem_polySimplex}
+\mathlib{Submodule.span_induction}
+\end{proof}
 \begin{theorem}[Comparison with the polynomials]\lean{mem_polySimplex_iff}
 In $\mathbb R^d$, $f\in\mathbb P_k$ if and only if $f$ is a polynomial of total degree at most $k$. In particular the space does not depend on the simplex.
 \end{theorem}
@@ -2560,9 +2568,9 @@ gradient continuous in the vertices, but they are not of class $C^1$ for $d\ge2$
 
 \section{Integrals on simplices}\label{sec:simplexint}
 A simplex of dimension $n$ has the vertices $p_0,\dots,p_n$ in a normed space $X$ of any dimension, and $\partial_ip$ is the list without $p_i$, the face opposite to $p_i$.
-\begin{lemma}[Barycentric coordinates]\lean{coord_linear_sub, sum_coord_linear, sum_coord_linear_smul_sub, affine_sum_smul, affine_apply_eq_sum, vertexAffine, vertexAffine_apply, vertexAffine_vertex, affine_ext}
+\begin{lemma}[Barycentric coordinates]\lean{coord_linear_sub, sum_coord_linear, sum_coord_linear_smul_sub, coord_linear_sum_smul_sub, affine_sum_smul, affine_apply_eq_sum, vertexAffine, vertexAffine_apply, vertexAffine_vertex, affine_ext}
 Let $b$ be an affine basis with coordinates $\lambda_i$. Then
-$\partial_{x-y}\lambda_i=\lambda_i(x)-\lambda_i(y)$, $\sum_i\partial_w\lambda_i=0$, $\sum_i\partial_w\lambda_i\,(b_i-p)=w$ for every $p$, and $f=\sum_j\lambda_jf(b_j)$ for $f$ affine; more generally $f(\sum_it_ip_i)=\sum_it_if(p_i)$ if $\sum_it_i=1$.
+$\partial_{x-y}\lambda_i=\lambda_i(x)-\lambda_i(y)$, $\sum_i\partial_w\lambda_i=0$, $\sum_i\partial_w\lambda_i\,(b_i-p)=w$ for every $p$, $\partial_w\lambda_i=t_i-\lambda_i(p)\sum_lt_l$ for $w=\sum_lt_l(b_l-p)$, and $f=\sum_j\lambda_jf(b_j)$ for $f$ affine; more generally $f(\sum_it_ip_i)=\sum_it_if(p_i)$ if $\sum_it_i=1$.
 \end{lemma}
 \begin{proof}
 $\lambda_i$ is affine, $\sum_i\lambda_i=1$ and $\sum_i\lambda_i(x)b_i=x$.
@@ -3420,6 +3428,14 @@ $d$ indices; if $i\ne k$ they are $1$ for $i$ and $k$ and $2$ for the other $d-1
 \[ \sum_{i,k}\partial_w\lambda_i\,\partial_w\lambda_k(1+\delta_{ik})=\Bigl(\sum_i\partial_w\lambda_i\Bigr)^2+\sum_i(\partial_w\lambda_i)^2=\sum_i(\partial_w\lambda_i)^2.\]
 \uses{sum_eraseExponent, prod_factorial_eraseExponent, prod_erase_mul_prod_erase, simplexAverage_smul, simplexAverage_sum, sum_coord_linear, coord_linear_sub, simplexAverage_prod_coord}
 \end{proof}
+\begin{lemma}[The square of an affine function]\label{lem:affinesq}\lean{simplexAverage_affine_sq}
+If $g$ is affine on a simplex of dimension $d$ with vertices $a_i$, then
+\[ \overline{g^2}=\frac1{(d+1)(d+2)}\Bigl(\Bigl(\sum_ig(a_i)\Bigr)^2+\sum_ig(a_i)^2\Bigr) . \]
+\end{lemma}
+\begin{proof}
+$g=\sum_ig(a_i)\lambda_i$, and $\overline{\lambda_i\lambda_k}=(1+\delta_{ik})/((d+1)(d+2))$.
+\uses{affine_apply_eq_sum, simplexAverage_coord_mul_coord, simplexAverage_sum_mul_sq}
+\end{proof}
 \begin{theorem}[Unisolvence of the MINI element]\lean{existsUnique_mini}
 Let $d\ge1$. For every choice of $c_0,\dots,c_d$ and $m$ in a Banach space there is a unique function $g+b_Ke$, with $g$ affine and $e$ constant, that has the values $c_i$ in the vertices and average $m$.
 \end{theorem}
@@ -3694,7 +3710,7 @@ If the edges of $K$ are not longer than $h$,
 \begin{proof}
 $(a_i-a_j)\cdot\nabla q=q(a_i)-q(a_j)$, and the terms with $i=j$ are zero. For the energy, $\partial_wF_K=\sum_j\lambda_jc_j$ with $c_j$ constant; the square of the norm is convex, $\overline{\lambda_j}=\frac1{d+1}$, and $\abs{c_j}^2\le4h^2\sum_i(\partial_w\lambda_i)^2\sum_i\chi_{ij}(q(a_i)-q(a_j))^2$ by the Cauchy--Schwarz inequality. For the last
 bound, $(x-y)^2\le2x^2+2y^2$ gives $D_K\le4(d+1)\sum_iq(a_i)^2$, and $\overline{q^2}\ge\frac1{(d+1)(d+2)}\sum_iq(a_i)^2$.
-\uses{affine_apply_eq_sum, simplexAverage_sum_mul_sq, simplexAverage_smul, simplexAverage_sum, simplexAverage_mono, simplexAverage_affine, simplexAverage_coord_mul_coord}
+\uses{simplexAverage_affine_sq, simplexAverage_smul, simplexAverage_sum, simplexAverage_mono, simplexAverage_affine, simplexAverage_coord_mul_coord}
 \end{proof}
 \begin{lemma}[Conformity]\label{lem:edgeconf}\lean{IsLagrangeFamily.add_smul, isLagrangeFamily_quasiInterp, edgeBubbleFamily_eq_of_mem, isLagrangeFamily_edgeBubble}
 The combinations of two velocities, the quasi-interpolants and the family $(F_K)$ are velocities.
@@ -4368,15 +4384,8 @@ $Q_h^1$ is the space of the continuous affine pressures with $\sum_K\omega_K\ove
 \end{lemma}
 \begin{proof}
 A monomial of degree one in the barycentric coordinates is one of the coordinates. The constant $c$ is the average of $Ip$, and $\norm{g-c}^2=\norm g^2+c^2\sum_K\omega_K$. The average of $q^2$ on $K$ is $\frac{1}{(d+1)(d+2)}\bigl((\sum_iq_i)^2+\sum_iq_i^2\bigr)$, where $q_i$ are the values at the vertices. If the gradient is zero, $v$ is constant on each simplex, and the constant is the same across the faces.
-\uses{affineMap_mem_polySimplex, gradNorm_sq, vertexAffine_vertex, affine_apply_eq_sum, simplexAverage_coord_mul_coord, IsP1Family.isCRFamily, affine_eqOn_convexHull, simplexAverage_sum_mul_sq, simplexAverage_smul, simplexAverage_add, measureReal_convexHull_pos, meshNorm_sq, fderiv_affineMap, IsCRFamily.eq_zero, simplexAverage_const, simplexAverage_congr, vertexAffine_apply, simplexAverage_sub}
+\uses{simplexAverage_affine_sq, affineMap_mem_polySimplex, gradNorm_sq, vertexAffine_vertex, affine_apply_eq_sum, IsP1Family.isCRFamily, affine_eqOn_convexHull, simplexAverage_smul, simplexAverage_add, measureReal_convexHull_pos, meshNorm_sq, fderiv_affineMap, IsCRFamily.eq_zero, simplexAverage_const, simplexAverage_congr, vertexAffine_apply, simplexAverage_sub}
 \mathlib{Submodule.span_induction}
-\end{proof}
-\begin{lemma}\lean{finiteDimensional_p1Pressure}
-$Q_h^1$ has finite dimension.
-\end{lemma}
-\begin{proof}
-The values at the vertices determine the functions.
-\uses{affine_apply_eq_sum}
 \end{proof}
 \begin{theorem}[Existence and uniqueness]\label{thm:stokesex}\lean{existsUnique_stokesFEM}
 If $V_h$ and $Q_h$ have finite dimension, the pair is weakly stable, the two norms are definite on them, and $f$ is continuous on each simplex, the discrete problem has exactly one solution.
@@ -4393,7 +4402,7 @@ Then
 \end{theorem}
 \begin{proof}
 By Lemma~\ref{lem:heights} Theorem~\ref{thm:bpstable} holds with $\alpha(d+1)$ in place of $\alpha$, that is $C_1=\sqrt\nu A_1$ and $C_2=\sqrt\nu A_2$. Then Theorem~\ref{thm:stokesorder} with the constant $c$ of Lemma~\ref{lem:p1spaces}, and $\norm{p-p_h}\le\norm{p-c-p_h}$.
-\uses{finiteDimensional_lagrangeVelocity, finiteDimensional_p1Pressure, existsUnique_stokesFEM, meshNorm_le_sub_const, mem_meshStar, le_sum_coord_mul_sq, eq_zero_of_meshNorm_eq_zero, stokes_error_interp, isVelocity_of_mem_lagrange, exists_sub_const_mem_p1Pressure, IsRegularMesh.shape_le, eq_zero_of_gradNorm_eq_zero, vertexAffine_mem_lagrange, brezziPitkaranta_stable, simplexAverage_sub}
+\uses{finiteDimensional_lagrangeVelocity, existsUnique_stokesFEM, meshNorm_le_sub_const, mem_meshStar, le_sum_coord_mul_sq, eq_zero_of_meshNorm_eq_zero, stokes_error_interp, isVelocity_of_mem_lagrange, exists_sub_const_mem_p1Pressure, IsRegularMesh.shape_le, eq_zero_of_gradNorm_eq_zero, vertexAffine_mem_lagrange, brezziPitkaranta_stable, simplexAverage_sub}
 \mathlib{Real.sqrt_mul}
 \end{proof}
 \begin{remark}
@@ -5400,7 +5409,7 @@ Let $k\ge1$ and let $\mathcal V$ be a space of continuous velocities of degree a
 \end{theorem}
 \begin{proof}
 The fields of $RT_0$ are affine with constant divergence. Let $\varphi\in\mathcal V$. The entries of $\nabla\varphi$ have degree $k$ by Lemma~\ref{lem:polyderiv}, and so have the ones of $S_\Omega(\nabla\varphi)$, which are linear functions of them. The normal components are continuous and the divergence is zero by Theorem~\ref{thm:velocityequil}. By Theorem~\ref{thm:velocitystress} the trace is $2\operatorname{tr}(\nabla\varphi\,\Omega)=2\operatorname{div}(\Omega\varphi)$, with mean zero because $\Omega\varphi$ is a conforming velocity.
-\uses{IsDisplacement.sum_divergence_eq_zero, IsVelocity.isDisplacement, isEquilibrated_velocityStress, exists_rt0_eq, trace_velocityStress, IsPolyStress.contDiff_row, polySimplex_mono, simplexAverage_smul, contDiff_of_mem_lagrange, finiteDimensional_polyStress, affineMap_mem_polySimplex, fderiv_mem_polySimplex, mem_of_entries_mem, isVelocity_of_mem_lagrange, isStableStress_of_stokes, trace_velocityStressRow, IsDisplacement.sum_divergence_eq_zero, simplexAverage_congr}
+\uses{inner_fderiv_mem_polySimplex, IsDisplacement.sum_divergence_eq_zero, IsVelocity.isDisplacement, isEquilibrated_velocityStress, exists_rt0_eq, trace_velocityStress, IsPolyStress.contDiff_row, polySimplex_mono, simplexAverage_smul, contDiff_of_mem_lagrange, finiteDimensional_polyStress, affineMap_mem_polySimplex, mem_of_entries_mem, isVelocity_of_mem_lagrange, isStableStress_of_stokes, trace_velocityStressRow, IsDisplacement.sum_divergence_eq_zero, simplexAverage_congr}
 \mathlib{LinearMap.trace_comp_comm', ContDiffAt.isSymmSndFDerivAt}
 \end{proof}
 \begin{theorem}[Three elements]\label{thm:threeelements}\lean{isStableStress_taylorHood, isStableStress_br, isStableStress_mini}
@@ -5463,6 +5472,133 @@ Theorem~\ref{thm:stressex}. If a stress of $W_h^k$ has norm zero its entries are
 The constants do not depend on $l$: the elements do not lock for nearly incompressible materials. The stress has order one in $h$, and the displacement $u_h$ is at distance of order one from the projection of $u$, if the rotations have order one.
 \begin{remark}
 \cite[Theorem 9.3.1]{BBF} and \cite{AFW07} have the same structure, with constants not computed. Here the interpolation is in $RT_0$ for all the elements. With rows of degree one and piecewise linear rotations the interpolation in $BDM_1$ would give order two for the stress; this is not done here.
+\end{remark}
+
+\section{The split of a mesh with the barycentres}\label{sec:split}
+$K$ is a simplex of dimension $d\ge1$ with vertices $a_0,\dots,a_d$, barycentric coordinates $\lambda_i$ and barycentre $z$, and $N=d+1$. In the \emph{split} of $K$ the simplex $K_i$ has the vertices of $K$ with $z$ in the place of $a_i$. The split of a mesh is the family of all the $K_i$.
+
+\subsection*{Geometry}
+\begin{definition}\label{def:split}\lean{splitBasis, splitMesh}
+The points $z$ and $a_j$, $j\ne i$, are affinely independent, because $\lambda_i(z)=1/N\ne0$. The split of the mesh $\mathcal T$ has the index set $\mathcal T\times\{0,\dots,d\}$.
+\uses{coord_centroid}
+\mathlib{AffineIndependent.affineIndependent_update_of_notMem_affineSpan, AffineIndependent.affineSpan_eq_top_iff_card_eq_finrank_add_one}
+\end{definition}
+\begin{lemma}[Coordinates of the split]\label{lem:splitcoord}\lean{coord_centroid, splitBasis_self, splitBasis_of_ne, coord_splitBasis_self, coord_splitBasis_of_ne, mem_convexHull_splitBasis, iUnion_convexHull_splitBasis, convexHull_splitBasis_subset, range_splitBasis_self, centroid_notMem_range}
+$\lambda_i(z)=1/N$, and $z$ is not a vertex of $K$. On $K_i$ the barycentric coordinates are $N\lambda_i$ for the vertex $z$ and $\lambda_j-\lambda_i$ for $a_j$, $j\ne i$. Hence
+\[ K_i=\{x:0\le\lambda_i(x)\le\lambda_j(x)\text{ for all }j\},\qquad\bigcup_iK_i=K , \]
+and the face of $K_i$ opposite to $z$ is the face of $K$ opposite to $a_i$.
+\end{lemma}
+\begin{proof}
+The functions are affine and have the values $0$ and $1$ at the vertices of $K_i$. A point of $K$ is in $K_i$ if $\lambda_i(x)$ is the smallest coordinate.
+\uses{affine_ext}
+\mathlib{AffineBasis.coord_apply_centroid, AffineBasis.convexHull_eq_nonneg_coord, Finite.exists_min}
+\end{proof}
+\begin{theorem}[Integrals]\label{thm:splitint}\lean{measureReal_splitBasis, aedisjoint_splitBasis, simplexAverage_eq_sum_split, sum_splitMesh, meshNorm_splitMesh, gradNorm_splitMesh}
+$\abs{K_i}=\abs K/N$, and $\abs{K_i\cap K_j}=0$ for $i\ne j$. For $f$ continuous on $K$
+\[ \overline f_K=\frac1N\sum_i\overline f_{K_i},\qquad\sum_K\abs K\,\overline{f_K}=\sum_{K,i}\abs{K_i}\,\overline{(f_K)}_{K_i} . \]
+In particular the norms in $L^2$ of a function of the mesh and of a gradient are the same on the mesh and on its split.
+\end{theorem}
+\begin{proof}
+$K$ and $K_i$ have a common face, and the height of $z$ on it is $\lambda_i(z)=1/N$ times the one of $a_i$. $K_i\cap K_j$ is in the hyperplane $\lambda_i=\lambda_j$, which has measure zero. The average is the integral divided by the measure.
+\uses{splitBasis_self, measureReal_convexHull_pos, range_splitBasis_self, iUnion_convexHull_splitBasis, setIntegral_convexHull_eq, mem_convexHull_splitBasis, measureReal_convexHull_eq_of_face_eq, coord_centroid}
+\mathlib{MeasureTheory.Measure.addHaar_affineSubspace, MeasureTheory.integral_iUnion_ae}
+\end{proof}
+\begin{lemma}[Faces of the split]\label{lem:splitfaces}\lean{meshFace_splitMesh_self, meshFace_splitMesh_of_ne, meshFace_splitMesh_eq, eq_of_meshFace_splitMesh_mem}
+Assume that the barycentre of a simplex of the mesh is not in another simplex. The faces of $K_i$ are the face of $K$ opposite to $a_i$ and, for $j\ne i$, the faces with vertices $z$ and $a_k$, $k\ne i,j$. If two different faces of the split coincide, either they are the same face of two simplices $K$, $L$ of the mesh, or they are the two faces $(K_i,j)$ and $(K_j,i)$ inside one simplex $K$. If $\mathcal B$ is made of faces of the mesh, a face of the split in $\mathcal B$ is opposite to a barycentre.
+\end{lemma}
+\begin{proof}
+A face with a barycentre is not a face of the mesh, and two faces with the same barycentre are in the same simplex. Inside $K$ the set $\{i,j\}$ is the complement of the vertices of the face.
+\uses{splitBasis_self, range_splitBasis_self, centroid_notMem_range, splitBasis_of_ne}
+\end{proof}
+\begin{theorem}[The split is conforming]\label{thm:splitconf}\lean{IsConformingMesh.split}
+Under the same assumption, if the mesh is conforming with boundary $\mathcal B$, so is its split.
+\end{theorem}
+\begin{proof}
+A face of the mesh that is not in $\mathcal B$ is in exactly two simplices of the mesh, hence of the split; the face $(K_i,j)$ with $j\ne i$ is also $(K_j,i)$, and by Lemma~\ref{lem:splitfaces} no other.
+\uses{affine_apply_eq_sum, meshFace_splitMesh_of_ne, coord_splitBasis_of_ne, splitBasis_self, splitBasis_of_ne, meshFace_splitMesh_eq, coord_splitBasis_self, coord_eq_zero_of_mem_meshFace, meshFace_splitMesh_self, coord_centroid}
+\end{proof}
+
+\subsection*{The divergence on the split of one simplex}
+Let $q_i$ be an affine function on $K_i$, for every $i$.
+\begin{definition}\label{def:splitvelocity}\lean{splitEdge, splitCoef, splitShift, splitVelocity, splitVelocityDeriv, splitSum}
+\begin{gather*}
+ e_m=\frac1N\sum_lq_l(a_m)(a_l-a_m),\qquad s=\frac1{N^2}\sum_ic_i(a_i-a_0),\\
+ c_i=2\sum_mq_i(a_m)-\sum_lq_l(a_i)-\Bigl(\sum_mq_m(a_m)-\sum_{l,m}q_l(a_m)\Bigr),
+\end{gather*}
+and on $K_i$
+\[ v_i=N\lambda_i\sum_m(\lambda_m-\lambda_i)\,e_m+(N\lambda_i)^2s . \]
+$\Sigma^2=\sum_i\sum_jq_i(p_{ij})^2$, where $p_{ij}$ are the vertices of $K_i$.
+\end{definition}
+\begin{theorem}[A local right inverse of the divergence]\label{thm:splitdiv}\lean{splitVelocity_eq, splitVelocity_eq_zero, hasFDerivAt_splitVelocity, coord_splitEdge, coord_splitShift, sum_splitCoef, trace_splitVelocityDeriv, splitVelocity_mem}
+The fields $v_i$ have degree two, $v_i=v_j$ where $\lambda_i=\lambda_j$, hence on the common face of $K_i$ and $K_j$, and $v_i=0$ on the face opposite to $a_i$. If $\sum_i\overline{(q_i)}_{K_i}=0$, then $\operatorname{div}v_i=q_i$.
+\end{theorem}
+\begin{proof}
+The first claims are clear from the formula. For the divergence, $\partial_{e_m}\lambda_i=\frac1N\bigl(q_i(a_m)-\delta_{im}\sum_lq_l(a_m)\bigr)$. The average of $q_i$ on $K_i$ is the mean of its values at the vertices, and $q_i(z)=\frac1N\sum_mq_i(a_m)$; so the hypothesis is $(1+\frac1N)\sum_{i,m}q_i(a_m)=\sum_iq_i(a_i)$, which gives $\sum_ic_i=0$ and then $\partial_s\lambda_i=c_i/N^2$. In
+\[ \operatorname{div}v_i=N\sum_m(\lambda_m-\lambda_i)\,\partial_{e_m}\lambda_i+N\lambda_i\sum_m\partial_{e_m}(\lambda_m-\lambda_i)+2N^2\lambda_i\,\partial_s\lambda_i \]
+the terms with $\lambda_m$ give $\sum_m\lambda_mq_i(a_m)-\lambda_i\sum_lq_l(a_i)$, and $c_i$ is the number for which the coefficients of $\lambda_i$ have sum zero. So $\operatorname{div}v_i=\sum_m\lambda_mq_i(a_m)=q_i$.
+\uses{affine_apply_eq_sum, splitBasis_self, affineMap_mem_polySimplex, splitBasis_of_ne, coord_linear_sum_smul_sub, simplexAverage_affine, mul_mem_polySimplex, coord_centroid}
+\mathlib{LinearMap.trace_smulRight}
+\end{proof}
+\begin{lemma}[Bounds]\label{lem:splitbound}\lean{sum_vertex_sq_le, splitSum_le, abs_le_sqrt_splitSum, norm_splitEdge_le, abs_splitCoef_le, norm_splitShift_le, norm_splitVelocityDeriv_le}
+Let the edges of $K$ have length at most $h$. Then $\Sigma^2\le N(N+1)\sum_i\overline{(q_i^2)}_{K_i}$,
+\[ \abs{e_m}\le h\Sigma,\qquad\abs{c_i}\le4N\Sigma,\qquad\abs s\le2h\Sigma,\qquad\abs{\partial_wv_i}^2\le49N^2h^2\Sigma^2\sum_m(\partial_w\lambda_m)^2\quad\text{on }K_i . \]
+\end{lemma}
+\begin{proof}
+For $g$ affine $\sum_jg(p_j)^2\le N(N+1)\,\overline{g^2}$, by Lemma~\ref{lem:affinesq}. Every value $q_i(p_{ij})$ is at most $\Sigma$; the value $q_i(a_i)$, out of $K_i$, is $Nq_i(z)-\sum_{j\ne i}q_i(a_j)$. In $e_m$ the term with $l=m$ is zero, so this value does not appear. For the derivative let $L^2=\sum_m(\partial_w\lambda_m)^2$. On $K_i$ the numbers $\lambda_m-\lambda_i\ge0$ and $N\lambda_i\ge0$ have sum one. The three terms of $\partial_wv_i$ are at most $NLh\Sigma$, $2NLh\Sigma$ and $4NLh\Sigma$.
+\uses{affine_apply_eq_sum, splitBasis_self, splitBasis_of_ne, simplexAverage_affine_sq, mem_convexHull_splitBasis, coord_centroid}
+\mathlib{Real.abs_le_sqrt, norm_add₃_le}
+\end{proof}
+
+\subsection*{The pair of Scott and Vogelius}
+The mesh is conforming, with boundary $\mathcal B$ made of faces of the mesh, and the barycentre of a simplex is not in another simplex.
+\begin{definition}\label{def:p0pressure}\lean{brokenP1Pressure, p0Pressure, splitStability}
+The pressures $\mathbb P_1^{dc}$ are affine on each simplex, without continuity, with mean zero; the ones of $\mathbb P_0$ are also constant on each simplex. $c_S(\gamma)=49\,(d+1)^4(d+2)\,\gamma$.
+\end{definition}
+\begin{lemma}\lean{mem_lagrangeVelocity_split, splitVelocity_mem_lagrangeVelocity, inner_fderiv_mem_polySimplex, exists_affine_divergence, meshNorm_sub_le, gradNorm_add_le}
+The continuous velocities of degree $k$ of the mesh, zero on $\mathcal B$, are velocities of the split, and so are the fields of Theorem~\ref{thm:splitdiv}, with $k=2$. The entries of the gradient of a velocity of degree $k$ have degree $k-1$; for $k=2$ the divergence is affine on each simplex. The triangle inequality holds for the norms in $L^2$ of the functions and of the gradients.
+\end{lemma}
+\begin{proof}
+On the faces of the mesh use the continuity of the velocity, or that the local fields are zero there. Inside a simplex the faces are $\lambda_i=\lambda_j$, by Lemmas~\ref{lem:splitfaces} and~\ref{lem:splitcoord}. The norms are the ones of a semidefinite product.
+\uses{eq_of_meshFace_splitMesh_mem, coord_splitBasis_of_ne, polySimplex_le, contDiff_of_mem_lagrange, exists_affineMap_eq, splitVelocity_eq, fderiv_mem_polySimplex, norm_gradOp, norm_eq_brokenNorm, meshFace_splitMesh_eq, coord_eq_zero_of_mem_meshFace, meshFace_splitMesh_self, splitVelocity_eq_zero, splitVelocity_mem}
+\end{proof}
+\begin{theorem}[Pressures with mean zero on each simplex]\label{thm:splitlocal}\lean{exists_splitVelocity}
+Let $h_K$ be a bound of the edges of $K$ and $h_K^2\sum_i\abs{\nabla\lambda_i}^2\le\gamma$. Let $q$ be affine on each simplex of the split, with $\sum_i\overline q_{K_i}=0$ for every $K$. There is a continuous velocity $v$ of degree two on the split, zero on the faces of the mesh, with
+\[ \operatorname{div}v=q,\qquad\norm{\nabla v}\le\sqrt{c_S(\gamma)}\,\norm q . \]
+\end{theorem}
+\begin{proof}
+The fields of Theorem~\ref{thm:splitdiv} on every simplex. By Lemma~\ref{lem:splitbound}, summed on an orthonormal basis, $\abs{\nabla v}^2\le49N^2\gamma\Sigma^2$ on $K$, and $\abs K\,\Sigma^2\le N^2(N+1)\norm q_K^2$.
+\uses{gradNorm_sq, trace_splitVelocityDeriv, hasFDerivAt_splitVelocity, splitSum_le, meshNorm_sq, isVelocity_of_mem_lagrange, simplexAverage_mono, splitVelocity_mem_lagrangeVelocity, norm_splitVelocityDeriv_le, simplexAverage_const, measureReal_splitBasis}
+\mathlib{MeasureTheory.measureReal_nonneg}
+\end{proof}
+\begin{lemma}[Divergences with given averages]\label{lem:divaverage}\lean{IsWeaklyStable.exists_average_eq, IsWeaklyStable.exists_average_eq_split}
+Let the velocities $\mathcal V$, of finite dimension, be stable with the pressures $\mathbb P_0$ for the viscosity $\nu>0$, with constant $C$ as in Theorem~\ref{thm:pairs}. For every $q$ continuous on each simplex and with mean zero there is $v\in\mathcal V$ with
+\[ \overline{(\operatorname{div}v)}_K=\overline q_K\ \text{ for all }K,\qquad\sqrt\nu\,\norm{\nabla v}\le C\norm q . \]
+If $q\in\mathbb P_1^{dc}$ on the split, there is $v\in\mathcal V$ with $\overline{(\operatorname{div}v)}_K=\frac1N\sum_i\overline q_{K_i}$ and the same bound.
+\end{lemma}
+\begin{proof}
+Theorem~\ref{thm:rightinverse} gives $v$ with $(r,\operatorname{div}v)=(r,q)$ for all $r\in\mathbb P_0$. Take $r_K=\overline{(\operatorname{div}v)}_K-\overline q_K$, which has mean zero because $v=0$ on the boundary: then $\sum_K\abs Kr_K^2=0$. For the second claim use the piecewise constant averages of $q$, whose norm is at most $\norm q$.
+\uses{norm_divOp_le, simplexAverage_smul, IsDisplacement.sum_divergence_eq_zero, measureReal_convexHull_pos, exists_forall_inner_eq, meshNorm_sq, norm_gradOp, norm_eq_brokenNorm, IsVelocity.isDisplacement, simplexAverage_const, norm_simplexAverage_sq_le, simplexAverage_congr, measureReal_splitBasis}
+\mathlib{sq_sum_le_card_mul_sum_sq}
+\end{proof}
+\begin{theorem}[Stability on the split]\label{thm:splitstable}\lean{exists_velocity_split, split_stable, scottVogelius_stable}
+Let $\mathcal V$ be a space of continuous velocities of degree two on the mesh, zero on $\mathcal B$, stable with the pressures $\mathbb P_0$ for the viscosity $\nu>0$ with constant $C$. For every $q\in\mathbb P_1^{dc}$ on the split there is a continuous velocity $v$ of degree two on the split, zero on $\mathcal B$, with
+\[ \operatorname{div}v=q,\qquad\sqrt\nu\,\norm{\nabla v}\le\Bigl(C+\sqrt{\nu\,c_S(\gamma)}\,\Bigl(1+\sqrt{\tfrac d\nu}\,C\Bigr)\Bigr)\norm q . \]
+In particular the pair $\mathbb P_2$--$\mathbb P_1^{dc}$ is stable on the split, with this constant. For $d=2$ this holds on every regular mesh that satisfies the assumptions of Theorem~\ref{thm:pairs}, with the constant $C$ of the pair of Bernardi and Raugel.
+\end{theorem}
+\begin{proof}
+Let $v_1\in\mathcal V$ be the velocity of Lemma~\ref{lem:divaverage}. Its divergence is affine on $K$, so $q-\operatorname{div}v_1$ is affine on each $K_i$, and the sum of its averages on the $K_i$ is zero by Theorem~\ref{thm:splitint}. Let $v_2$ be the velocity of Theorem~\ref{thm:splitlocal} for it, and $v=v_1+v_2$. The bound follows from $\norm{\operatorname{div}v_1}\le\sqrt d\,\norm{\nabla v_1}$. In the plane the velocities of Bernardi and Raugel have degree two.
+\uses{norm_divOp_le, exists_splitVelocity, norm_divOp, gradNorm_add_le, mem_meshStar, IsWeaklyStable.exists_average_eq_split, finiteDimensional_lagrangeVelocity, br_stable, exists_affine_divergence, gradNorm_splitMesh, meshNorm_sq, isVelocity_of_mem_lagrange, meshNorm_splitMesh, simplexAverage_eq_sum_split, brVelocity_le, norm_gradOp, mem_lagrangeVelocity_split, meshNorm_sub_le, simplexAverage_sub}
+\mathlib{Submodule.finiteDimensional_of_le}
+\end{proof}
+\begin{theorem}[Velocities without divergence]\label{thm:divfreevelocity}\lean{trace_eq_zero_of_brokenP1Pressure}
+Let $v$ be a continuous velocity of degree two, zero on $\mathcal B$, with $(r,\operatorname{div}v)=0$ for all $r\in\mathbb P_1^{dc}$. Then $\operatorname{div}v=0$ everywhere.
+\end{theorem}
+\begin{proof}
+$\operatorname{div}v$ is affine on each simplex and has mean zero, so it is one of the $r$.
+\uses{IsDisplacement.sum_divergence_eq_zero, eq_zero_of_meshNorm_eq_zero, exists_affine_divergence, meshNorm_sq, isVelocity_of_mem_lagrange, IsVelocity.isDisplacement}
+\end{proof}
+\begin{remark}
+The pair is named after \cite{SV85}. On the split of every triangle with its barycentre, in the plane, it is studied in \cite{GN18}, and in dimension three with velocities of degree three in \cite{Zhang05}; the split of a tetrahedron is the one of \cite{Alfeld84}. \cite{GN18} prove the surjectivity of the divergence in every dimension, from the piecewise polynomials of degree $k$ to the ones of degree $k-1$ with mean zero on the split of one simplex. The formula of Theorem~\ref{thm:splitdiv} and the constants were computed here, and have no second source.
 \end{remark}
 
 \section{Hilbert complexes and the Hodge Laplacian}\label{sec:hilbertcomplex}
@@ -6293,5 +6429,9 @@ Theorem 15.6.
 \bibitem{Christiansen11} S.~H.~Christiansen, On the linearization of Regge calculus, \emph{Numer. Math.} 119 (2011), 613--640, arXiv:1106.4266.
 \bibitem{Li18} L.~Li, \emph{Regge Finite Elements with Applications in Solid Mechanics and Relativity}, PhD thesis, University of Minnesota, 2018, \texttt{https://www-users.cse.umn.edu/\string~arnold/papers/LiThesis.pdf}.
 \bibitem{GNSW23} J.~Gopalakrishnan, M.~Neunteufel, J.~Sch\"oberl, M.~Wardetzky, Analysis of curvature approximations via covariant curl and incompatibility for Regge metrics, arXiv:2206.09343.
+\bibitem{SV85} L.~R.~Scott, M.~Vogelius, Norm estimates for a maximal right inverse of the divergence operator in spaces of piecewise polynomials, \emph{RAIRO Mod\'el. Math. Anal. Num\'er.} 19 (1985), no. 1, 111--143, doi:10.1051/m2an/1985190101111.
+\bibitem{Alfeld84} P.~Alfeld, A trivariate Clough--Tocher scheme for tetrahedral data, \emph{Comput. Aided Geom. Design} 1 (1984), no. 2, 169--181, doi:10.1016/0167-8396(84)90029-3.
+\bibitem{Zhang05} S.~Zhang, A new family of stable mixed finite elements for the 3D Stokes equations, \emph{Math. Comp.} 74 (2005), no. 250, 543--554, doi:10.1090/S0025-5718-04-01711-9.
+\bibitem{GN18} J.~Guzm\'an, M.~Neilan, Inf-sup stable finite elements on barycentric refinements producing divergence-free approximations in arbitrary dimensions, \emph{SIAM J. Numer. Anal.} 56 (2018), 2826--2844, doi:10.1137/17M1153467.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

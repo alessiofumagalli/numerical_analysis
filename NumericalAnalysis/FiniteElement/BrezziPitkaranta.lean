@@ -111,17 +111,6 @@ def p1Pressure (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) : Submodule ℝ (�
     rw [mul_left_comm, ← smul_eq_mul r, ← simplexAverage_smul]
     rfl
 
-instance finiteDimensional_p1Pressure :
-    FiniteDimensional ℝ (p1Pressure μ b) := by
-  let P : p1Pressure μ b →ₗ[ℝ] 𝒯 → Fin (n + 2) → ℝ :=
-    { toFun := fun q K i => q.val K (b K i)
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  refine FiniteDimensional.of_injective P fun q r h => Subtype.ext (funext fun K => ?_)
-  ext x
-  rw [affine_apply_eq_sum (b K) (q.val K), affine_apply_eq_sum (b K) (r.val K)]
-  exact sum_congr rfl fun i _ => congrArg _ (congrFun (congrFun h K) i)
-
 variable {μ}
 
 /-- The interpolant of a continuous function, minus a constant, is a discrete pressure. -/
@@ -179,18 +168,13 @@ theorem meshNorm_le_sub_const {g : 𝒯 → V → ℝ}
 /-! ### Existence and uniqueness -/
 
 /-- The norm of the discrete pressures is definite. -/
-theorem eq_zero_of_meshNorm_eq_zero [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure]
+theorem eq_zero_of_meshNorm_eq_zero [μ.IsAddHaarMeasure]
     {q : 𝒯 → V →ᵃ[ℝ] ℝ} (h : meshNorm μ b (fun K => q K) = 0) : q = 0 := by
   have h1 : ∀ K, simplexAverage (b K) (fun x => q K x ^ 2) = ((n + 1 + 1) * (n + 1 + 2) : ℝ)⁻¹ *
       ((∑ i, q K (b K i)) ^ 2 + ∑ i, q K (b K i) ^ 2) := fun K => by
-    have h2 := simplexAverage_sum_mul_sq (p := b K) (P := fun i => (b K).coord i)
-      (fun i => ((b K).coord i).continuous_of_finiteDimensional)
-      (simplexAverage_coord_mul_coord (b K)) fun i => q K (b K i)
-    push_cast at h2
-    rw [← h2]
-    refine simplexAverage_congr fun x _ => ?_
-    rw [affine_apply_eq_sum (b K) (q K) x]
-    simp only [smul_eq_mul, mul_comm]
+    rw [simplexAverage_affine_sq]
+    push_cast
+    rfl
   have h2 := meshNorm_sq (μ := μ) (b := b) fun K => q K
   rw [h, zero_pow two_ne_zero] at h2
   have h3 := (sum_eq_zero_iff_of_nonneg fun K _ => mul_nonneg measureReal_nonneg

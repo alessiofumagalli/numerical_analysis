@@ -212,11 +212,7 @@ theorem isStressSpace_polyStress (hk : 1 ≤ k) (hb : IsConformingMesh b 𝓑)
     have he := isEquilibrated_velocityStress (o := o) hΩ hc hv.trace_eq
     refine ⟨fun K i j => ?_, fun l K L i j hf x hx => ?_, fun i K x => ?_, fun _ _ => rfl, ?_⟩
     · have h1 : ∀ i j, (fun x => ⟪o i, fderiv ℝ (φ K) x (o j)⟫_ℝ) ∈ polySimplex (b K) k :=
-        fun i j => by
-          refine (congrArg (· ∈ polySimplex (b K) k) (funext fun x => ?_)).mpr
-            (fderiv_mem_polySimplex (hv.mem K (innerSL ℝ (o i) : V →ₗ[ℝ] ℝ)) (o j))
-          exact (congrArg (fun A : V →L[ℝ] ℝ => A (o j)) (((innerSL ℝ (o i)).hasFDerivAt.comp x
-            ((hc K).differentiable two_ne_zero x).hasFDerivAt).fderiv)).symm
+        fun i j => inner_fderiv_mem_polySimplex hv K (o i) (o j)
       refine (congrArg (· ∈ polySimplex (b K) k) (funext fun x => ?_)).mpr
         (mem_of_entries_mem h1 (((innerSL ℝ (o i)).toLinearMap ∘ₗ
           (ContinuousLinearMap.apply ℝ V (o j)).toLinearMap) ∘ₗ velocityStress Ω))

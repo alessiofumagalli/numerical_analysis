@@ -25,6 +25,7 @@ public import NumericalAnalysis.FiniteDifference.PositiveScheme
 public import NumericalAnalysis.FiniteDifference.Upwind
 public import NumericalAnalysis.FiniteElement.AdvectionDiffusion
 public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
+public import NumericalAnalysis.FiniteElement.BarycentricSplit
 public import NumericalAnalysis.FiniteElement.BernardiRaugel
 public import NumericalAnalysis.FiniteElement.BernardiRaugelStokes
 public import NumericalAnalysis.FiniteElement.BrezziPitkaranta
@@ -53,7 +54,9 @@ public import NumericalAnalysis.FiniteElement.RaviartThomas
 public import NumericalAnalysis.FiniteElement.RaviartThomasBox
 public import NumericalAnalysis.FiniteElement.RaviartThomasStability
 public import NumericalAnalysis.FiniteElement.Regge
+public import NumericalAnalysis.FiniteElement.ScottVogelius
 public import NumericalAnalysis.FiniteElement.Simplex
+public import NumericalAnalysis.FiniteElement.SplitDivergence
 public import NumericalAnalysis.FiniteElement.StokesConvergence
 public import NumericalAnalysis.FiniteElement.StokesError
 public import NumericalAnalysis.FiniteElement.StokesStability

@@ -180,20 +180,14 @@ theorem simplexAverage_edgeBubbleDeriv_sq_le (hχ : ∀ i j, 0 ≤ χ i j ∧ χ
           rw [← mul_sum, sum_comm, edgeSum]
           ring
 
+omit [FiniteDimensional ℝ X] in
 /-- The differences along the edges are controlled by the norm of the pressure. -/
 theorem edgeSum_le (hχ : ∀ i j, 0 ≤ χ i j ∧ χ i j ≤ 1) (p : X →ᵃ[ℝ] ℝ) :
     edgeSum χ (fun i => p (b i)) ≤
       2 * (n + 2) ^ 2 * (n + 3) * simplexAverage b fun x => p x ^ 2 := by
   have h1 : simplexAverage b (fun x => p x ^ 2) =
       ((n + 2) * (n + 3) : ℝ)⁻¹ * ((∑ i, p (b i)) ^ 2 + ∑ i, p (b i) ^ 2) := by
-    have h2 := simplexAverage_sum_mul_sq (P := fun i => b.coord i)
-      (fun i => (b.coord i).continuous_of_finiteDimensional) (simplexAverage_coord_mul_coord b)
-      fun i => p (b i)
-    have h3 : ∀ x, p x = ∑ i, p (b i) * b.coord i x := fun x => by
-      rw [affine_apply_eq_sum b p x]
-      exact sum_congr rfl fun i _ => mul_comm _ _
-    rw [show (fun x => p x ^ 2) = fun x => (∑ i, p (b i) * b.coord i x) ^ 2 from
-      funext fun x => by rw [← h3], h2]
+    rw [simplexAverage_affine_sq]
     push_cast
     ring_nf
   have h2 : ∑ i, ∑ j, (p (b i) - p (b j)) ^ 2 =

@@ -138,6 +138,15 @@ theorem contDiff_of_mem_lagrange [FiniteDimensional ℝ V] {k : ℕ} {m : WithTo
   exact ContDiff.sum fun i _ => (contDiff_of_mem_polySimplex
     (hv.mem K (innerSL ℝ (stdOrthonormalBasis ℝ V i) : V →ₗ[ℝ] ℝ))).smul contDiff_const
 
+/-- The entries of the gradient of a discrete velocity are polynomials of one degree less. -/
+theorem inner_fderiv_mem_polySimplex [FiniteDimensional ℝ V] {k : ℕ}
+    (hv : v ∈ lagrangeVelocity b 𝓑 k) (K : 𝒯) (u w : V) :
+    (fun x => ⟪u, fderiv ℝ (v K) x w⟫_ℝ) ∈ polySimplex (b K) (k - 1) := by
+  refine (congrArg (· ∈ polySimplex (b K) (k - 1)) (funext fun x => ?_)).mpr
+    (fderiv_mem_polySimplex (hv.mem K (innerSL ℝ u : V →ₗ[ℝ] ℝ)) w)
+  exact (congrArg (fun A : V →L[ℝ] ℝ => A w) (((innerSL ℝ u).hasFDerivAt.comp x
+    ((contDiff_of_mem_lagrange hv K).differentiable one_ne_zero x).hasFDerivAt).fderiv)).symm
+
 theorem isVelocity_of_mem_lagrange [FiniteDimensional ℝ V] {k : ℕ}
     (hv : v ∈ lagrangeVelocity b 𝓑 k) : IsVelocity b 𝓑 v where
   contDiff := contDiff_of_mem_lagrange hv

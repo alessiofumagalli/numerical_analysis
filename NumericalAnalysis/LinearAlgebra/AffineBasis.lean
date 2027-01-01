@@ -41,6 +41,14 @@ theorem sum_coord_linear_smul_sub (w p : X) : ∑ i, (b.coord i).linear w • (b
   simp only [smul_sub, sum_sub_distrib, ← sum_smul, sum_coord_linear, zero_smul, sub_zero]
   simp only [h, sub_smul, sum_sub_distrib, b.linear_combination_coord_eq_self, sub_zero]
 
+/-- The coordinates of a combination of vectors from a point to the vertices. -/
+theorem coord_linear_sum_smul_sub (a : ι → ℝ) (p : X) (i : ι) :
+    (b.coord i).linear (∑ l, a l • (b l - p)) = a i - b.coord i p * ∑ l, a l := by
+  classical
+  simp only [map_sum, map_smul, coord_linear_sub, smul_eq_mul, mul_sub, sum_sub_distrib,
+    b.coord_apply, mul_ite, mul_one, mul_zero, sum_ite_eq, mem_univ, ite_true, mul_sum]
+  exact congrArg _ (sum_congr rfl fun l _ => mul_comm _ _)
+
 omit [Fintype ι] in
 /-- An affine map preserves the combinations with coefficients of sum one. -/
 theorem affine_sum_smul {Y : Type*} [AddCommGroup Y] [Module ℝ Y] (f : X →ᵃ[ℝ] Y) {s : Finset ι}

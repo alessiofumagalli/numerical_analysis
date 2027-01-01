@@ -192,6 +192,17 @@ theorem simplexAverage_sum_mul_sq {κ : Type*} [Fintype κ] [DecidableEq κ] {p 
   simp only [h3]
   rw [← mul_sum, sum_add_distrib, ← sum_mul, sq]
 
+/-- **The norm of an affine function** from its values at the vertices. -/
+theorem simplexAverage_affine_sq (b : AffineBasis (Fin (n + 1)) ℝ X) (g : X →ᵃ[ℝ] ℝ) :
+    simplexAverage b (fun x => g x ^ 2) =
+      ((n + 1) * (n + 2) : ℝ)⁻¹ * ((∑ i, g (b i)) ^ 2 + ∑ i, g (b i) ^ 2) := by
+  have := b.finiteDimensional
+  rw [← simplexAverage_sum_mul_sq (fun i => (b.coord i).continuous_of_finiteDimensional)
+    (simplexAverage_coord_mul_coord b) fun i => g (b i)]
+  refine congrArg _ (funext fun x => ?_)
+  rw [affine_apply_eq_sum b g x]
+  simp only [smul_eq_mul, mul_comm]
+
 /-- **The energy of the bubble**, in dimension `d = n + 1`. -/
 theorem simplexAverage_bubbleDeriv_sq (b : AffineBasis (Fin (n + 2)) ℝ X) (w : X) :
     simplexAverage b (fun x => bubbleDeriv b w x ^ 2) =
