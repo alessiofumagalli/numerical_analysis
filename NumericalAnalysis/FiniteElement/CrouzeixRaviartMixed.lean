@@ -249,11 +249,7 @@ theorem existsUnique_rt0_mixed (hb : IsConformingMesh b 𝓑)
     ∃! vp : (𝒯 → V → V) × (𝒯 → ℝ), IsRT0Solution μ b κ f vp.1 vp.2 := by
   have := FiniteDimensional.completeSpace ℝ V
   let e := stdOrthonormalBasis ℝ V
-  have hω : ∀ K, 0 < μ.real (convexHull ℝ (Set.range (b K))) := fun K => by
-    have h1 : IsCompact (convexHull ℝ (Set.range (b K))) :=
-      (Set.finite_range (b K)).isCompact_convexHull (𝕜 := ℝ)
-    exact ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior _
-      ⟨_, (b K).centroid_mem_interior_convexHull⟩).ne' h1.measure_lt_top.ne
+  have hω := fun K => measureReal_convexHull_pos μ (b K)
   obtain ⟨g, hg, -⟩ := existsUnique_cr_poisson μ (e := e) (f := fun K _ => f K) hκ
     (fun K => continuousOn_const) hc
   have hv₀ := hg.isRT0Solution μ hb hbd fun K => (hκ K).ne'

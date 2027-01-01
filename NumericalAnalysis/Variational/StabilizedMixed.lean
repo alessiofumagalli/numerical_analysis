@@ -1,0 +1,218 @@
+/-
+Copyright (c) 2026 Alessio Fumagalli. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Alessio Fumagalli
+-/
+module
+
+public import NumericalAnalysis.Analysis.Inequalities
+
+/-!
+# Errors of stabilized mixed methods for the Stokes problem
+
+The velocities and the pressures are vector spaces without a norm: the gradient `G`, the divergence
+`D`, the identity `P` of the pressures and the stabilization `T` are linear maps with values in
+spaces with a semidefinite inner product. In this form the theorems apply to functions on a mesh
+without Sobolev spaces. The form is `⟪G u, G v⟫ - ⟪P p, D v⟫ + ⟪P q, D u⟫ + ⟪T p, T q⟫`.
+
+## Main results
+
+* `stabilized_mixed_error`: error of a method with the weak inf-sup condition
+  `‖P q‖² ≤ ⟪P q, D v⟫ + C₁ ‖P q‖ ‖T q‖`, `‖G v‖ ≤ C₂ ‖P q‖`. With `T = 0` and `C₁ = 0` the pair of
+  spaces is stable.
+* `stabilized_mixed_error_total`: the same for the differences from the exact solution.
+* `existsUnique_stabilized_mixed`: existence and uniqueness of the discrete solution.
+* `gradDiv_error`: with the grad-div stabilization the error of the velocity does not have the
+  inverse of the viscosity in front of the error of the pressure.
+-/
+
+@[expose] public section
+
+open scoped InnerProductSpace
+
+namespace NumericalAnalysis
+
+variable {U R X Y Z : Type*} [AddCommGroup U] [Module ℝ U] [AddCommGroup R] [Module ℝ R]
+  [SeminormedAddCommGroup X] [InnerProductSpace ℝ X] [SeminormedAddCommGroup Y]
+  [InnerProductSpace ℝ Y] [SeminormedAddCommGroup Z] [InnerProductSpace ℝ Z]
+  {G : U →ₗ[ℝ] X} {D : U →ₗ[ℝ] Y} {P : R →ₗ[ℝ] Y} {T : R →ₗ[ℝ] Z}
+
+/-- **Error of a stabilized mixed method**. `w` and `r` are discrete functions, `v` is the velocity
+given by the weak inf-sup condition for the pressure `r - ph`, and the equations `h1`, `h1'`, `h2`
+are the ones of the method, where the divergence of `u` is zero. -/
+theorem stabilized_mixed_error {u w uh v : U} {p r ph : R} {c C₁ C₂ : ℝ} (hc : 0 ≤ c)
+    (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hD : ‖D (w - uh)‖ ≤ c * ‖G (w - uh)‖)
+    (hDv : ‖D v‖ ≤ c * ‖G v‖)
+    (h1 : ⟪G (u - uh), G (w - uh)⟫_ℝ = ⟪P (p - ph), D (w - uh)⟫_ℝ)
+    (h1' : ⟪G (u - uh), G v⟫_ℝ = ⟪P (p - ph), D v⟫_ℝ)
+    (h2 : ⟪P (r - ph), D (u - uh)⟫_ℝ = ⟪T ph, T (r - ph)⟫_ℝ)
+    (hv : ‖P (r - ph)‖ ^ 2 ≤ ⟪P (r - ph), D v⟫_ℝ + C₁ * ‖P (r - ph)‖ * ‖T (r - ph)‖)
+    (hGv : ‖G v‖ ≤ C₂ * ‖P (r - ph)‖) :
+    let a := √((‖G (u - w)‖ + c * ‖P (p - r)‖ + C₂ * ‖D (u - w)‖) ^ 2 +
+      (C₁ * ‖D (u - w)‖ + ‖T r‖) ^ 2)
+    √(‖G (w - uh)‖ ^ 2 + ‖T (r - ph)‖ ^ 2) ≤ 5 / 4 * a ∧
+      ‖P (r - ph)‖ ≤ C₂ * (‖G (u - w)‖ + ‖G (w - uh)‖ + c * ‖P (p - r)‖) +
+        C₁ * ‖T (r - ph)‖ := by
+  intro a
+  set e := w - uh
+  set η := u - w
+  set s := r - ph
+  set θ := p - r
+  have hu : u - uh = η + e := by simp only [η, e]; abel
+  have hp : p - ph = θ + s := by simp only [θ, s]; abel
+  have hph : T ph = T r - T s := by simp only [s, map_sub]; abel
+  rw [hu, map_add, inner_add_left, hp, map_add, inner_add_left] at h1 h1'
+  rw [hu, map_add, inner_add_right, hph, inner_sub_left, real_inner_self_eq_norm_sq] at h2
+  rw [real_inner_self_eq_norm_sq] at h1
+  set x := ‖G η‖ + c * ‖P θ‖
+  have hx : 0 ≤ x := by positivity
+  -- the pressure
+  have hs : ‖P s‖ ≤ C₂ * (x + ‖G e‖) + C₁ * ‖T s‖ := by
+    rcases (norm_nonneg (P s)).eq_or_lt with h3 | h3
+    · rw [← h3]; positivity
+    · refine le_of_mul_le_mul_right ?_ h3
+      have h4 := le_of_abs_le (abs_real_inner_le_norm (G η) (G v))
+      have h5 := le_of_abs_le (abs_real_inner_le_norm (G e) (G v))
+      have h6 := neg_le_of_abs_le (abs_real_inner_le_norm (P θ) (D v))
+      have h7 := mul_le_mul_of_nonneg_left hDv (norm_nonneg (P θ))
+      have h8 := mul_le_mul_of_nonneg_left hGv (add_nonneg hx (norm_nonneg (G e)))
+      nlinarith
+  refine ⟨?_, hs.trans_eq (by simp only [x]; ring)⟩
+  -- the energy
+  set y := C₂ * ‖D η‖
+  have hy : 0 ≤ y := by positivity
+  set N := √(‖G e‖ ^ 2 + ‖T s‖ ^ 2)
+  have hN : N ^ 2 = ‖G e‖ ^ 2 + ‖T s‖ ^ 2 := Real.sq_sqrt (by positivity)
+  have h3 : N ^ 2 ≤ (x + y) * ‖G e‖ + (C₁ * ‖D η‖ + ‖T r‖) * ‖T s‖ + y * x := by
+    have h4 := neg_le_of_abs_le (abs_real_inner_le_norm (G η) (G e))
+    have h5 := le_of_abs_le (abs_real_inner_le_norm (P θ) (D e))
+    have h6 := neg_le_of_abs_le (abs_real_inner_le_norm (P s) (D η))
+    have h7 := le_of_abs_le (abs_real_inner_le_norm (T r) (T s))
+    have h8 := mul_le_mul_of_nonneg_left hD (norm_nonneg (P θ))
+    have h9 := mul_le_mul_of_nonneg_right hs (norm_nonneg (D η))
+    rw [hN]
+    simp only [x, y] at h9 ⊢
+    linarith
+  have h4 : (x + y) * ‖G e‖ + (C₁ * ‖D η‖ + ‖T r‖) * ‖T s‖ ≤ a * N :=
+    mul_add_mul_le_sqrt_mul_sqrt _ _ _ _
+  have ha : x + y ≤ a := Real.le_sqrt_of_sq_le (le_add_of_nonneg_right (sq_nonneg _))
+  have h5 : y * x ≤ a ^ 2 / 4 := by nlinarith [sq_nonneg (x - y)]
+  have ha0 : 0 ≤ a := (add_nonneg hx hy).trans ha
+  by_contra! h6
+  nlinarith
+
+/-- **The error against the exact solution**, when `‖D η‖ ≤ c ‖G η‖` also for the approximation
+error `η = u - w` of the velocity. -/
+theorem stabilized_mixed_error_total {u w uh v : U} {p r ph : R} {c C₁ C₂ : ℝ} (hc : 0 ≤ c)
+    (hC₁ : 0 ≤ C₁) (hC₂ : 0 ≤ C₂) (hη : ‖D (u - w)‖ ≤ c * ‖G (u - w)‖)
+    (hD : ‖D (w - uh)‖ ≤ c * ‖G (w - uh)‖) (hDv : ‖D v‖ ≤ c * ‖G v‖)
+    (h1 : ⟪G (u - uh), G (w - uh)⟫_ℝ = ⟪P (p - ph), D (w - uh)⟫_ℝ)
+    (h1' : ⟪G (u - uh), G v⟫_ℝ = ⟪P (p - ph), D v⟫_ℝ)
+    (h2 : ⟪P (r - ph), D (u - uh)⟫_ℝ = ⟪T ph, T (r - ph)⟫_ℝ)
+    (hv : ‖P (r - ph)‖ ^ 2 ≤ ⟪P (r - ph), D v⟫_ℝ + C₁ * ‖P (r - ph)‖ * ‖T (r - ph)‖)
+    (hGv : ‖G v‖ ≤ C₂ * ‖P (r - ph)‖) :
+    let B := (1 + c * (C₁ + C₂)) * ‖G (u - w)‖ + c * ‖P (p - r)‖ + ‖T r‖
+    ‖G (u - uh)‖ ≤ 9 / 4 * B ∧
+      ‖P (p - ph)‖ ≤ ‖P (p - r)‖ + (C₂ + 5 / 4 * (C₁ + C₂)) * B := by
+  intro B
+  obtain ⟨h3, h4⟩ := stabilized_mixed_error hc hC₁ hC₂ hD hDv h1 h1' h2 hv hGv
+  have h5 : √((‖G (u - w)‖ + c * ‖P (p - r)‖ + C₂ * ‖D (u - w)‖) ^ 2 +
+      (C₁ * ‖D (u - w)‖ + ‖T r‖) ^ 2) ≤ B := by
+    have h6 := mul_le_mul_of_nonneg_left hη (add_nonneg hC₁ hC₂)
+    have h7 : ‖G (u - w)‖ + c * ‖P (p - r)‖ + C₂ * ‖D (u - w)‖ +
+        (C₁ * ‖D (u - w)‖ + ‖T r‖) ≤ B := by
+      simp only [B]
+      linarith
+    refine (Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩).trans h7
+    have h8 : 0 ≤ (‖G (u - w)‖ + c * ‖P (p - r)‖ + C₂ * ‖D (u - w)‖) *
+        (C₁ * ‖D (u - w)‖ + ‖T r‖) := by positivity
+    linarith
+  have h6 : ‖G (w - uh)‖ ≤ 5 / 4 * B := (Real.le_sqrt_of_sq_le
+    (le_add_of_nonneg_right (sq_nonneg _))).trans (h3.trans (by linarith))
+  have h7 : ‖T (r - ph)‖ ≤ 5 / 4 * B := (Real.le_sqrt_of_sq_le
+    (le_add_of_nonneg_left (sq_nonneg _))).trans (h3.trans (by linarith))
+  have h8 : ‖G (u - w)‖ + c * ‖P (p - r)‖ ≤ B := by
+    have : 0 ≤ c * (C₁ + C₂) * ‖G (u - w)‖ + ‖T r‖ := by positivity
+    simp only [B]
+    linarith
+  constructor
+  · rw [← sub_add_sub_cancel u w uh, map_add]
+    refine (norm_add_le _ _).trans ?_
+    have : 0 ≤ c * ‖P (p - r)‖ := by positivity
+    linarith
+  · rw [← sub_add_sub_cancel p r ph, map_add]
+    refine (norm_add_le _ _).trans ((add_le_add_iff_left _).2 (h4.trans ?_))
+    have h9 := mul_le_mul_of_nonneg_left h7 hC₁
+    have h10 : ‖G (u - w)‖ + ‖G (w - uh)‖ + c * ‖P (p - r)‖ ≤ B + 5 / 4 * B := by linarith
+    have h11 := mul_le_mul_of_nonneg_left h10 hC₂
+    linarith
+
+/-- **Existence and uniqueness** for a stabilized mixed method on spaces of finite dimension. -/
+theorem existsUnique_stabilized_mixed [FiniteDimensional ℝ U] [FiniteDimensional ℝ R] {C₁ : ℝ}
+    (hG : ∀ v, ‖G v‖ = 0 → v = 0) (hP : ∀ q, ‖P q‖ = 0 → q = 0)
+    (hs : ∀ q, ∃ v, ‖P q‖ ^ 2 ≤ ⟪P q, D v⟫_ℝ + C₁ * ‖P q‖ * ‖T q‖) (F : U →ₗ[ℝ] ℝ)
+    (g : R →ₗ[ℝ] ℝ) : ∃! z : U × R, (∀ v, ⟪G z.1, G v⟫_ℝ - ⟪P z.2, D v⟫_ℝ = F v) ∧
+      ∀ q, ⟪P q, D z.1⟫_ℝ + ⟪T z.2, T q⟫_ℝ = g q := by
+  let L : U × R →ₗ[ℝ] Module.Dual ℝ U × Module.Dual ℝ R :=
+    (((innerₗ X).compl₁₂ G G).coprod (-(innerₗ Y).compl₁₂ P D)).prod
+      (((innerₗ Y).compl₁₂ D P).coprod ((innerₗ Z).compl₁₂ T T))
+  have hL : ∀ z v, (L z).1 v = ⟪G z.1, G v⟫_ℝ - ⟪P z.2, D v⟫_ℝ := fun z v =>
+    (sub_eq_add_neg _ _).symm
+  have hL' : ∀ z q, (L z).2 q = ⟪P q, D z.1⟫_ℝ + ⟪T z.2, T q⟫_ℝ := fun z q =>
+    congrArg (· + _) (real_inner_comm _ _)
+  have h1 : Function.Injective L := by
+    refine (injective_iff_map_eq_zero L).2 fun ⟨v, q⟩ h => ?_
+    have h2 : ∀ w, ⟪G v, G w⟫_ℝ - ⟪P q, D w⟫_ℝ = 0 := fun w => by rw [← hL (v, q), h]; rfl
+    have h3 : ⟪P q, D v⟫_ℝ + ⟪T q, T q⟫_ℝ = 0 := by rw [← hL' (v, q), h]; rfl
+    have h4 := h2 v
+    rw [real_inner_self_eq_norm_sq] at h3 h4
+    have hv : v = 0 := hG v (by nlinarith [sq_nonneg ‖T q‖, sq_nonneg ‖G v‖])
+    have hT : ‖T q‖ = 0 := by nlinarith [sq_nonneg ‖T q‖, sq_nonneg ‖G v‖]
+    obtain ⟨w, hw⟩ := hs q
+    have h5 := h2 w
+    rw [hv, map_zero, inner_zero_left] at h5
+    rw [hT, mul_zero, add_zero] at hw
+    exact Prod.ext hv (hP q (by nlinarith [sq_nonneg ‖P q‖]))
+  have h2 : Function.Surjective L :=
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
+      rw [Module.finrank_prod, Module.finrank_prod, Subspace.dual_finrank_eq,
+        Subspace.dual_finrank_eq])).1 h1
+  obtain ⟨z, hz⟩ := h2 (F, g)
+  refine ⟨z, ⟨fun v => by rw [← hL, hz], fun q => by rw [← hL', hz]⟩, fun w hw => h1 ?_⟩
+  rw [hz]
+  exact Prod.ext (LinearMap.ext fun v => (hL w v).trans (hw.1 v))
+    (LinearMap.ext fun q => (hL' w q).trans (hw.2 q))
+
+/-- **Grad-div stabilization** with parameter `γ`, for a discrete `w` with the same discrete
+divergence as `u`: `h2` says that the divergence of `w - uh` is orthogonal to the pressures. -/
+theorem gradDiv_error {u w uh : U} {p r ph : R} {γ : ℝ} (hγ : 0 < γ)
+    (h1 : ⟪G (u - uh), G (w - uh)⟫_ℝ + γ * ⟪D (u - uh), D (w - uh)⟫_ℝ =
+      ⟪P (p - ph), D (w - uh)⟫_ℝ) (h2 : ⟪P (r - ph), D (w - uh)⟫_ℝ = 0) :
+    ‖G (w - uh)‖ ^ 2 + γ * ‖D (w - uh)‖ ^ 2 ≤
+      ‖G (u - w)‖ ^ 2 + (√γ * ‖D (u - w)‖ + ‖P (p - r)‖ / √γ) ^ 2 := by
+  set e := w - uh
+  set η := u - w
+  set θ := p - r
+  have hu : u - uh = η + e := by simp only [η, e]; abel
+  have hp : p - ph = θ + (r - ph) := by simp only [θ]; abel
+  rw [hu, map_add, map_add, inner_add_left, inner_add_left, hp, map_add, inner_add_left, h2,
+    real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq] at h1
+  have hs := Real.sq_sqrt hγ.le
+  have hs0 : 0 < √γ := Real.sqrt_pos.2 hγ
+  have h3 := neg_le_of_abs_le (abs_real_inner_le_norm (G η) (G e))
+  have h4 := neg_le_of_abs_le (abs_real_inner_le_norm (D η) (D e))
+  have h5 := le_of_abs_le (abs_real_inner_le_norm (P θ) (D e))
+  set y := √γ * ‖D e‖
+  have hy : y ^ 2 = γ * ‖D e‖ ^ 2 := by simp only [y]; rw [mul_pow, hs]
+  have h6 : (√γ * ‖D η‖ + ‖P θ‖ / √γ) * y = γ * (‖D η‖ * ‖D e‖) + ‖P θ‖ * ‖D e‖ := by
+    simp only [y]
+    field_simp
+    rw [hs]
+    ring
+  have h7 : ‖G e‖ ^ 2 + y ^ 2 ≤ ‖G η‖ * ‖G e‖ + (√γ * ‖D η‖ + ‖P θ‖ / √γ) * y := by
+    rw [hy, h6]
+    nlinarith
+  rw [← hy]
+  nlinarith [sq_nonneg (‖G η‖ - ‖G e‖), sq_nonneg (√γ * ‖D η‖ + ‖P θ‖ / √γ - y)]
+
+end NumericalAnalysis

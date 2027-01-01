@@ -40,6 +40,14 @@ theorem coord_mul_coord_of_face_eq {K L : 𝒯} {i j : Fin (n + 2)}
 
 variable [MeasurableSpace V] [BorelSpace V] (μ : Measure V) [μ.IsAddHaarMeasure]
 
+omit [BorelSpace V] in
+/-- The volume of a simplex is positive. -/
+theorem measureReal_convexHull_pos [FiniteDimensional ℝ V] (b : AffineBasis (Fin (n + 2)) ℝ V) :
+    0 < μ.real (convexHull ℝ (Set.range b)) :=
+  ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior _
+    ⟨_, b.centroid_mem_interior_convexHull⟩).ne'
+      ((Set.finite_range b).isCompact_convexHull (𝕜 := ℝ)).measure_lt_top.ne
+
 /-- **The ratio of the volumes** of two simplices with a common face. -/
 theorem measureReal_convexHull_eq_of_face_eq {K L : 𝒯} {i j : Fin (n + 2)}
     (h : meshFace b K i = meshFace b L j) :

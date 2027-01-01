@@ -150,6 +150,9 @@ Taylor--Hood, inf-sup & $\beta_h\ge\beta^2/\sqrt{C_{T}}$ & $C_{T}=4\bigl(2\beta^
 Stabilization with the residual, coercivity & $\frac12$ & SUPG, GLS and Douglas--Wang, if $(1+\rho^2)\norm{Sv}^2\le\norm{Gv}^2$ \\
 SUPG with linear elements, quasi-optimality & $2$ & Thm.~\ref{thm:supg}, no constants of the mesh or of the data \\
 SUPG with linear elements, advection dominated & $\frac52s^2+6+\frac58(1+\rho^2)(2d+2s+1)^2$ & times $M_K^2B_Kh_K^3$, square of the norm, shape constant $s$, $\delta_K=\frac{h_K}{2B_K}$ \\
+Stabilized mixed method, quasi-optimality & $\frac94$; $C_2+\frac54(C_1+C_2)$ & velocity; pressure, with the weak inf-sup constants $C_1,C_2$, Thm.~\ref{thm:stabtotal}; with $C_1=0$ every stable pair \\
+Brezzi--Pitk\"aranta, weak inf-sup & $\frac{1}{\beta}\sqrt{\nu C_e/\alpha}$; $\frac1\beta\sqrt{\nu C_s}$ & $C_1$; $C_2$, if $\alpha\le\nu\delta_K\sum_i\abs{\nabla\lambda_i}^2$, constants $C_e,C_s$ of Thm.~\ref{thm:quasi} \\
+Brezzi--Pitk\"aranta, first order & $(1+\sqrt d(A_1+A_2))\frac{\sqrt d\,t}2$; $\sqrt d+\sqrt\alpha\,t$ & times $h_KM_K$; $h_KR_K$: $A_1=\frac1\beta\sqrt{\frac{C_e}{\alpha(d+1)}}$, $A_2=\frac{\sqrt{C_s}}\beta$, $t=\sqrt{(d+1)\gamma}$, not on $\nu$, Thm.~\ref{thm:bp} \\
 \bottomrule
 \end{longtable}}}
 
@@ -3412,6 +3415,13 @@ Let $F^K_i=F^L_j$. Then $\lambda^L_j(b^K_i)\,\lambda^K_i(b^L_j)=1$.
 Lemma~\ref{lem:coordface} with $w=b^L_j-b^K_i$.
 \uses{coord_linear_sub, coord_linear_eq_of_face_eq}
 \end{proof}
+\begin{lemma}\lean{measureReal_convexHull_pos}
+The volume of a simplex is positive.
+\end{lemma}
+\begin{proof}
+A simplex is compact, and its barycenter is an inner point.
+\mathlib{AffineBasis.centroid_mem_interior_convexHull, MeasureTheory.Measure.measure_pos_of_nonempty_interior, Set.Finite.isCompact_convexHull}
+\end{proof}
 \begin{theorem}[Ratio of the volumes]\label{thm:volratio}\lean{measureReal_convexHull_eq_of_face_eq}
 If $F^K_i=F^L_j$, then $\omega_L=\abs{\lambda^K_i(b^L_j)}\,\omega_K$.
 \end{theorem}
@@ -3715,7 +3725,7 @@ If moreover every simplex is connected with $\mathcal B$ through the faces, the 
 \end{theorem}
 \begin{proof}
 Existence is Theorem~\ref{thm:marini} with Theorem~\ref{thm:crexist}. The difference $z$ of two fluxes has zero divergence, so it is constant on each simplex, and taking $q=z$ gives $\sum_K\omega_K\kappa_K^{-1}\abs{z_K}^2=0$. Then the difference $r$ of the pressures satisfies $\sum_K\omega_Kr_K\operatorname{div}q=0$ for all $q$: the flux of the Crouzeix--Raviart solution with $\kappa=1$ and source $-r$ has divergence $r$, hence $r=0$.
-\uses{IsCRSolution.isRT0Solution, existsUnique_cr_poisson, IsRT0Family.sub, exists_rt0_eq, simplexAverage_sub, simplexAverage_const}
+\uses{measureReal_convexHull_pos, IsCRSolution.isRT0Solution, existsUnique_cr_poisson, IsRT0Family.sub, exists_rt0_eq, simplexAverage_sub, simplexAverage_const}
 \mathlib{Finset.sum_eq_zero_iff_of_nonneg, stdOrthonormalBasis}
 \end{proof}
 \begin{remark}
@@ -3854,7 +3864,7 @@ For discrete functions $(1+\rho^2)\norm{Sw}^2\le\norm{Gw}^2$. If every simplex i
 \end{theorem}
 \begin{proof}
 $(1+\rho^2)\delta m^2w^2\le mw^2$ by the bound on $\delta$. If the energy is zero, the gradient is zero on every simplex, and $w=0$ because it belongs to the Crouzeix--Raviart space. Then the abstract theorem.
-\uses{vertexAffine_vertex, IsP1Family.smul_add, affine_apply_eq_sum, affineJet_smul_add, inner_affineGrad, norm_energyOp_sq, TransportData.IsAdmissible.continuousOn_reaction, BrokenL2.norm_sq_le, TransportData.inner_energyL, simplexAverage_mono, TransportData.skewForm_self, residualNorm_sq, simplexAverage_const, vertexAffine_apply, IsCRFamily.eq_zero, existsUnique_of_forall_self_eq_zero, residualForm_coercive, form_affineJet, IsP1Family.isCRFamily}
+\uses{measureReal_convexHull_pos, vertexAffine_vertex, IsP1Family.smul_add, affine_apply_eq_sum, affineJet_smul_add, inner_affineGrad, norm_energyOp_sq, TransportData.IsAdmissible.continuousOn_reaction, BrokenL2.norm_sq_le, TransportData.inner_energyL, simplexAverage_mono, TransportData.skewForm_self, residualNorm_sq, simplexAverage_const, vertexAffine_apply, IsCRFamily.eq_zero, existsUnique_of_forall_self_eq_zero, residualForm_coercive, form_affineJet, IsP1Family.isCRFamily}
 \end{proof}
 \begin{theorem}[Error with respect to any discrete function]\label{thm:supg}\lean{supg_error}
 Let $p$ be discrete and $\eta=u-p$, with residual $r=-\operatorname{div}(\varepsilon\nabla u)+\beta\cdot\nabla\eta+\sigma\eta$. Then
@@ -3893,6 +3903,233 @@ Each of the three terms of Theorem~\ref{thm:supgconv} is a multiple of $B_Kh_K^3
 \begin{remark}
 The order $\frac32$ of the norm is the one of \cite{JNP84} and of \cite[Thm.~11.2]{QNM}, which has the constants not explicit and asks for $\sigma+\frac12\operatorname{div}\beta\ge\gamma_0>0$ with the transport in conservative form, $\operatorname{div}(\beta u)$: here the transport is $\beta\cdot\nabla u$, which changes the sign of $\operatorname{div}\beta$, and the lower bound can be zero, because $\varepsilon>0$. The constants do not depend on $\varepsilon$, and the derivative along the
 streamlines is controlled with the weight $\delta$. The second derivatives are bounded at every point and not in $L^2$: this avoids Sobolev spaces.
+\end{remark}
+
+\section{Errors for the Stokes problem}\label{sec:stokeserr}
+\subsection*{Stabilized mixed methods}
+$U$ and $R$ are real vector spaces, for the velocities and for the pressures, without a norm. The linear maps $G:U\to X$ (gradient), $D:U\to Y$ (divergence), $P:R\to Y$ (the pressure itself) and $T:R\to Z$ (stabilization) have values in spaces with a semidefinite inner product. The method is
+\[ \langle Gu_h,Gv\rangle-\langle Pp_h,Dv\rangle=F(v),\qquad\langle Pq,Du_h\rangle+\langle Tp_h,Tq\rangle=0 . \]
+\begin{theorem}[Distance from a discrete function]\label{thm:stab}\lean{stabilized_mixed_error}
+Let $(u,p)$ be the exact solution and $(w,r)$ a discrete pair, $\eta=u-w$, $\theta=p-r$, $e=w-u_h$, $s=r-p_h$. Suppose that
+\begin{align*}
+&\langle G(u-u_h),Gz\rangle=\langle P(p-p_h),Dz\rangle\ \text{ for }z=e\text{ and }z=v,\qquad\langle Ps,D(u-u_h)\rangle=\langle Tp_h,Ts\rangle,\\
+&\norm{Dz}\le c\norm{Gz}\ \text{ for }z=e\text{ and }z=v,
+\end{align*}
+and that the velocity $v$ satisfies the \emph{weak inf-sup condition} for $s$:
+\[ \norm{Ps}^2\le\langle Ps,Dv\rangle+C_1\norm{Ps}\,\norm{Ts},\qquad\norm{Gv}\le C_2\norm{Ps} . \]
+With $a^2=\bigl(\norm{G\eta}+c\norm{P\theta}+C_2\norm{D\eta}\bigr)^2+\bigl(C_1\norm{D\eta}+\norm{Tr}\bigr)^2$,
+\[ \bigl(\norm{Ge}^2+\norm{Ts}^2\bigr)^{1/2}\le\frac54a,\qquad\norm{Ps}\le C_2\bigl(\norm{G\eta}+\norm{Ge}+c\norm{P\theta}\bigr)+C_1\norm{Ts} . \]
+\end{theorem}
+\begin{proof}
+Write $x=\norm{G\eta}+c\norm{P\theta}$. The first equation with $z=v$ gives $\langle Ps,Dv\rangle\le(x+\norm{Ge})\norm{Gv}$, and the weak inf-sup condition gives the bound of $\norm{Ps}$. The two equations with $z=e$ and with $s$ give
+\[ N^2=\norm{Ge}^2+\norm{Ts}^2=-\langle G\eta,Ge\rangle+\langle P\theta,De\rangle-\langle Ps,D\eta\rangle+\langle Tr,Ts\rangle . \]
+Insert the bound of $\norm{Ps}$ in the third term: $N^2\le aN+C_2\norm{D\eta}\,x\le aN+\frac14a^2$, because $C_2\norm{D\eta}+x\le a$. This is false if $N>\frac54a$.
+\uses{mul_add_mul_le_sqrt_mul_sqrt}
+\mathlib{abs_real_inner_le_norm, real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{theorem}[Error of a stabilized mixed method]\label{thm:stabtotal}\lean{stabilized_mixed_error_total}
+If moreover $\norm{D\eta}\le c\norm{G\eta}$, let $B=\bigl(1+c(C_1+C_2)\bigr)\norm{G\eta}+c\norm{P\theta}+\norm{Tr}$. Then
+\[ \norm{G(u-u_h)}\le\frac94B,\qquad\norm{P(p-p_h)}\le\norm{P\theta}+\Bigl(C_2+\frac54(C_1+C_2)\Bigr)B . \]
+\end{theorem}
+\begin{proof}
+$a\le B$, as $\sqrt{x^2+y^2}\le x+y$ for $x,y\ge0$, and $\norm{G\eta}+c\norm{P\theta}\le B$. Then the triangle inequality.
+\uses{stabilized_mixed_error}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:stabex}\lean{existsUnique_stabilized_mixed}
+If $U$ and $R$ have finite dimension, $\norm{Gv}=0$ only for $v=0$, $\norm{Pq}=0$ only for $q=0$, and for every $q$ there is $v$ with $\norm{Pq}^2\le\langle Pq,Dv\rangle+C_1\norm{Pq}\norm{Tq}$, then the method has exactly one solution for every datum in both equations.
+\end{theorem}
+\begin{proof}
+The number of equations is the number of unknowns, thus uniqueness is enough. If the data are zero, the sum of the equations with $v=u_h$ and $q=p_h$ gives $Gu_h=0$ and $Tp_h=0$ in norm, so that $u_h=0$ and $\langle Pp_h,Dv\rangle=0$ for every $v$. Then $\norm{Pp_h}=0$.
+\mathlib{real_inner_self_eq_norm_sq, LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Subspace.dual_finrank_eq, Module.finrank_prod}
+\end{proof}
+\begin{theorem}[Grad-div stabilization]\label{thm:graddiv}\lean{gradDiv_error}
+Let $\gamma>0$, $w$ a discrete velocity with $\langle Ps,De\rangle=0$, and suppose that
+\[ \langle G(u-u_h),Ge\rangle+\gamma\langle D(u-u_h),De\rangle=\langle P(p-p_h),De\rangle . \]
+Then
+\[ \norm{Ge}^2+\gamma\norm{De}^2\le\norm{G\eta}^2+\Bigl(\sqrt\gamma\norm{D\eta}+\frac{\norm{P\theta}}{\sqrt\gamma}\Bigr)^2 . \]
+\end{theorem}
+\begin{proof}
+Replace $u-u_h=\eta+e$ and $p-p_h=\theta+s$, use the Cauchy--Schwarz inequality with $y=\sqrt\gamma\norm{De}$, and $ab\le\frac12a^2+\frac12b^2$ twice.
+\mathlib{abs_real_inner_le_norm, real_inner_self_eq_norm_sq}
+\end{proof}
+\begin{remark}
+With $G=\sqrt\nu\,\nabla$ and no grad-div term the error of the velocity $\nabla(u-u_h)$ contains $\frac1\nu\norm\theta$. With $\gamma$ of order one the factor is $\frac1{\sqrt{\nu\gamma}}$; see \cite{OR04} for this stabilization.
+\end{remark}
+
+\subsection*{The Stokes problem on a mesh}
+$o_1,\dots,o_d$ is an orthonormal basis and $\omega_K$ the volume of $K$. The functions are defined on the simplices as in Section~\ref{sec:supg}, without Sobolev spaces.
+\begin{definition}\lean{IsVelocity, IsStokesSolution, IsStokesFEM}
+\begin{itemize}
+\item A \emph{conforming velocity} is a family $(v_K)$ of functions of class $C^1$, with $v_K=v_L$ on the common faces and $v_K=0$ on the faces in $\mathcal B$.
+\item The \emph{exact solution} is a continuous $u$, piecewise $C^1$, zero on the faces in $\mathcal B$, with $\operatorname{div}u=0$, and a pressure $p$ continuous on each simplex, such that the rows $\sigma_i=\nu\nabla u_i-p\,o_i$ of the stress are piecewise $C^1$ with continuous normal components and $-\operatorname{div}\sigma_i=f_i$.
+\item The \emph{discrete problem} with the spaces $V_h$ and $Q_h$, the pressures being affine on each simplex, and with the weights $\delta_K\ge0$, is
+\begin{align*}
+\sum_K\omega_K\,\overline{\nu\nabla u_h:\nabla w-p_h\operatorname{div}w-f\cdot w}_K&=0&&\text{for }w\in V_h,\\
+\sum_K\omega_K\,\overline{r\operatorname{div}u_h+\delta_K\nabla p_h\cdot\nabla r}_K&=0&&\text{for }r\in Q_h .
+\end{align*}
+\end{itemize}
+\end{definition}
+With $\delta_K=\alpha h_K^2/\nu$ and continuous linear elements this is the method of Brezzi and Pitk\"aranta \cite{BP84}. The method with the whole residual in the second equation is in \cite{HFB86}.
+\begin{definition}\lean{gradNorm, meshNorm, IsWeaklyStable}
+$\norm{\nabla v}^2=\sum_K\omega_K\overline{\sum_k\abs{\partial_kv}^2}$ and $\norm q^2=\sum_K\omega_K\overline{q^2}$. The pair $(V_h,Q_h)$ is \emph{weakly stable} with constants $C_1,C_2\ge0$ if for every $q\in Q_h$ there is $v\in V_h$ with
+\[ \norm q^2\le(q,\operatorname{div}v)+C_1\norm q\,\norm{\sqrt\delta\,\nabla q},\qquad\sqrt\nu\,\norm{\nabla v}\le C_2\norm q . \]
+For $C_1=0$ this is the discrete inf-sup condition.
+\end{definition}
+\begin{lemma}\label{lem:trace}\lean{sq_trace_le, fderiv_affineMap}
+$(\operatorname{tr}L)^2\le d\sum_k\abs{Lo_k}^2$ for a linear map $L$, and the derivative of an affine map is its linear part.
+\end{lemma}
+\begin{proof}
+$\operatorname{tr}L=\sum_ko_k\cdot Lo_k$, and the Cauchy--Schwarz inequality for the sum.
+\mathlib{LinearMap.trace_eq_sum_inner, sq_sum_le_card_mul_sum_sq, abs_real_inner_le_norm}
+\end{proof}
+\begin{definition}\lean{traceL, gradL, gradOp, divOp, pressureOp, stabilizationOp, IsVelocity.grad, pressureJet, IsStokesSolution.grad, IsStokesSolution.jet}
+The elements of $U$ are the families of gradients $A_K(x)$, and those of $R$ are the pairs (pressure, gradient of the pressure), both continuous on each simplex. The maps of the abstract method are $G(A)=\sqrt\nu(Ao_k)_k$, $D(A)=\operatorname{tr}A$, $P(q,g)=q$, $T(q,g)=\sqrt{\delta_K}\,g$. A discrete function gives its gradient; for the exact pressure the second component is zero, because it is never used.
+\end{definition}
+\begin{lemma}\lean{inner_gradL, gradNorm_sq, norm_gradOp, meshNorm_sq, norm_divOp, norm_pressureOp, norm_stabilizationOp, norm_divOp_le, IsVelocity.grad_sub, pressureJet_sub}
+$\norm{G(A)}=\sqrt\nu\,\norm A$, $\norm{D(A)}=\norm{\operatorname{tr}A}$, $\norm{P(q,g)}=\norm q$, $\norm{T(q,g)}=\norm{\sqrt\delta\,g}$, and $\norm{D(A)}\le\sqrt{d/\nu}\,\norm{G(A)}$. The gradients of differences are the differences of the gradients.
+\end{lemma}
+\begin{proof}
+These are equalities at the points of the simplices; the inequality is Lemma~\ref{lem:trace}.
+\uses{BrokenL2.norm_sq_eq, simplexAverage_smul, sq_trace_le, affineGrad_sub, brokenNorm_sq, norm_eq_brokenNorm, simplexAverage_mono, simplexAverage_congr}
+\mathlib{PiLp.inner_apply, fderiv_sub}
+\end{proof}
+\begin{theorem}[Consistency]\label{thm:stokesweak}\lean{IsStokesSolution.continuousOn_force, IsStokesSolution.weak}
+On a conforming mesh the exact solution satisfies the first equation of the discrete problem for every conforming velocity $w$.
+\end{theorem}
+\begin{proof}
+For every $i$ the integration by parts on the mesh gives $\sum_K\omega_K\overline{w_i\operatorname{div}\sigma_i+\nabla w_i\cdot\sigma_i}=0$: the function $w_i$ and the normal components of $\sigma_i$ are continuous, and $w_i=0$ on $\mathcal B$. Sum on $i$, with $\sum_iw_i\operatorname{div}\sigma_i=-f\cdot w$ and
+$\sum_i\nabla w_i\cdot\sigma_i=\nu\nabla u:\nabla w-p\operatorname{div}w$. The force is continuous on each simplex because $f_i=-\operatorname{div}\sigma_i$.
+\uses{sum_integral_divergence_smul, simplexAverage_congr}
+\mathlib{LinearMap.trace_eq_sum_inner, OrthonormalBasis.sum_inner_mul_inner, OrthonormalBasis.sum_repr}
+\end{proof}
+\begin{lemma}[Equations of the error]\lean{IsStokesFEM.momentum_error, IsStokesFEM.mass_error}
+$\langle G(u-u_h),Gw\rangle=\langle P(p-p_h),Dw\rangle$ for $w\in V_h$ and $\langle Pr,D(u-u_h)\rangle=\langle Tp_h,Tr\rangle$ for $r\in Q_h$.
+\end{lemma}
+\begin{proof}
+The first one is the difference of the two equations with the same $f$, by Theorem~\ref{thm:stokesweak}. The second one is the second equation of the discrete problem, with $\operatorname{div}u=0$.
+\uses{BrokenL2.integral_congr, IsStokesSolution.weak, IsStokesSolution.continuousOn_force, BrokenL2.inner_eq_integral, inner_gradL}
+\end{proof}
+\begin{theorem}[Error estimate]\label{thm:stokeserr}\lean{stokes_error}
+Let the mesh be conforming, $\nu>0$, the velocities in $V_h$ conforming and the pair weakly stable. For every $w\in V_h$ and $r\in Q_h$ let $E_u=\sqrt\nu\,\norm{\nabla(u-w)}$, $E_p=\norm{p-r}$ and
+\[ B=\Bigl(1+\sqrt{\tfrac d\nu}\,(C_1+C_2)\Bigr)E_u+\sqrt{\tfrac d\nu}\,E_p+\norm{\sqrt\delta\,\nabla r} . \]
+Then
+\[ \sqrt\nu\,\norm{\nabla(u-u_h)}\le\frac94B,\qquad\norm{p-p_h}\le E_p+\Bigl(C_2+\frac54(C_1+C_2)\Bigr)B . \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:stabtotal} with $c=\sqrt{d/\nu}$.
+\uses{norm_pressureOp, norm_divOp_le, pressureJet_sub, stabilized_mixed_error_total, IsStokesFEM.mass_error, IsVelocity.grad_sub, IsStokesFEM.momentum_error, norm_gradOp, norm_stabilizationOp, simplexAverage_congr}
+\end{proof}
+
+\subsection*{Stable and stabilized pairs}
+\begin{definition}\lean{lagrangeVelocity, miniVelocity, brVelocity, HasVelocityLifting}
+The spaces of the continuous fields of degree $k$, of the MINI element and of the Bernardi--Raugel element, zero on the faces in $\mathcal B$, are vector spaces. The \emph{inf-sup condition of the continuous problem} for $Q_h$, with constant $\beta$, is: for every $q\in Q_h$ there is $u$ piecewise $C^1$, zero on the faces in $\mathcal B$, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\abs u_1\le\norm q$.
+\uses{IsLagrangeFamily.add_smul}
+\end{definition}
+\begin{lemma}\lean{contDiff_of_mem_polySimplex, isVelocity_of_mem_lagrange, isVelocity_of_mem_mini, isVelocity_of_mem_br}
+Their elements are conforming velocities.
+\end{lemma}
+\begin{proof}
+The polynomials and the bubbles are smooth.
+\uses{contDiff_brField, contDiff_affineMap, contDiff_miniMeshField}
+\mathlib{OrthonormalBasis.sum_repr, Submodule.span_induction}
+\end{proof}
+\begin{lemma}[Heights and diameter]\label{lem:heights}\lean{sq_linear_le_sum, le_sum_coord_mul_sq, IsRegularMesh.shape_le}
+If the edges of a simplex are at most $h$ then $h^2\sum_i\abs{\nabla\lambda_i}^2\ge d+1$. On a regular mesh $h_K\sum_i\abs{\partial_v\lambda_i}\le\sqrt{(d+1)\gamma}\,\abs v$.
+\end{lemma}
+\begin{proof}
+$\lambda_i$ changes by one along an edge from the vertex $i$, thus $1\le h\abs{\nabla\lambda_i}$. For the second claim, $\bigl(\sum_i\abs{\partial_v\lambda_i}\bigr)^2\le(d+1)\sum_i\abs{\nabla\lambda_i}^2\abs v^2$.
+\mathlib{Finset.sum_mul_sq_le_sq_mul_sq, OrthonormalBasis.sum_repr, sq_sum_le_card_mul_sum_sq}
+\end{proof}
+\begin{lemma}\lean{gradNorm_fderiv_sq, sqrt_mul_gradNorm_le}
+$\norm{\nabla v}^2$ is the sum of the averages of the squares of the partial derivatives, and a bound $\theta^2\norm{\nabla v}^2\le C\norm q^2$ with $\theta>0$ gives $\sqrt\nu\norm{\nabla v}\le\frac{\sqrt{\nu C}}\theta\norm q$.
+\end{lemma}
+\begin{proof}
+The averages are linear.
+\uses{gradNorm_sq, simplexAverage_sum, meshNorm_sq, simplexAverage_congr}
+\end{proof}
+\begin{theorem}[Brezzi--Pitk\"aranta stabilization]\label{thm:bpstable}\lean{brezziPitkaranta_stable}
+On a regular conforming mesh let the stars be connected through the faces. Let $V_h$ be the continuous linear velocities and $Q_h$ a space of continuous affine pressures where the inf-sup condition of the continuous problem holds with $\beta>0$. If $\alpha>0$ and $\nu\delta_K\sum_i\abs{\nabla\lambda_i}^2\ge\alpha$ for every $K$, the pair is weakly stable with
+\[ C_1=\frac1\beta\sqrt{\frac{\nu C_e}\alpha},\qquad C_2=\frac{\sqrt{\nu C_s}}\beta, \]
+where $C_e$ and $C_s$ are the constants of Theorem~\ref{thm:quasi}.
+\end{theorem}
+\begin{proof}
+Let $u$ be the velocity for $q$ in the continuous problem and $v=Pu$ its quasi-interpolant. Integrating by parts with $u$ and with $v$ (Theorem~\ref{thm:pressparts}),
+\[ \norm q^2=(q,\operatorname{div}v)-\sum_K\omega_K\overline{\nabla q\cdot(u-Pu)}\le(q,\operatorname{div}v)+\norm{\sqrt\delta\,\nabla q}\,\Bigl(\sum_K\omega_K\frac{\overline{\abs{u-Pu}^2}}{\delta_K}\Bigr)^{1/2} . \]
+As $\frac1{\delta_K}\le\frac\nu\alpha\sum_i\abs{\nabla\lambda_i}^2$, the last factor is at most $\bigl(\frac{\nu C_e}\alpha\bigr)^{1/2}\abs u_1$ by Theorem~\ref{thm:quasi}, and $\abs u_1\le\frac1\beta\norm q$. The bound of $\norm{\nabla v}$ is the stability of $P$.
+\uses{inner_affineGrad, BrokenL2.norm_sq_eq, poincareConstant_nonneg, simplexAverage_smul, isLagrangeFamily_quasiInterp, BrokenL2.inner_def, meshNorm_sq, fderiv_affineMap, isVelocity_of_mem_lagrange, sqrt_mul_gradNorm_le, norm_eq_brokenNorm, sum_quasiInterp_linear_sq_le, sum_mul_divergence_eq, exists_isNodal, sum_quasiInterp_error_sq_le, simplexAverage_const, simplexAverage_congr, simplexAverage_sub}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+\begin{theorem}[Stable pairs]\label{thm:pairs}\lean{mini_stable, taylorHood_stable, br_stable}
+Under the hypotheses of Theorems~\ref{thm:miniinfsup}, \ref{thm:thinfsup} and~\ref{thm:brinfsup}, the following pairs are weakly stable with $C_1=0$, for every $\delta$: the MINI element with $C_2=\frac{\sqrt{\nu C_{M}}}\beta$; the Taylor--Hood element with $C_2=\frac{\sqrt{\nu C_{T}}}{\beta^2}$; the Bernardi--Raugel element with constant pressures with $C_2=\frac{\sqrt{\nu C_{BR}}}\beta$, where $C_M$, $C_T$ and $C_{BR}$ are the constants of the three theorems.
+\end{theorem}
+\begin{proof}
+The three theorems give $v$ with $(q,\operatorname{div}v)=\norm q^2$ and the bound of $\abs v_1$.
+\uses{contDiff_brField, br_fortin, poincareConstant_nonneg, simplexAverage_smul, mini_inf_sup, isBRFamily_brInterp, contDiff_miniMeshField, meshNorm_sq, isVelocity_of_mem_lagrange, sqrt_mul_gradNorm_le, exists_isNodal, taylorHood_inf_sup}
+\end{proof}
+
+\subsection*{Order of convergence}
+For each simplex let $h_K$ bound the edges, $M_K$ be a Lipschitz constant of $\nabla u$ and $R_K$ of $p$, and let $h_K\sum_i\abs{\partial_v\lambda_i}\le t\abs v$. The nodal interpolants are $Iu$ and $Ip$.
+\begin{lemma}[Interpolation errors]\label{lem:stokesinterp}\lean{gradNorm_sub_interp_le, abs_sub_vertex_le, abs_sub_vertexAffine_le, meshNorm_sub_interp_le, brokenNorm_grad_interp_le}
+Let $S_u^2=\sum_K\omega_KM_K^2h_K^2$ and $S_p^2=\sum_K\omega_KR_K^2h_K^2$. Then
+\[ \norm{\nabla(u-Iu)}\le\frac{\sqrt d\,t}2S_u,\qquad\norm{p-Ip}\le S_p,\qquad\norm{\sqrt\delta\,\nabla Ip}\le\sqrt{\frac\alpha\nu}\,t\,S_p\ \text{ if }\nu\delta_K\le\alpha h_K^2 . \]
+\end{lemma}
+\begin{proof}
+At every point $\abs{\partial_v(u-Iu)}\le\frac{M_K}2h_K^2\sum_i\abs{\partial_v\lambda_i}$. Moreover $p-Ip=\sum_i\lambda_i(p-p(a_i))$, and $\abs{\nabla Ip}^2=\sum_i\partial_g\lambda_i\,(p(a_i)-p(a_0))$ with $g=\nabla Ip$, thus $\abs{\nabla Ip}\le R_Kt$.
+\uses{gradNorm_sq, norm_sub_le_of_mem_convexHull, inner_affineGrad, norm_fderiv_sub_p1Interp_le, contDiff_affineMap, sum_coord_linear, brokenNorm_sq, meshNorm_sq, fderiv_affineMap, simplexAverage_mono, simplexAverage_const, vertexAffine_linear, vertexAffine_apply}
+\end{proof}
+\begin{theorem}[First order]\label{thm:stokesorder}\lean{IsStokesSolution.sub_const, stokes_error_interp}
+If $(u,p)$ is an exact solution then $(u,p-c)$ is one for every constant $c$. In Theorem~\ref{thm:stokeserr}, if $Iu\in V_h$, $Ip-c\in Q_h$ and $\nu\delta_K\le\alpha h_K^2$, the estimates hold for $\norm{\nabla(u-u_h)}$ and $\norm{p-c-p_h}$ with $E_p=S_p$ and
+\[ B=\Bigl(1+\sqrt{\tfrac d\nu}\,(C_1+C_2)\Bigr)\sqrt\nu\,\frac{\sqrt d\,t}2S_u+\sqrt{\tfrac d\nu}\,S_p+\sqrt{\tfrac\alpha\nu}\,t\,S_p . \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:stokeserr} with $w=Iu$ and $r=Ip-c$, and Lemma~\ref{lem:stokesinterp}.
+\uses{inner_affineGrad, stokes_error, gradNorm_sub_interp_le, brokenNorm_grad_interp_le, meshNorm_sub_interp_le}
+\end{proof}
+\begin{definition}\lean{p1Pressure}
+$Q_h^1$ is the space of the continuous affine pressures with $\sum_K\omega_K\overline q_K=0$.
+\uses{simplexAverage_smul, simplexAverage_add, simplexAverage_const}
+\end{definition}
+\begin{lemma}\label{lem:p1spaces}\lean{eq_vertexAffine_of_mem_lagrange, vertexAffine_mem_lagrange, exists_sub_const_mem_p1Pressure, meshNorm_le_sub_const, eq_zero_of_meshNorm_eq_zero, eq_zero_of_gradNorm_eq_zero}
+\begin{itemize}
+\item A field of degree one is the interpolant of its values at the vertices, and $Iu$ is a continuous linear velocity if $u=0$ on the faces in $\mathcal B$.
+\item $Ip-c\in Q_h^1$ for some constant $c$. If $g$ has average zero on the mesh, $\norm g\le\norm{g-c}$ for every constant $c$.
+\item $\norm q=0$ only for $q=0$, for $q$ affine on each simplex. If every simplex is connected to $\mathcal B$ through the faces, $\norm{\nabla v}=0$ only for $v=0$, for $v$ a continuous linear velocity.
+\end{itemize}
+\end{lemma}
+\begin{proof}
+A monomial of degree one in the barycentric coordinates is one of the coordinates. The constant $c$ is the average of $Ip$, and $\norm{g-c}^2=\norm g^2+c^2\sum_K\omega_K$. The average of $q^2$ on $K$ is $\frac{1}{(d+1)(d+2)}\bigl((\sum_iq_i)^2+\sum_iq_i^2\bigr)$, where $q_i$ are the values at the vertices. If the gradient is zero, $v$ is constant on each simplex, and the constant is the same across the faces.
+\uses{gradNorm_sq, vertexAffine_vertex, affine_apply_eq_sum, simplexAverage_coord_mul_coord, IsP1Family.isCRFamily, affine_eqOn_convexHull, simplexAverage_sum_mul_sq, simplexAverage_smul, simplexAverage_add, measureReal_convexHull_pos, sum_coord_mem_polySimplex, meshNorm_sq, fderiv_affineMap, IsCRFamily.eq_zero, simplexAverage_const, simplexAverage_congr, vertexAffine_apply, simplexAverage_sub}
+\mathlib{Submodule.span_induction}
+\end{proof}
+\begin{lemma}\lean{finiteDimensional_lagrangeVelocity, finiteDimensional_p1Pressure}
+The continuous linear velocities and $Q_h^1$ have finite dimension.
+\end{lemma}
+\begin{proof}
+The values at the vertices determine the functions.
+\uses{affine_apply_eq_sum, eq_vertexAffine_of_mem_lagrange}
+\mathlib{FiniteDimensional.of_injective}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:stokesex}\lean{existsUnique_stokesFEM}
+If $V_h$ and $Q_h$ have finite dimension, the pair is weakly stable, the two norms are definite on them, and $f$ is continuous on each simplex, the discrete problem has exactly one solution.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:stabex}.
+\uses{existsUnique_stabilized_mixed, norm_pressureOp, BrokenL2.integral_congr, inner_affineGrad, BrokenL2.inner_eq_integral, inner_gradL, norm_gradOp, norm_stabilizationOp, simplexAverage_congr}
+\mathlib{fderiv_add, fderiv_const_smul}
+\end{proof}
+\begin{theorem}[The method of Brezzi and Pitk\"aranta]\label{thm:bp}\lean{brezziPitkaranta_stable_sq, brezziPitkaranta_existsUnique, brezziPitkaranta_error}
+Let the mesh be as in Theorem~\ref{thm:bpstable}, with every simplex connected to $\mathcal B$ through the faces for the existence. Take the continuous linear velocities, the pressures $Q_h^1$ and $\delta_K=\frac{\alpha h_K^2}\nu$ with $\alpha>0$. The discrete problem has exactly one solution. Let $p$ have average zero, $t=\sqrt{(d+1)\gamma}$ and
+\[ A_1=\frac1\beta\sqrt{\frac{C_e}{\alpha(d+1)}},\quad A_2=\frac{\sqrt{C_s}}\beta,\quad B=\bigl(1+\sqrt d(A_1+A_2)\bigr)\frac{\sqrt d\,t}2\,\nu S_u+\bigl(\sqrt d+\sqrt\alpha\,t\bigr)S_p . \]
+Then
+\[ \nu\norm{\nabla(u-u_h)}\le\frac94B,\qquad\norm{p-p_h}\le S_p+\Bigl(A_2+\frac54(A_1+A_2)\Bigr)B . \]
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:heights} Theorem~\ref{thm:bpstable} holds with $\alpha(d+1)$ in place of $\alpha$, that is $C_1=\sqrt\nu A_1$ and $C_2=\sqrt\nu A_2$. Then Theorem~\ref{thm:stokesorder} with the constant $c$ of Lemma~\ref{lem:p1spaces}, and $\norm{p-p_h}\le\norm{p-c-p_h}$.
+\uses{finiteDimensional_lagrangeVelocity, finiteDimensional_p1Pressure, existsUnique_stokesFEM, meshNorm_le_sub_const, mem_meshStar, le_sum_coord_mul_sq, eq_zero_of_meshNorm_eq_zero, stokes_error_interp, isVelocity_of_mem_lagrange, exists_sub_const_mem_p1Pressure, IsRegularMesh.shape_le, eq_zero_of_gradNorm_eq_zero, vertexAffine_mem_lagrange, brezziPitkaranta_stable, simplexAverage_sub}
+\mathlib{Real.sqrt_mul}
+\end{proof}
+\begin{remark}
+The errors are $O(h)$ and the constants do not depend on $\nu$. The method is in \cite{BP84}, and \cite[Section 8.13]{BBF} compares it with other stabilizations. The regularity is asked at every point and not in $L^2$. The explicit constants have no second source. For small $\alpha$ the constant $A_1$ grows like $\alpha^{-1/2}$, and for large $\alpha$ the term $\sqrt\alpha\,t\,S_p$ is the consistency error of the method, which is not zero for the exact solution.
 \end{remark}
 
 \section{Mixed problems}
@@ -5099,4 +5336,7 @@ Theorem 15.6.
 \bibitem{HFH89} T.~J.~R.~Hughes, L.~P.~Franca, G.~M.~Hulbert, A new finite element formulation for computational fluid dynamics: VIII. The Galerkin/least-squares method for advective-diffusive equations, \emph{Comput. Methods Appl. Mech. Engrg.} 73 (1989), no. 2, 173--189, doi:10.1016/0045-7825(89)90111-4.
 \bibitem{DW89} J.~Douglas, J.~P.~Wang, An absolutely stabilized finite element method for the Stokes problem, \emph{Math. Comp.} 52 (1989), 495--508, doi:10.1090/S0025-5718-1989-0958871-X.
 \bibitem{QNM} A.~Quarteroni, \emph{Numerical models for differential problems}, MS\&A 2, Springer, Milan, 2009.
+\bibitem{BP84} F.~Brezzi, J.~Pitk\"aranta, On the stabilization of finite element approximations of the Stokes equations, in: W.~Hackbusch (ed.), \emph{Efficient solutions of elliptic systems}, Notes Numer. Fluid Mech. 10, Vieweg, Braunschweig, 1984, 11--19, doi:10.1007/978-3-663-14169-3\_2.
+\bibitem{HFB86} T.~J.~R.~Hughes, L.~P.~Franca, M.~Balestra, A new finite element formulation for computational fluid dynamics: V. Circumventing the Babu\v{s}ka--Brezzi condition: a stable Petrov--Galerkin formulation of the Stokes problem accommodating equal-order interpolations, \emph{Comput. Methods Appl. Mech. Engrg.} 59 (1986), 85--99, doi:10.1016/0045-7825(86)90025-3.
+\bibitem{OR04} M.~A.~Olshanskii, A.~Reusken, Grad-div stabilization for Stokes equations, \emph{Math. Comp.} 73 (2004), 1699--1718, doi:10.1090/S0025-5718-03-01629-6.
 \end{thebibliography}

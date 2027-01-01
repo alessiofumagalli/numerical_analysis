@@ -308,15 +308,16 @@ theorem norm_symmOp_affineJet_le (hd : d.IsAdmissible b ρ) (w : 𝒯 → V →�
 
 omit [FiniteDimensional ℝ V] [BorelSpace V] [μ.IsAddHaarMeasure] in
 /-- A norm with a weight, as an element of the space of piecewise continuous functions. -/
-theorem norm_eq_brokenNorm {a : 𝒯 → ℝ} (ha : ∀ K, 0 ≤ a K) {φ : 𝒯 → V → ℝ} {v : BrokenL2 μ b ℝ}
-    (h : ∀ K x, v.val K x ^ 2 = a K * φ K x ^ 2) : ‖v‖ = brokenNorm μ b a φ := by
+theorem norm_eq_brokenNorm {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {a : 𝒯 → ℝ}
+    (ha : ∀ K, 0 ≤ a K) {φ : 𝒯 → V → ℝ} {v : BrokenL2 μ b E}
+    (h : ∀ K x, ‖v.val K x‖ ^ 2 = a K * φ K x ^ 2) : ‖v‖ = brokenNorm μ b a φ := by
   have h0 : 0 ≤ brokenNorm μ b a φ := Real.sqrt_nonneg _
   refine (sq_eq_sq₀ (norm_nonneg v) h0).1 ?_
   rw [brokenNorm_sq μ ha, BrokenL2.norm_sq_eq]
   refine sum_congr rfl fun K _ => congrArg _ ?_
   rw [← smul_eq_mul, ← simplexAverage_smul]
   refine simplexAverage_congr fun x _ => ?_
-  rw [Real.norm_eq_abs, sq_abs, h, smul_eq_mul]
+  rw [h, smul_eq_mul]
 
 /-- **The stabilized solution is as good as any discrete function** `p`: the error `η = u - p` is
 measured in the energy, with the residual of the whole operator with weight `δ`, and in `L²` with
@@ -389,15 +390,16 @@ theorem supg_error (hd : d.IsAdmissible b ρ) (hb : IsConformingMesh b 𝓑)
   have hR : ‖TransportData.symmOp μ hd (hu.jet - affineJet b p) +
       TransportData.skewOp μ hd (hu.jet - affineJet b p)‖ = R := by
     refine norm_eq_brokenNorm (fun K => (hd.parameter_pos K).le) fun K x => ?_
-    change (√(d.δ K) * d.symmL K x ((hu.jet - affineJet b p).val K x) +
-      √(d.δ K) * d.skewL K x ((hu.jet - affineJet b p).val K x)) ^ 2 = _
-    rw [hη, ← mul_add, mul_pow, hδ, TransportData.symmL_apply, TransportData.skewL_apply]
+    change ‖√(d.δ K) * d.symmL K x ((hu.jet - affineJet b p).val K x) +
+      √(d.δ K) * d.skewL K x ((hu.jet - affineJet b p).val K x)‖ ^ 2 = _
+    rw [Real.norm_eq_abs, sq_abs, hη, ← mul_add, mul_pow, hδ, TransportData.symmL_apply,
+      TransportData.skewL_apply]
     simp only [TransportData.operator, TransportData.skew, TransportData.reaction]
     ring
   have hZ : ‖TransportData.valueOp μ hd (hu.jet - affineJet b p)‖ = Z := by
     refine norm_eq_brokenNorm (fun K => (inv_pos.2 (hd.parameter_pos K)).le) fun K x => ?_
-    change ((√(d.δ K))⁻¹ * ((hu.jet - affineJet b p).val K x).2.1) ^ 2 = _
-    rw [hη, mul_pow, inv_pow, hδ]
+    change ‖(√(d.δ K))⁻¹ * ((hu.jet - affineJet b p).val K x).2.1‖ ^ 2 = _
+    rw [Real.norm_eq_abs, sq_abs, hη, mul_pow, inv_pow, hδ]
   rw [hE, hR, hZ]
 
 /-! ### Order of convergence -/
@@ -866,11 +868,7 @@ omit [BorelSpace V] in
 theorem IsP1Family.eq_zero_of_energy (hd : d.IsAdmissible b ρ) (hg : IsP1Family b 𝓑 g)
     (hc : ∀ K, ∃ L i, (faceGraph b).Reachable K L ∧ meshFace b L i ∈ 𝓑)
     (h : transportEnergy μ b d (fun K _ => affineGrad (g K)) (fun K => g K) ≤ 0) : g = 0 := by
-  have hω : ∀ K, 0 < μ.real (convexHull ℝ (Set.range (b K))) := fun K => by
-    have h1 : IsCompact (convexHull ℝ (Set.range (b K))) :=
-      (Set.finite_range (b K)).isCompact_convexHull (𝕜 := ℝ)
-    exact ENNReal.toReal_pos (Measure.measure_pos_of_nonempty_interior _
-      ⟨_, (b K).centroid_mem_interior_convexHull⟩).ne' h1.measure_lt_top.ne
+  have hω := fun K => measureReal_convexHull_pos μ (b K)
   have h1 : ∑ K, μ.real (convexHull ℝ (Set.range (b K))) *
       (d.ε K * ‖affineGrad (g K)‖ ^ 2) ≤ 0 := by
     refine le_trans (sum_le_sum fun K _ => mul_le_mul_of_nonneg_left ?_ (hω K).le) h

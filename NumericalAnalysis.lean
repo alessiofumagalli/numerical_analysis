@@ -25,6 +25,7 @@ public import NumericalAnalysis.FiniteElement.AdvectionDiffusion
 public import NumericalAnalysis.FiniteElement.BDMQuadrilateral
 public import NumericalAnalysis.FiniteElement.BernardiRaugel
 public import NumericalAnalysis.FiniteElement.BernardiRaugelStokes
+public import NumericalAnalysis.FiniteElement.BrezziPitkaranta
 public import NumericalAnalysis.FiniteElement.BrokenL2
 public import NumericalAnalysis.FiniteElement.Bubble
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
@@ -42,6 +43,9 @@ public import NumericalAnalysis.FiniteElement.QuasiInterpolation
 public import NumericalAnalysis.FiniteElement.RaviartThomas
 public import NumericalAnalysis.FiniteElement.RaviartThomasBox
 public import NumericalAnalysis.FiniteElement.Simplex
+public import NumericalAnalysis.FiniteElement.StokesConvergence
+public import NumericalAnalysis.FiniteElement.StokesError
+public import NumericalAnalysis.FiniteElement.StokesStability
 public import NumericalAnalysis.FiniteElement.TaylorHood
 public import NumericalAnalysis.FiniteElement.TransportForm
 public import NumericalAnalysis.FiniteElement.WhitneyForms
@@ -105,6 +109,7 @@ public import NumericalAnalysis.Variational.NavierStokes
 public import NumericalAnalysis.Variational.PerturbedSaddlePoint
 public import NumericalAnalysis.Variational.ResidualStabilization
 public import NumericalAnalysis.Variational.SaddlePoint
+public import NumericalAnalysis.Variational.StabilizedMixed
 public import NumericalAnalysis.Variational.StabilizedSaddlePoint
 public import NumericalAnalysis.Variational.Strang
 public import NumericalAnalysis.Variational.Uzawa
