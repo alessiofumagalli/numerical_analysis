@@ -1,5 +1,6 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import NumericalAnalysisTest.BrokenSpaces
 public import NumericalAnalysisTest.Complexes
 public import NumericalAnalysisTest.Diffusion
 public import NumericalAnalysisTest.EdgeElements
@@ -10,8 +11,10 @@ public import NumericalAnalysisTest.Galerkin
 public import NumericalAnalysisTest.HellingerReissner
 public import NumericalAnalysisTest.Interpolation
 public import NumericalAnalysisTest.Krylov
+public import NumericalAnalysisTest.LineMesh
 public import NumericalAnalysisTest.LinearSystems
 public import NumericalAnalysisTest.Mesh
+public import NumericalAnalysisTest.MeshFixtures
 public import NumericalAnalysisTest.Mimetic
 public import NumericalAnalysisTest.MixedGalerkin
 public import NumericalAnalysisTest.Multistep
@@ -24,6 +27,7 @@ public import NumericalAnalysisTest.Operators
 public import NumericalAnalysisTest.PechsteinSchoberl
 public import NumericalAnalysisTest.Penalty
 public import NumericalAnalysisTest.Plane
+public import NumericalAnalysisTest.PoissonMesh
 public import NumericalAnalysisTest.Quadrature
 public import NumericalAnalysisTest.Quadrilaterals
 public import NumericalAnalysisTest.Reference
@@ -31,6 +35,8 @@ public import NumericalAnalysisTest.Rounding
 public import NumericalAnalysisTest.SaddlePoint
 public import NumericalAnalysisTest.ScalarElements
 public import NumericalAnalysisTest.SecondCases
+public import NumericalAnalysisTest.SecondElements
+public import NumericalAnalysisTest.SecondVectorElements
 public import NumericalAnalysisTest.Simplices
 public import NumericalAnalysisTest.StabilizedForms
 public import NumericalAnalysisTest.Tensors

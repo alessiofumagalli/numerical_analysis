@@ -58,6 +58,17 @@ theorem mirror_apply (i : Fin (n + 2)) : mirror b i = fold b (b i) := rfl
 theorem mirror_of_ne {i : Fin (n + 2)} (hi : i ≠ 0) : mirror b i = b i := by
   rw [mirror_apply, fold_apply, b.coord_apply_ne hi.symm, zero_smul, add_zero]
 
+/-- **The coordinates of the second simplex** are the ones of the image in the first one. -/
+theorem coord_mirror (i : Fin (n + 2)) (x : V) :
+    (mirror b).coord i (fold b x) = b.coord i x := by
+  have h := affine_apply_eq_sum b (((mirror b).coord i).comp (fold b)) x
+  rw [AffineMap.comp_apply] at h
+  rw [h, Finset.sum_eq_single i]
+  · rw [AffineMap.comp_apply, ← mirror_apply, AffineBasis.coord_apply_eq, smul_eq_mul, mul_one]
+  · intro j _ hj
+    rw [AffineMap.comp_apply, ← mirror_apply, AffineBasis.coord_apply_ne _ hj.symm, smul_zero]
+  · exact fun h => absurd (Finset.mem_univ i) h
+
 /-- **The mesh of two simplices.** -/
 noncomputable def twoMesh (K : Bool) : AffineBasis (Fin (n + 2)) ℝ V := if K then mirror b else b
 

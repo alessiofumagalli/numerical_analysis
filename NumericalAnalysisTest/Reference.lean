@@ -100,11 +100,16 @@ noncomputable def ref (n : ℕ) : AffineBasis (Fin (n + 1)) ℝ (Space n) where
 
 @[simp] theorem ref_two : ref 2 2 = EuclideanSpace.single 1 1 := rfl
 
-/-- The edges of the reference triangle are at most `√2` long. -/
-theorem norm_ref_sub_le (i j : Fin 3) : ‖ref 2 i - ref 2 j‖ ≤ √2 := by
-  rw [norm_plane]
-  refine Real.sqrt_le_sqrt ?_
-  fin_cases i <;> fin_cases j <;> simp <;> norm_num
+/-- The edges of the reference simplex are at most `√2` long, in any dimension. -/
+theorem norm_ref_sub_le (i j : Fin (n + 1)) : ‖ref n i - ref n j‖ ≤ √2 := by
+  refine Real.le_sqrt_of_sq_le ?_
+  rw [norm_sub_sq_real]
+  refine Fin.cases ?_ (fun i => ?_) i <;> refine Fin.cases ?_ (fun j => ?_) j
+  · simp
+  · simp
+  · simp
+  · simp only [ref_succ, PiLp.norm_single, EuclideanSpace.inner_single_left, PiLp.single_apply]
+    split_ifs <;> norm_num
 
 theorem mem_ref_iff {x : Space n} :
     x ∈ convexHull ℝ (Set.range (ref n)) ↔ (∀ i, 0 ≤ x i) ∧ ∑ i, x i ≤ 1 := by
@@ -187,5 +192,15 @@ theorem average_unitSeg {f : ℝ → ℝ} (hf : Continuous f) :
     simplexAverage unitSeg f = ∫ t in (0 : ℝ)..1, f t := by
   rw [simplexAverage_segment _ hf.continuousOn]
   simp
+
+/-- The derivative of a function of one variable, as a map. -/
+noncomputable abbrev toMap (c : ℝ) : ℝ →L[ℝ] ℝ := ContinuousLinearMap.toSpanSingleton ℝ c
+
+theorem continuous_toMap {f : ℝ → ℝ} (hf : Continuous f) : Continuous fun t => toMap (f t) :=
+  (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).continuous.comp hf
+
+theorem norm_toMap_sub (a b : ℝ) : ‖toMap a - toMap b‖ = |a - b| := by
+  rw [show toMap a - toMap b = toMap (a - b) by ext; simp, ContinuousLinearMap.norm_toSpanSingleton,
+    Real.norm_eq_abs]
 
 end NumericalAnalysis.Test

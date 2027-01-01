@@ -66,17 +66,6 @@ theorem exists_isElasticSolution (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) 
 
 /-! ### A solution that is not zero, on the mesh of two simplices -/
 
-omit [FiniteDimensional ℝ V] in
-theorem coord_mirror (b : AffineBasis (Fin (n + 2)) ℝ V) (i : Fin (n + 2)) (x : V) :
-    (mirror b).coord i (fold b x) = b.coord i x := by
-  have h := affine_apply_eq_sum b (((mirror b).coord i).comp (fold b)) x
-  rw [AffineMap.comp_apply] at h
-  rw [h, Finset.sum_eq_single i]
-  · rw [AffineMap.comp_apply, ← mirror_apply, AffineBasis.coord_apply_eq, smul_eq_mul, mul_one]
-  · intro j _ hj
-    rw [AffineMap.comp_apply, ← mirror_apply, AffineBasis.coord_apply_ne _ hj.symm, smul_zero]
-  · exact fun h => absurd (Finset.mem_univ i) h
-
 /-- The product of the coordinates that vanish on the boundary. -/
 noncomputable def bubble (b : AffineBasis (Fin (n + 2)) ℝ V) (e x : V) : V :=
   (∏ i ∈ Finset.univ.erase 0, b.coord i x * (mirror b).coord i x) • e
