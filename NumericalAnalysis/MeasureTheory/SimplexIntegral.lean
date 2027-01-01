@@ -352,6 +352,58 @@ theorem simplexAverage_mono {p : Fin (n + 1) → X} {f g : X → ℝ}
     (integrableOn_comp_simplexPoint hg) (isCompact_cornerSimplex n).measurableSet
     fun _ hy => h _ (simplexPoint_mem p hy)) (by positivity)
 
+/-- **A continuous function that is not negative and has average zero is zero** on the simplex. -/
+theorem eq_zero_of_simplexAverage_eq_zero {p : Fin (n + 1) → X} {f : X → ℝ}
+    (hf : ContinuousOn f (convexHull ℝ (Set.range p)))
+    (h0 : ∀ x ∈ convexHull ℝ (Set.range p), 0 ≤ f x) (h : simplexAverage p f = 0) {x : X}
+    (hx : x ∈ convexHull ℝ (Set.range p)) : f x = 0 := by
+  have hconv : Convex ℝ (cornerSimplex n) := by
+    intro y hy z hz s t hs ht hst
+    refine ⟨fun i => add_nonneg (mul_nonneg hs (hy.1 i)) (mul_nonneg ht (hz.1 i)), ?_⟩
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, sum_add_distrib, ← mul_sum]
+    nlinarith [mul_le_mul_of_nonneg_left hy.2 hs, mul_le_mul_of_nonneg_left hz.2 ht]
+  have hclosed := (isCompact_cornerSimplex n).isClosed
+  have hint : (interior (cornerSimplex n)).Nonempty := by
+    rw [← Set.ne_empty_iff_nonempty]
+    intro he
+    have h1 := hconv.addHaar_frontier volume
+    rw [frontier, he, Set.sdiff_empty, hclosed.closure_eq] at h1
+    have h2 := volume_real_cornerSimplex n
+    rw [Measure.real, h1, ENNReal.toReal_zero] at h2
+    exact (inv_pos.2 (Nat.cast_pos.2 (Nat.factorial_pos n))).ne h2
+  have h1 : ∫ y in cornerSimplex n, f (simplexPoint p y) = 0 :=
+    (smul_eq_zero.1 h).resolve_left (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero n))
+  rw [setIntegral_eq_zero_iff_of_nonneg_ae ((ae_restrict_iff' hclosed.measurableSet).2
+    (ae_of_all _ fun y hy => h0 _ (simplexPoint_mem p hy)))
+    (integrableOn_comp_simplexPoint hf)] at h1
+  have h2 := Measure.eqOn_of_ae_eq h1 (hf.comp (continuous_simplexPoint p).continuousOn
+    fun _ hy => simplexPoint_mem p hy) continuousOn_const (by
+      rw [hconv.closure_interior_eq_closure_of_nonempty_interior hint]; exact subset_closure)
+  -- `x` is the image of a point of the corner simplex
+  obtain ⟨w, hw, hw1, rfl⟩ : ∃ w : Fin (n + 1) → ℝ, (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 ∧
+      ∑ i, w i • p i = x := by
+    refine convexHull_min (t := {x | ∃ w : Fin (n + 1) → ℝ, (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 ∧
+      ∑ i, w i • p i = x}) ?_ ?_ hx
+    · rintro _ ⟨i, rfl⟩
+      exact ⟨Pi.single i 1, fun j => by rw [Pi.single_apply]; split_ifs <;> norm_num, by simp,
+        by simp [Pi.single_apply]⟩
+    · rintro _ ⟨w, hw, hw1, rfl⟩ _ ⟨z, hz, hz1, rfl⟩ s t hs ht hst
+      refine ⟨s • w + t • z, fun i => add_nonneg (mul_nonneg hs (hw i)) (mul_nonneg ht (hz i)),
+        ?_, ?_⟩
+      · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, sum_add_distrib, ← mul_sum, hw1, hz1,
+          mul_one, hst]
+      · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, sum_add_distrib, mul_smul,
+          smul_sum]
+  have h3 : bary (fun i => w i.succ) = w := by
+    funext i
+    refine Fin.cases ?_ (fun i => rfl) i
+    rw [Fin.sum_univ_succ] at hw1
+    change 1 - ∑ i, w (Fin.succ i) = w 0
+    linarith
+  have h4 := h2 (mem_cornerSimplex_iff.2 (h3.symm ▸ hw) : (fun i => w i.succ) ∈ cornerSimplex n)
+  change f (simplexPoint p fun i => w i.succ) = 0 at h4
+  rwa [simplexPoint, h3] at h4
+
 /-- **The average is the best constant approximation**, by Pythagoras' theorem. -/
 theorem simplexAverage_norm_sub_sq {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
     [CompleteSpace H] {p : Fin (n + 1) → X} {f : X → H}

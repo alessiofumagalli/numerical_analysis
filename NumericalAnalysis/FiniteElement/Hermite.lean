@@ -46,8 +46,7 @@ variable {b : AffineBasis ι ℝ X} {F : ι → ℝ} {G : ι → ι → ℝ} {H 
 
 theorem hermiteSimplex_mem : hermiteSimplex b F G H ∈ polySimplex b 3 := by
   classical
-  have hc : ∀ i, (fun x => b.coord i x) ∈ polySimplex b 1 := fun i => by
-    simpa [Pi.single_apply] using sum_coord_mem_polySimplex (b := b) (Pi.single i 1)
+  have hc : ∀ i, (fun x => b.coord i x) ∈ polySimplex b 1 := fun i => affineMap_mem_polySimplex _
   have h1 : ∀ i, (fun x => b.coord i x ^ 2 * (3 - 2 * b.coord i x)) ∈ polySimplex b 3 := fun i => by
     have h2 : (fun x => 3 - 2 * b.coord i x) ∈ polySimplex b 1 :=
       Submodule.sub_mem _ (by

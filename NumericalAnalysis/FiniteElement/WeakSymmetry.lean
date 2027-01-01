@@ -99,6 +99,9 @@ variable [Fintype 𝒯] [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.
   {𝓑 : Set (Set V)} {𝓥 : Submodule ℝ (𝒯 → V → V)} {𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)} {δ : 𝒯 → ℝ}
   {C : ℝ}
 
+/-- The constant of the rotations in dimension `d`, from the constant `C` of the Stokes problem. -/
+noncomputable def rotationStability (d : ℕ) (C : ℝ) : ℝ := d * ((d + 2) * C + √2) / 2
+
 /-- **The rotations are tested by stresses without divergence**, if the velocities `𝓥` and the
 pressures `𝓠` are stable for the Stokes problem. The stresses are in every space `𝓦` that contains
 the ones of the velocities and the constant skew-symmetric ones. -/
@@ -114,8 +117,9 @@ theorem exists_divFree_stress [Nonempty κ] (hb : IsConformingMesh b 𝓑)
     {A : 𝒯 → V →ᵃ[ℝ] V →L[ℝ] V} (hA : A ∈ skewFamily 𝓠) :
     ∃ S ∈ 𝓦, ‖gradOp μ b o 1 (affineFamily b _ A)‖ ^ 2 ≤
         ⟪gradOp μ b o 1 (affineFamily b _ A), gradOp μ b o 1 S⟫_ℝ ∧
-      ‖gradOp μ b o 1 S‖ ≤ Fintype.card κ * ((Fintype.card κ + 2) * C + √2) / 2 *
+      ‖gradOp μ b o 1 S‖ ≤ rotationStability (Fintype.card κ) C *
         ‖gradOp μ b o 1 (affineFamily b _ A)‖ := by
+  unfold rotationStability
   set r := gradOp μ b o 1 (affineFamily b _ A)
   set d := (Fintype.card κ : ℝ)
   have hC : 0 ≤ C := hs.right_nonneg
@@ -139,17 +143,8 @@ theorem exists_divFree_stress [Nonempty κ] (hb : IsConformingMesh b 𝓑)
     rw [← h𝓠 _ (hq p), BrokenL2.inner_def]
     exact sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => one_mul _)
   have heG : ∀ p, ⟪e, divOp μ b (G p)⟫_ℝ = 0 := fun p => by
-    have hv := h𝓥 _ (hφ p)
-    have h := sum_integral_mul_divergence μ hb (v := φ p) (v' := fun K => fderiv ℝ (φ p K))
-      (fun K x _ => ((hv.contDiff K).differentiable one_ne_zero x).hasFDerivAt.hasFDerivWithinAt)
-      (fun K => (hφc p K).continuousOn) (q := fun _ _ => 1) (q' := fun _ _ => 0)
-      (fun _ x _ => hasFDerivWithinAt_const _ x _) (fun _ => continuousOn_const)
-      (fun K L i j h x hx => ⟨hv.trace_eq K L i j h x hx, rfl⟩) hv.trace_eq_zero
-    have h0 : ∀ K, simplexAverage (b K) (fun x => (0 : V →L[ℝ] ℝ) (φ p K x)) = 0 := fun K =>
-      simplexAverage_const (b K) (0 : ℝ)
-    simp only [h0, mul_zero, sum_const_zero, neg_zero] at h
-    rw [← h, BrokenL2.inner_def]
-    exact sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => mul_comm _ _)
+    rw [← (h𝓥 _ (hφ p)).sum_divergence_eq_zero μ hb, BrokenL2.inner_def]
+    exact sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => mul_one _)
   have hQn : ∀ p, ‖Q p‖ = meshNorm μ b fun K => q p K := fun p =>
     norm_eq_brokenNorm (fun _ => zero_le_one) fun K x => by
       change ‖q p K x‖ ^ 2 = _

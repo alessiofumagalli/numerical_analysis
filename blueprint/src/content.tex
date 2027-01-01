@@ -2380,13 +2380,29 @@ $\mathbb P_j\mathbb P_k\subset\mathbb P_{j+k}$, the combinations $\sum_ic_i\lamb
 $\lambda^\alpha\lambda^\beta=\lambda^{\alpha+\beta}$. The function $1=\sum_i\lambda_i$ is in $\mathbb P_1$, so that $p=p\,1^{k-j}\in\mathbb P_k$ for $p\in\mathbb P_j$.
 \mathlib{Submodule.span_mul_span, AffineBasis.sum_coord_apply_eq_one}
 \end{proof}
+\begin{lemma}\lean{affineMap_mem_polySimplex, prod_coord_mem_polySimplex, finiteDimensional_polySimplex, contDiff_of_mem_polySimplex}
+The affine functions are in $\mathbb P_1$, and a product of $m$ barycentric coordinates is in $\mathbb P_m$. $\mathbb P_k$ has finite dimension and its functions are smooth.
+\end{lemma}
+\begin{proof}
+$g(x)=\sum_i\lambda_i(x)g(a_i)$ for $g$ affine. The monomials are finitely many, and smooth.
+\uses{affine_apply_eq_sum, contDiff_affineMap, sum_coord_mem_polySimplex, prod_mem_polySimplex}
+\mathlib{FiniteDimensional.span_of_finite, Submodule.span_induction}
+\end{proof}
+\begin{lemma}[Derivatives]\label{lem:polyderiv}\lean{fderiv_affineMap, fderiv_mem_polySimplex}
+The derivative of an affine map is its linear part. If $f\in\mathbb P_k$, then $\partial_wf\in\mathbb P_{k-1}$ for every direction $w$, and $\partial_wf=0$ if $k=0$.
+\end{lemma}
+\begin{proof}
+An affine map is its linear part plus a constant. For the second claim it is enough to take $f=\lambda^\alpha$, by induction on $k$: if $\alpha_i>0$, $f=\lambda_ig$ with $g$ a monomial of degree $k-1$, and $\partial_wf=(\partial_w\lambda_i)\,g+\lambda_i\,\partial_wg$ with $\partial_w\lambda_i$ constant.
+\uses{affineMap_mem_polySimplex, contDiff_of_mem_polySimplex, mul_mem_polySimplex}
+\mathlib{fderiv_fun_mul, Submodule.span_induction}
+\end{proof}
 \begin{theorem}[Comparison with the polynomials]\lean{mem_polySimplex_iff}
 In $\mathbb R^d$, $f\in\mathbb P_k$ if and only if $f$ is a polynomial of total degree at most $k$. In particular the space does not depend on the simplex.
 \end{theorem}
 \begin{proof}
 Each $\lambda_i$ is a polynomial of degree at most one, hence $\lambda^\alpha$ has degree at most $k$. Conversely $x_j=\sum_i(b_i)_j\lambda_i\in\mathbb P_1$, so a monomial of degree $m\le k$ is in $\mathbb P_m\subset\mathbb P_k$.
-\uses{polySimplex_mono, sum_coord_mem_polySimplex, prod_mem_polySimplex}
-\mathlib{AffineBasis.linear_combination_coord_eq_self, MvPolynomial.totalDegree_finsetProd, MvPolynomial.totalDegree_mul, LinearMap.pi_apply_eq_sum_univ}
+\uses{affineMap_mem_polySimplex, polySimplex_mono, prod_mem_polySimplex}
+\mathlib{MvPolynomial.totalDegree_finsetProd, MvPolynomial.totalDegree_mul, LinearMap.pi_apply_eq_sum_univ}
 \end{proof}
 \begin{definition}\lean{lagrangeNode, lagrangeBasis}
 Let $k\ge1$. The nodes are $x_\alpha=\sum_i\frac{\alpha_i}k\,b_i$, and
@@ -2461,7 +2477,7 @@ Let $f$ be of class $C^{k+1}$ near the simplex, $\norm{D^{k+1}f}\le M$ on it, an
 \begin{proof}
 Fix $x$ and let $T$ be the Taylor polynomial of $f$ in $x$, of degree $k$. It is in $\mathbb P_k$: $y-x=\sum_i\lambda_i(y)(b_i-x)$, so that $D^jf(x)(y-x,\dots,y-x)$ is a combination of products of $j$ barycentric coordinates. Hence $I_kT=T$, and
 $T(x)=f(x)$ gives $I_kf(x)-f(x)=\sum_\alpha(f-T)(x_\alpha)\varphi_\alpha(x)$. Two points of the simplex have distance at most $h$, so Theorem~\ref{thm:taylor} bounds $\abs{(f-T)(x_\alpha)}$, and Theorem~\ref{thm:lebesguesimplex} gives the sum.
-\uses{taylorPoly_self, sum_abs_lagrangeBasis_le, polySimplex_mono, lagrangeInterp_eq_self, sum_coord_mem_polySimplex, lagrangeNode_mem, prod_mem_polySimplex, abs_sub_taylorPoly_le}
+\uses{prod_coord_mem_polySimplex, taylorPoly_self, sum_abs_lagrangeBasis_le, polySimplex_mono, lagrangeInterp_eq_self, lagrangeNode_mem, abs_sub_taylorPoly_le}
 \mathlib{convexHull_exists_dist_ge2, convex_convexHull}
 \end{proof}
 \begin{remark}
@@ -2502,7 +2518,7 @@ $p_{F,G,H}\in\mathbb P_3$ is linear in the data and has the degrees of freedom $
 \begin{proof}
 On the edge $\lambda_i=1-t$, $\lambda_j=t$ and the other coordinates vanish, so every $\lambda_s$ is zero. The values and the derivatives in the vertices follow. In $b_s$ the coordinates of the vertices in $s$ are $\frac13$, the other ones are zero, and
 $\frac19\bigl(3-\frac23\bigr)=\frac7{27}$, so the terms with $F$ and $G$ cancel.
-\uses{one_mem_polySimplex_one, sum_coord_mem_polySimplex, coord_linear_sub, affine_sum_smul, prod_mem_polySimplex, mul_mem_polySimplex}
+\uses{affineMap_mem_polySimplex, one_mem_polySimplex_one, coord_linear_sub, affine_sum_smul, prod_mem_polySimplex, mul_mem_polySimplex}
 \mathlib{AffineBasis.coord_apply, HasDerivAt.deriv}
 \end{proof}
 \begin{theorem}[Unisolvence]\lean{HermiteData, hermiteMap, exists_eq_hermiteSimplex, eq_hermiteSimplex, existsUnique_hermite}
@@ -3180,14 +3196,14 @@ The elements are in \cite{Nedelec80} and \cite{Nedelec86}; those of lowest order
 \section{The Crouzeix--Raviart element}\label{sec:cr}
 The simplex $K$ has dimension $d\ge1$ and vertices $b_i$, $i=0,\dots,d$; $F_i$ is the face opposite to $b_i$ and $\lambda_i$ are the barycentric coordinates. The bar denotes the average, $\bar u_{F_i}$ on a face and $\bar u_K$ on the simplex. In Lean
 $d=n+1$, and the values are in a Banach space.
-\begin{lemma}[Averages]\lean{simplexAverage_sub, simplexAverage_clm, simplexAverage_mono, simplexAverage_eq_of_range_eq, simplexAverage_affine, simplexAverage_norm_sub_sq, norm_simplexAverage_le_average, norm_simplexAverage_sq_le}
-The average is linear, monotone, commutes with the continuous linear maps and depends only on the set of the vertices. That of an affine function is the mean of the values in the vertices. For values in a Hilbert space and $c$ constant,
+\begin{lemma}[Averages]\lean{simplexAverage_sub, simplexAverage_clm, simplexAverage_mono, simplexAverage_eq_of_range_eq, simplexAverage_affine, eq_zero_of_simplexAverage_eq_zero, simplexAverage_norm_sub_sq, norm_simplexAverage_le_average, norm_simplexAverage_sq_le}
+The average is linear, monotone, commutes with the continuous linear maps and depends only on the set of the vertices. That of an affine function is the mean of the values in the vertices. A continuous nonnegative function with average zero is zero on the simplex. For values in a Hilbert space and $c$ constant,
 \[\overline{\norm{f-c}^2}=\overline{\norm{f-\bar f}^2}+\norm{\bar f-c}^2,\qquad\norm{\bar f}\le\overline{\norm f},\qquad\norm{\bar f}^2\le\overline{\norm f^2}.\]
 \end{lemma}
 \begin{proof}
-In barycentric coordinates $g(x)=\sum_i\lambda_ig(p_i)$ for $g$ affine, and the average of $\lambda_i$ is one over the number of the vertices. For the last formula expand $\norm{(f-\bar f)+(\bar f-c)}^2$: the average of $(f-\bar f,\bar f-c)$ is zero.
-\uses{exists_perm_of_range_eq, simplexAverage_add, isCompact_cornerSimplex, sum_bary, integral_bary, integrableOn_comp_simplexPoint, simplexAverage_comp_perm, simplexPoint_mem, continuous_bary, simplexAverage_const}
-\mathlib{ContinuousLinearMap.integral_comp_comm, norm_add_sq_real}
+In barycentric coordinates $g(x)=\sum_i\lambda_ig(p_i)$ for $g$ affine, and the average of $\lambda_i$ is one over the number of the vertices. A continuous nonnegative function with integral zero on a set contained in the closure of its interior is zero there. For the last formula expand $\norm{(f-\bar f)+(\bar f-c)}^2$: the average of $(f-\bar f,\bar f-c)$ is zero.
+\uses{continuous_simplexPoint, volume_real_cornerSimplex, mem_cornerSimplex_iff, exists_perm_of_range_eq, simplexAverage_add, isCompact_cornerSimplex, sum_bary, integral_bary, integrableOn_comp_simplexPoint, simplexAverage_comp_perm, simplexPoint_mem, continuous_bary, simplexAverage_const}
+\mathlib{MeasureTheory.setIntegral_eq_zero_iff_of_nonneg_ae, ContinuousLinearMap.integral_comp_comm, norm_add_sq_real}
 \end{proof}
 \begin{definition}\lean{faceAverage, crAffine, crInterp}
 The degrees of freedom of an affine function are its averages on the faces, that is its values in their barycentres. For data $c_i$ let $g_c=\sum_i(1-d\lambda_i)c_i$. The interpolant $I_Ku$ is $g_c$ with $c_i=\bar u_{F_i}$.
@@ -3624,7 +3640,7 @@ The combinations of two velocities, the quasi-interpolants and the family $(F_K)
 \end{lemma}
 \begin{proof}
 On a face only the bubbles of its edges are not zero, and they depend only on the values of $q$ in the vertices of the face. On a face in $\mathcal B$ all these edges have $\chi_{ij}=0$.
-\uses{exists_perm_of_range_eq, affine_eqOn_convexHull, polySimplex_mono, quasiInterp_eq_of_face_eq, sum_coord_mem_polySimplex, quasiInterp_eq_zero_of_mem, coord_eq_zero_of_mem_meshFace, mul_mem_polySimplex, vertexAffine_apply, IsLagrangeFamily, innerEdge, edgeBubbleFamily}
+\uses{affineMap_mem_polySimplex, exists_perm_of_range_eq, affine_eqOn_convexHull, polySimplex_mono, quasiInterp_eq_of_face_eq, quasiInterp_eq_zero_of_mem, coord_eq_zero_of_mem_meshFace, mul_mem_polySimplex, IsLagrangeFamily, innerEdge, edgeBubbleFamily}
 \end{proof}
 \begin{theorem}[Integration by parts]\label{thm:pressparts}\lean{sum_mul_divergence_eq}
 Let $v_K$ be of class $C^1$ on $K$, with equal values on the common faces and zero on the faces in $\mathcal B$. For every continuous affine pressure, $\sum_K\omega_K\overline{q_K\operatorname{div}v_K}_K=-\sum_K\omega_K\overline{v_K\cdot\nabla q_K}_K$.
@@ -3674,8 +3690,8 @@ that is the integral of $a\,q^2$ on the mesh.
 \begin{definition}\lean{brokenNorm, IsRT0Family}
 The norm above is \texttt{brokenNorm}. The space RT0 on the mesh is made of the fields in RT0 on each simplex with $\partial_{v_K}\lambda^K_i=\partial_{v_L}\lambda^K_i$ on the common faces $F^K_i=F^L_j$: the normal components are continuous.
 \end{definition}
-\begin{lemma}\lean{brokenNorm_sq, IsRT0Family.sub, IsCRFamily.sub, simplexAverage_crAffine}
-$\norm q_a^2$ is the sum above, the two spaces are closed under differences, and the average on $K$ of a function of the Crouzeix--Raviart element is the mean of its $d+1$ averages on the faces.
+\begin{lemma}\lean{brokenNorm_sq, IsRT0Family.sub, isRT0Family_const, IsCRFamily.sub, simplexAverage_crAffine}
+$\norm q_a^2$ is the sum above, the two spaces are closed under differences, the constant fields are in $RT_0$, and the average on $K$ of a function of the Crouzeix--Raviart element is the mean of its $d+1$ averages on the faces.
 \end{lemma}
 \begin{proof}
 The averages are linear. For the last claim, $1-d\lambda_i$ has average $1-\frac d{d+1}=\frac1{d+1}$.
@@ -3878,12 +3894,12 @@ For elements of degree $k\ge2$ the hypothesis on $S$ is a consequence of an inve
 $L_b$ is the space of the families $(f_K)$ of functions with values in an inner product space, each one continuous on its simplex, with $\langle f,g\rangle=\sum_K\omega_K\,\overline{f_K\cdot g_K}$: the integral on the mesh. The product is semidefinite, because the functions are defined also outside of the simplices. A family of continuous linear maps $A_K(x)$ gives the linear map $(f_K)\mapsto(A_Kf_K)$.
 \uses{simplexAverage_smul, simplexAverage_add, simplexAverage_congr}
 \end{definition}
-\begin{lemma}\lean{BrokenL2.inner_def, BrokenL2.norm_sq_eq, BrokenL2.inner_eq_integral, BrokenL2.integral_congr, BrokenL2.norm_sq_le, sum_average_le, brokenNorm_sq_le, norm_eq_brokenNorm}
-$\norm f^2=\sum_K\omega_K\overline{\abs{f_K}^2}$, and the product is the integral of the pointwise product. Equalities and bounds at the points of the simplices give equalities and bounds of the integrals and of the norms.
+\begin{lemma}\lean{BrokenL2.inner_def, BrokenL2.norm_sq_eq, BrokenL2.inner_eq_integral, BrokenL2.integral_congr, BrokenL2.norm_sq_le, BrokenL2.eq_zero_of_norm_eq_zero, sum_average_le, brokenNorm_sq_le, norm_eq_brokenNorm}
+$\norm f^2=\sum_K\omega_K\overline{\abs{f_K}^2}$, and the product is the integral of the pointwise product. Equalities and bounds at the points of the simplices give equalities and bounds of the integrals and of the norms. If $\norm f=0$ and the simplices have positive volume, every $f_K$ is zero on $K$.
 \end{lemma}
 \begin{proof}
 The averages are linear and monotone.
-\uses{simplexAverage_smul, simplexAverage_congr, BrokenL2, simplexAverage_mono, simplexAverage_const, brokenNorm_sq}
+\uses{eq_zero_of_simplexAverage_eq_zero, simplexAverage_smul, simplexAverage_congr, BrokenL2, simplexAverage_mono, simplexAverage_const, brokenNorm_sq}
 \end{proof}
 
 \subsection*{Advection-diffusion-reaction with linear elements}
@@ -4099,6 +4115,15 @@ For every $i$ the integration by parts on the mesh gives $\sum_K\omega_K\overlin
 \mathlib{OrthonormalBasis.sum_inner_mul_inner, OrthonormalBasis.sum_repr}
 \end{proof}
 
+\begin{lemma}\label{lem:meandiv}\lean{IsVelocity.sum_divergence_eq_zero, IsEquilibrated.force_eq_zero}
+If $v$ is a conforming velocity, zero on the whole boundary, $\sum_K\omega_K\overline{\operatorname{div}v_K}=0$. If a stress in equilibrium with $f$ is zero on a simplex, $f$ is zero on that simplex.
+\end{lemma}
+\begin{proof}
+Integration by parts with $q=1$. If $S=0$ on $K$, the rows $\sigma_i$ are zero on $K$; a convex set with interior points determines the derivatives at all its points, so $\nabla\sigma_i=0$ and $f_i=-\operatorname{div}\sigma_i=0$.
+\uses{sum_integral_mul_divergence, simplexAverage_const}
+\mathlib{uniqueDiffWithinAt_convex, interior_convexHull_nonempty_iff_affineSpan_eq_top}
+\end{proof}
+
 \subsection*{The Stokes problem on a mesh}
 $o_1,\dots,o_d$ is an orthonormal basis and $\omega_K$ the volume of $K$. The functions are defined on the simplices as in Section~\ref{sec:supg}, without Sobolev spaces.
 \begin{definition}\lean{IsStokesSolution, IsStokesFEM}
@@ -4117,13 +4142,6 @@ $\norm{\nabla v}^2=\sum_K\omega_K\overline{\sum_k\abs{\partial_kv}^2}$ and $\nor
 \[ \norm q^2\le(q,\operatorname{div}v)+C_1\norm q\,\norm{\sqrt\delta\,\nabla q},\qquad\sqrt\nu\,\norm{\nabla v}\le C_2\norm q . \]
 For $C_1=0$ this is the discrete inf-sup condition.
 \end{definition}
-\begin{lemma}\lean{fderiv_affineMap}
-The derivative of an affine map is its linear part.
-\end{lemma}
-\begin{proof}
-An affine map is its linear part plus a constant.
-\mathlib{ContinuousLinearMap.hasFDerivAt}
-\end{proof}
 \begin{definition}\lean{gradL, gradOp, divOp, pressureOp, stabilizationOp, IsVelocity.grad, pressureJet, IsStokesSolution.grad, IsStokesSolution.jet, velocityGrad, pressureJetL, velocityLoad}
 The elements of $U$ are the families of gradients $A_K(x)$, and those of $R$ are the pairs (pressure, gradient of the pressure), both continuous on each simplex. The maps of the abstract method are $G(A)=\sqrt\nu(Ao_k)_k$, $D(A)=\operatorname{tr}A$, $P(q,g)=q$, $T(q,g)=\sqrt{\delta_K}\,g$. A discrete function gives its gradient; for the exact pressure the second component is zero, because it is never used. On the discrete spaces these maps, and the work $v\mapsto\sum_K\omega_K\overline{f\cdot v}_K$ of the force, are linear.
 \uses{inner_affineGrad}
@@ -4167,13 +4185,21 @@ Theorem~\ref{thm:stabtotal} with $c=\sqrt{d/\nu}$.
 The spaces of the continuous fields of degree $k$, of the MINI element and of the Bernardi--Raugel element, zero on the faces in $\mathcal B$, are vector spaces. The \emph{inf-sup condition of the continuous problem} for $Q_h$, with constant $\beta$, is: for every $q\in Q_h$ there is $u$ piecewise $C^1$, zero on the faces in $\mathcal B$, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\abs u_1\le\norm q$.
 \uses{IsLagrangeFamily.add_smul}
 \end{definition}
-\begin{lemma}\lean{contDiff_of_mem_polySimplex, contDiff_of_mem_lagrange, isVelocity_of_mem_lagrange, isVelocity_of_mem_mini, isVelocity_of_mem_br}
+\begin{lemma}\lean{contDiff_of_mem_lagrange, isVelocity_of_mem_lagrange, isVelocity_of_mem_mini, isVelocity_of_mem_br}
 Their elements are conforming velocities.
 \end{lemma}
 \begin{proof}
 The polynomials and the bubbles are smooth.
-\uses{contDiff_brField, contDiff_affineMap, contDiff_miniMeshField}
-\mathlib{OrthonormalBasis.sum_repr, Submodule.span_induction}
+\uses{contDiff_of_mem_polySimplex, contDiff_brField, contDiff_miniMeshField}
+\mathlib{OrthonormalBasis.sum_repr}
+\end{proof}
+\begin{lemma}\label{lem:velocitydegree}\lean{lagrangeVelocity_mono, finiteDimensional_lagrangeVelocity, miniVelocity_le, brVelocity_le}
+The spaces of the continuous fields of degree $k$ are nested and have finite dimension. In dimension $d$ the velocities of the MINI element have degree $d+1$, and the ones of Bernardi and Raugel have degree $d$.
+\end{lemma}
+\begin{proof}
+A field is given by its components on the simplices, in the spaces $\mathbb P_k$. The bubble is the product of the $d+1$ barycentric coordinates, the bubble of a face is the product of $d$ of them.
+\uses{prod_coord_mem_polySimplex, finiteDimensional_polySimplex, polySimplex_mono, affineMap_mem_polySimplex}
+\mathlib{FiniteDimensional.of_injective, InnerProductSpace.ext_inner_left_basis}
 \end{proof}
 \begin{lemma}[Heights and diameter]\label{lem:heights}\lean{sq_linear_le_sum, le_sum_coord_mul_sq, IsRegularMesh.shape_le}
 If the edges of a simplex are at most $h$ then $h^2\sum_i\abs{\nabla\lambda_i}^2\ge d+1$. On a regular mesh $h_K\sum_i\abs{\partial_v\lambda_i}\le\sqrt{(d+1)\gamma}\,\abs v$.
@@ -4281,16 +4307,15 @@ $Q_h^1$ is the space of the continuous affine pressures with $\sum_K\omega_K\ove
 \end{lemma}
 \begin{proof}
 A monomial of degree one in the barycentric coordinates is one of the coordinates. The constant $c$ is the average of $Ip$, and $\norm{g-c}^2=\norm g^2+c^2\sum_K\omega_K$. The average of $q^2$ on $K$ is $\frac{1}{(d+1)(d+2)}\bigl((\sum_iq_i)^2+\sum_iq_i^2\bigr)$, where $q_i$ are the values at the vertices. If the gradient is zero, $v$ is constant on each simplex, and the constant is the same across the faces.
-\uses{gradNorm_sq, vertexAffine_vertex, affine_apply_eq_sum, simplexAverage_coord_mul_coord, IsP1Family.isCRFamily, affine_eqOn_convexHull, simplexAverage_sum_mul_sq, simplexAverage_smul, simplexAverage_add, measureReal_convexHull_pos, sum_coord_mem_polySimplex, meshNorm_sq, fderiv_affineMap, IsCRFamily.eq_zero, simplexAverage_const, simplexAverage_congr, vertexAffine_apply, simplexAverage_sub}
+\uses{affineMap_mem_polySimplex, gradNorm_sq, vertexAffine_vertex, affine_apply_eq_sum, simplexAverage_coord_mul_coord, IsP1Family.isCRFamily, affine_eqOn_convexHull, simplexAverage_sum_mul_sq, simplexAverage_smul, simplexAverage_add, measureReal_convexHull_pos, meshNorm_sq, fderiv_affineMap, IsCRFamily.eq_zero, simplexAverage_const, simplexAverage_congr, vertexAffine_apply, simplexAverage_sub}
 \mathlib{Submodule.span_induction}
 \end{proof}
-\begin{lemma}\lean{finiteDimensional_lagrangeVelocity, finiteDimensional_p1Pressure}
-The continuous linear velocities and $Q_h^1$ have finite dimension.
+\begin{lemma}\lean{finiteDimensional_p1Pressure}
+$Q_h^1$ has finite dimension.
 \end{lemma}
 \begin{proof}
 The values at the vertices determine the functions.
-\uses{affine_apply_eq_sum, eq_vertexAffine_of_mem_lagrange}
-\mathlib{FiniteDimensional.of_injective}
+\uses{affine_apply_eq_sum}
 \end{proof}
 \begin{theorem}[Existence and uniqueness]\label{thm:stokesex}\lean{existsUnique_stokesFEM}
 If $V_h$ and $Q_h$ have finite dimension, the pair is weakly stable, the two norms are definite on them, and $f$ is continuous on each simplex, the discrete problem has exactly one solution.
@@ -4409,8 +4434,8 @@ Functions on a mesh have a semidefinite inner product, and the next two construc
 \begin{definition}\lean{prodL2}
 $J:Y\times Z\to Y/\!\!\sim\,\times\,Z/\!\!\sim$ maps a pair to the pair of its classes, with the sum of the two inner products.
 \end{definition}
-\begin{lemma}\label{lem:semidefinite}\lean{inner_prodL2, exists_projection}
-$\langle J(y,z),J(y',z')\rangle=\langle y,y'\rangle+\langle z,z'\rangle$. If $S\subset Y$ is a subspace of finite dimension, for every $y$ there is $v\in S$ with $\langle y-v,w\rangle=0$ for all $w\in S$, and $\norm v\le\norm y$.
+\begin{lemma}\label{lem:semidefinite}\lean{inner_prodL2, exists_projection, exists_sub_smul_orthogonal}
+$\langle J(y,z),J(y',z')\rangle=\langle y,y'\rangle+\langle z,z'\rangle$. If $S\subset Y$ is a subspace of finite dimension, for every $y$ there is $v\in S$ with $\langle y-v,w\rangle=0$ for all $w\in S$, and $\norm v\le\norm y$. In particular for all $x,e\in Y$ there is $c\in\mathbb R$ with $\langle x-ce,e\rangle=0$ and $\norm{x-ce}\le\norm x$.
 \end{lemma}
 \begin{proof}
 The image of $S$ in the quotient has finite dimension, and the projection of the class of $y$ is the class of some $v\in S$. Then $\norm y^2=\norm{y-v}^2+\norm v^2$.
@@ -5164,10 +5189,10 @@ The theorem is \cite[Proposition 9.1.1]{BBF} for stresses without divergence, wh
 
 \subsection*{Stresses without divergence from the velocities of the Stokes problem}
 $\Omega$ is a skew-symmetric linear map of $V$, of any dimension $d$.
-\begin{definition}\lean{velocityStress, velocityStressRow}
+\begin{definition}\lean{velocityStress, rowL, velocityStressRow}
 The \emph{stress of a velocity} with gradient $G$ is
 \[ S_\Omega(G)=\operatorname{tr}(G)\,\Omega+G\,\Omega-\Omega\,G^T , \]
-and $S_\Omega(G)^Te$ is its row $e$. Both are linear in $G$.
+and $S_\Omega(G)^Te$ is its row $e$: the \emph{row} $e$ of a linear map $S$ is the vector $S^Te$. All are linear maps.
 \end{definition}
 In two dimensions, if $\Omega$ is the rotation of a right angle, the rows are twice the curls of the components of the velocity, up to the sign.
 \begin{lemma}\lean{velocityStress_apply, inner_velocityStressRow, inner_skew, velocityStressRow_apply}
@@ -5218,9 +5243,12 @@ $(a\wedge b)^T=-a\wedge b$, $(a\wedge b):A=a\cdot Ab-b\cdot Aa$, and $\norm{o_i\
 $Ab=\sum_k(b\cdot o_k)\,Ao_k$. For $i\ne j$, $\abs{(o_i\wedge o_j)w}^2=(o_j\cdot w)^2+(o_i\cdot w)^2\le\abs w^2$.
 \mathlib{InnerProductSpace.adjoint_rankOne, OrthonormalBasis.sum_repr, OrthonormalBasis.sum_sq_inner_right, ContinuousLinearMap.opNorm_le_bound}
 \end{proof}
+\begin{definition}\lean{rotationStability}
+$c_R(d,C)=\frac d2\bigl((d+2)C+\sqrt2\bigr)$.
+\end{definition}
 \begin{theorem}[The Stokes problem tests the rotations]\label{thm:divfreestress}\lean{exists_divFree_stress}
 Let the mesh, of dimension $d\ge1$, be conforming, and let the velocities $\mathcal V$, zero on the boundary, and the pressures $\mathcal Q$, with mean zero, be stable for the Stokes problem: for every $q\in\mathcal Q$ there is $\varphi\in\mathcal V$ with $\norm q^2\le(q,\operatorname{div}\varphi)$ and $\norm{\nabla\varphi}\le C\norm q$. Let $\mathcal W$ be a space of stresses that contains $S_\Omega(\nabla\varphi)$ and $\Omega$, for all $\varphi\in\mathcal V$ and all the constant skew-symmetric $\Omega$. For every $A\in\mathcal R(\mathcal Q)$ there is $S\in\mathcal W$ with
-\[ \norm A^2\le(A,S),\qquad\norm S\le\frac d2\bigl((d+2)C+\sqrt2\bigr)\norm A , \]
+\[ \norm A^2\le(A,S),\qquad\norm S\le c_R(d,C)\norm A , \]
 and $S$ is a sum of stresses $S_\Omega(\nabla\varphi)$ and $\Omega$. The norms are the ones of Frobenius in $L^2$.
 \end{theorem}
 \begin{proof}
@@ -5231,12 +5259,95 @@ By Lemma~\ref{lem:wedge} $A:\Omega_p=2(q_p+c_p)$, and with Theorem~\ref{thm:velo
 because $q_p$ and $\operatorname{div}\varphi_p$ have mean zero, the second one by Theorem~\ref{thm:meshparts}. For the norm,
 \[ \norm S\le\frac12\sum_p(d+2)C\norm{q_p}+\sqrt2\,\norm{c_p}\le\frac12\bigl((d+2)C+\sqrt2\bigr)\sum_p\norm{q_p+c_p} , \]
 and the last sum is at most $d\norm A$ by the Cauchy--Schwarz inequality for $d^2$ terms.
-\uses{frob_self, frob_velocityStress, BrokenL2.norm_sq_eq, inner_skew, norm_wedge_le_one, simplexAverage_smul, adjoint_wedge, simplexAverage_sum, BrokenL2.inner_def, frob_comm, frob_wedge_left, frob_velocityStress_self_le, BrokenL2.norm_sq_le, inner_gradL, wedge_apply, norm_gradOp, norm_eq_brokenNorm, sum_integral_mul_divergence, frob_add_right, simplexAverage_const, frob_smul_right, simplexAverage_congr}
+\uses{IsVelocity.sum_divergence_eq_zero, frob_self, frob_velocityStress, BrokenL2.norm_sq_eq, inner_skew, norm_wedge_le_one, simplexAverage_smul, adjoint_wedge, simplexAverage_sum, BrokenL2.inner_def, frob_comm, frob_wedge_left, frob_velocityStress_self_le, BrokenL2.norm_sq_le, inner_gradL, wedge_apply, norm_gradOp, norm_eq_brokenNorm, frob_add_right, frob_smul_right, simplexAverage_congr}
 \mathlib{OrthonormalBasis.sum_sq_inner_right, sq_sum_le_card_mul_sum_sq, norm_sum_le, norm_add_sq_real}
 \end{proof}
-By Theorem~\ref{thm:velocityequil} the stress $S$ has continuous normal components and no divergence: this is the second assumption of Theorem~\ref{thm:divfree}, with $B=\frac d2((d+2)C+\sqrt2)$.
+By Theorem~\ref{thm:velocityequil} the stress $S$ has continuous normal components and no divergence: this is the second assumption of Theorem~\ref{thm:divfree}, with $B=c_R(d,C)$.
 \begin{remark}
 The analysis of the weak symmetry with a Stokes problem was introduced in dimension two in \cite{FF97}, as reported in \cite[Remark 9.4.1]{BBF}; \cite[Theorem 9.4.2]{BBF} is that case, with the curl. In dimension three \cite[Theorem 9.4.1]{BBF} uses other stresses. The form $S_\Omega$, the same in all dimensions, has no second source: here it is proved directly.
+\end{remark}
+
+\subsection*{Elements with weak symmetry on a mesh}
+The mesh is conforming, of dimension $d$, with boundary $\mathcal B$, and $o_1,\dots,o_d$ is an orthonormal basis. A stress is given with its divergence: $\tau=(S,g)$, where $S_K$ has values in the linear maps and $g_K$ in the vectors, both continuous on each simplex.
+\begin{definition}\lean{devL, devOp, traceOp, stressDivOp, constantOp, rotationOp, stressRow, rowMap}
+In the abstract theory of this section $N\tau=\operatorname{dev}S$, $T\tau=\operatorname{tr}S$ and $D\tau=g$, in $L^2$ with the norm of Frobenius. $\mathbb P_0$ is the space of the piecewise constant vector fields, and the rotations of the pressures $\mathcal Q$ are the functions of $\mathcal R(\mathcal Q)$ in $L^2$. The rows of $S$ are $\sigma_i=S^To_i$; conversely the vectors $t_1,\dots,t_d$ are the rows of $w\mapsto\sum_i(t_i\cdot w)\,o_i$.
+\end{definition}
+\begin{lemma}\label{lem:stressops}\lean{devL_apply, rowMap_apply, inner_rowMap, frob_rowMap, inner_gradL_one, norm_devOp, stressNorm_devOp, inner_gradOp_id}
+The squared norm of Frobenius of the map with rows $t_i$ is $\sum_i\abs{t_i}^2$. The norm of a stress is its norm in $L^2$,
+\[ \abs\tau_0^2=\norm{\operatorname{dev}S}^2+\frac1d\norm{\operatorname{tr}S}^2=\norm S^2 , \]
+and $(S,I)=\sum_K\omega_K\overline{\operatorname{tr}S_K}$.
+\end{lemma}
+\begin{proof}
+$\sum_k\abs{\sum_i(t_i\cdot o_k)o_i}^2=\sum_{i,k}(t_i\cdot o_k)^2$. The other claims hold at every point, where $S:S=\operatorname{dev}S:\operatorname{dev}S+\frac1d(\operatorname{tr}S)^2$ and $S:I=\operatorname{tr}S$.
+\uses{stressNorm_sq, frob_self, stressNorm_nonneg, BrokenL2.norm_sq_eq, simplexAverage_smul, simplexAverage_add, frob_self_eq_devPart, frob_comm, frob_id_left, inner_gradL, norm_gradOp, simplexAverage_congr}
+\mathlib{OrthonormalBasis.sum_sq_inner_right}
+\end{proof}
+\begin{definition}\label{def:stressspace}\lean{IsStressSpace}
+Let $\mathcal V$ be a space of velocities. A subspace $W_h$ of stresses is a \emph{space for the weak symmetry} if
+\begin{itemize}
+\item the rows of every $\tau\in W_h$ are piecewise $C^1$ with continuous normal components and $\operatorname{div}\sigma_i=g\cdot o_i$; $g$ is piecewise constant; the trace has mean zero;
+\item $W_h$ contains the stresses with rows in $RT_0$ and trace with mean zero;
+\item $W_h$ contains $(S_\Omega(\nabla\varphi),0)$ for every $\varphi\in\mathcal V$ and every skew-symmetric $\Omega$.
+\end{itemize}
+\end{definition}
+\begin{lemma}[The rows of $RT_0$ test the displacements]\label{lem:stressdiv}\lean{IsStressSpace.exists_div}
+Let the vertices be at distance at most $R$ from a point, $h_K^2\sum_i\abs{\nabla\lambda_i}^2\le\gamma$ on every simplex, where $h_K$ is a bound of its edges, and let the inf-sup condition of the continuous problem hold with constant $\beta$. For every $v\in\mathbb P_0$ there is $\tau\in W_h$ with
+\[ \norm v^2\le(v,D\tau),\qquad\abs\tau_0\le A\norm v,\qquad A^2=\frac{c_{RT}}{\beta^2}+\frac{R^2}{d^2} , \]
+where $c_{RT}$ is the constant of Theorem~\ref{thm:rt0infsup}.
+\end{lemma}
+\begin{proof}
+For every $i$ Theorem~\ref{thm:rt0infsup}, with the pressure $v\cdot o_i$, gives a field $t_i$ of $RT_0$ with $(v\cdot o_i,\operatorname{div}t_i)=\norm{v\cdot o_i}^2$ and $\norm{t_i}\le A\norm{v\cdot o_i}$. The stress $S$ with rows $t_i$ has $(v,\operatorname{div}S)=\norm v^2$ and $\norm S\le A\norm v$. The trace of $S-cI$ has mean zero for the $c$ with $(S-cI,I)=0$: its rows are in $RT_0$, the divergence does not change, and the norm does not grow.
+\uses{exists_sub_smul_orthogonal, BrokenL2.norm_sq_eq, isRT0Family_const, simplexAverage_sum, rt0_inf_sup, BrokenL2.inner_def, inner_rowMap, inner_gradOp_id, IsRT0Family.sub, simplexAverage_const, frob_rowMap, simplexAverage_congr, inner_gradL_one}
+\mathlib{OrthonormalBasis.sum_sq_inner_right}
+\end{proof}
+\begin{theorem}[Stability from a stable pair for the Stokes problem]\label{thm:weaksymstable}\lean{isStableStress_of_stokes}
+In the assumptions of Lemma~\ref{lem:stressdiv}, let $W_h$ have finite dimension, and let $\mathcal V$, $\mathcal Q$ be a pair of conforming velocities, zero on $\mathcal B$, and of pressures with mean zero, stable for the Stokes problem with constant $C$ as in Theorem~\ref{thm:divfreestress}. The stresses $W_h$, the displacements $\mathbb P_0$ and the rotations of $\mathcal Q$ are stable for the formulation with weak symmetry, with constants
+\[ C_0=\frac{d\sqrt d}\beta,\qquad C_1=A\bigl(1+c_R(d,C)\bigr),\qquad C_2=c_R(d,C) . \]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:divfree} is used.
+\begin{itemize}
+\item If $\norm{D\tau}=0$ the constants $g_K$ are zero, the stress is in equilibrium without forces, and Theorem~\ref{thm:stresstrace} gives $\beta\norm{\operatorname{tr}S}\le d\sqrt d\,\norm{\operatorname{dev}S}$.
+\item If $\abs\tau_0=0$ then $S=0$ on every simplex, and $g=0$ by Lemma~\ref{lem:meandiv}.
+\item The displacements are tested by Lemma~\ref{lem:stressdiv}.
+\item The constant skew-symmetric $\Omega$ are in $W_h$: their rows are constant and the trace is zero. So Theorem~\ref{thm:divfreestress} gives, for every rotation $r$, a stress with $D\tau=0$, $\norm r^2\le(r,S)$ and $\norm S\le c_R\norm r$; and $(r,S)=(r,\operatorname{dev}S)$ because $r:I=0$.
+\end{itemize}
+\uses{BrokenL2.integral_congr, frob_self, exists_divFree_stress, frob_eq_zero_of_skew, BrokenL2.norm_sq_eq, frob_devPart_of_skew, IsEquilibrated.trace_le, isRT0Family_const, isStableStress_of_divFree, measureReal_convexHull_pos, frob_comm, BrokenL2.eq_zero_of_norm_eq_zero, frob_id_left, norm_eq_brokenNorm, IsEquilibrated.force_eq_zero, simplexAverage_const, norm_devOp, devL_apply, simplexAverage_congr, IsStressSpace.exists_div, stressNorm_devOp, inner_gradL_one}
+\end{proof}
+\begin{definition}\label{def:polystress}\lean{IsPolyStress, polyStress}
+$W_h^k$ is the space of the stresses whose entries are polynomials of degree at most $k$ on each simplex, with continuous normal components of the rows, piecewise constant divergence and trace with mean zero.
+\uses{IsPolyStress.add_smul, isPolyStress_zero}
+\end{definition}
+\begin{lemma}\lean{eq_sum_entries, mem_of_entries_mem, IsPolyStress.contDiff, IsPolyStress.contDiff_row, IsPolyStress.add_smul, isPolyStress_zero, finiteDimensional_polyStress}
+A linear map is $\sum_{i,j}(o_i\cdot Ao_j)\,o_i\otimes o_j$. If the entries of a function with values in the linear maps are in a vector space of functions, so is every linear function of it. $W_h^k$ is a vector space of finite dimension, and its elements are smooth on each simplex.
+\end{lemma}
+\begin{proof}
+The first claim holds on the basis and gives the second one. The conditions that define $W_h^k$ are linear, and a stress is determined by its entries, in the spaces $\mathbb P_k$.
+\uses{finiteDimensional_polySimplex, contDiff_of_mem_polySimplex}
+\mathlib{OrthonormalBasis.sum_repr, FiniteDimensional.of_injective}
+\end{proof}
+\begin{theorem}[Polynomial stresses]\label{thm:polystress}\lean{isStressSpace_polyStress, isStableStress_polyStress}
+Let $k\ge1$ and let $\mathcal V$ be a space of continuous velocities of degree at most $k+1$, zero on $\mathcal B$. Then $W_h^k$ is a space for the weak symmetry. Hence it is stable with the displacements $\mathbb P_0$ and the rotations of $\mathcal Q$, with the constants of Theorem~\ref{thm:weaksymstable}, if $\mathcal V$, $\mathcal Q$ are stable for the Stokes problem.
+\end{theorem}
+\begin{proof}
+The fields of $RT_0$ are affine with constant divergence. Let $\varphi\in\mathcal V$. The entries of $\nabla\varphi$ have degree $k$ by Lemma~\ref{lem:polyderiv}, and so have the ones of $S_\Omega(\nabla\varphi)$, which are linear functions of them. The normal components are continuous and the divergence is zero by Theorem~\ref{thm:velocityequil}. By Theorem~\ref{thm:velocitystress} the trace is $2\operatorname{tr}(\nabla\varphi\,\Omega)=2\operatorname{div}(\Omega\varphi)$, with mean zero because $\Omega\varphi$ is a conforming velocity.
+\uses{isEquilibrated_velocityStress, exists_rt0_eq, trace_velocityStress, IsPolyStress.contDiff_row, polySimplex_mono, simplexAverage_smul, contDiff_of_mem_lagrange, finiteDimensional_polyStress, affineMap_mem_polySimplex, fderiv_mem_polySimplex, mem_of_entries_mem, isVelocity_of_mem_lagrange, isStableStress_of_stokes, trace_velocityStressRow, IsVelocity.sum_divergence_eq_zero, simplexAverage_congr}
+\mathlib{LinearMap.trace_comp_comm', ContDiffAt.isSymmSndFDerivAt}
+\end{proof}
+\begin{theorem}[Three elements]\label{thm:threeelements}\lean{isStableStress_taylorHood, isStableStress_br, isStableStress_mini}
+Let the mesh be regular as in Theorem~\ref{thm:pairs}. In the following cases the elements are stable with the displacements $\mathbb P_0$; $C$ is the constant of the pair in Theorem~\ref{thm:pairs}.
+\begin{itemize}
+\item \emph{Taylor--Hood}, any $d$: stresses $W_h^1$, with rows in $BDM_1$, and rotations with entries continuous and piecewise linear.
+\item \emph{Bernardi--Raugel}, $d\ge2$: stresses $W_h^k$ with $k\ge d-1$, and piecewise constant rotations.
+\item \emph{MINI}, any $d$: stresses $W_h^k$ with $k\ge d$, and rotations with entries continuous and piecewise linear.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:polystress} with the pairs of Theorem~\ref{thm:pairs}. The degrees of the velocities are in Lemma~\ref{lem:velocitydegree}, and the inf-sup condition of the continuous problem contains the one for $\mathcal Q$.
+\uses{mem_meshStar, isStableStress_polyStress, br_stable, lagrangeVelocity_mono, miniVelocity_le, brVelocity_le, mini_stable, taylorHood_stable}
+\end{proof}
+\begin{remark}
+For $d=2$ and $k=1$ the second case is the element of lowest order of Arnold, Falk and Winther \cite{AFW07}: rows in $BDM_1$, piecewise constant displacements and rotations. In dimension three that element is stable too, but the proof uses other stresses \cite[Section 9.4.2]{BBF}, and it is not done here. PEERS \cite{ABD84} has the rotations of the third case and fewer stresses: the rows are in $RT_0$ with one more divergence-free bubble for each simplex. The use of these three pairs is indicated in \cite[Remarks 9.4.1, 9.4.4, Example 9.4.1]{BBF}, for Taylor--Hood with rows in $RT_1$ and piecewise linear displacements. The constants are not computed there: the explicit values have no second source.
 \end{remark}
 
 \section{Hilbert complexes and the Hodge Laplacian}\label{sec:hilbertcomplex}

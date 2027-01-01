@@ -112,7 +112,39 @@ theorem IsEquilibrated.continuousOn_force (h : IsEquilibrated b 𝓝 o f S s s')
   rw [o.repr_apply_apply, ← h.eq i K x hx]
   rfl
 
+/-- A stress that is zero on a simplex is in equilibrium only without forces. -/
+theorem IsEquilibrated.force_eq_zero (h : IsEquilibrated b 𝓝 o f S s s') {K : 𝒯}
+    (hS : ∀ x ∈ convexHull ℝ (Set.range (b K)), S K x = 0) {x : V}
+    (hx : x ∈ convexHull ℝ (Set.range (b K))) : f K x = 0 := by
+  have h1 : ∀ i, ∀ y ∈ convexHull ℝ (Set.range (b K)), s i K y = 0 := fun i y hy =>
+    ext_inner_right ℝ fun w => by
+      rw [h.row i K y hy, hS y hy, _root_.zero_apply, inner_zero_right, inner_zero_left]
+  have h2 : UniqueDiffWithinAt ℝ (convexHull ℝ (Set.range (b K))) x :=
+    uniqueDiffWithinAt_convex (convex_convexHull ℝ _)
+      (interior_convexHull_nonempty_iff_affineSpan_eq_top.2 (b K).tot) (subset_closure hx)
+  refine InnerProductSpace.ext_inner_left_basis o.toBasis fun i => ?_
+  have h3 := h2.eq (h.hasFDerivWithinAt i K x hx)
+    ((hasFDerivWithinAt_const (0 : V) x _).congr (h1 i) (h1 i x hx))
+  rw [o.coe_toBasis, ← h.eq i K x hx, h3, inner_zero_right]
+  exact neg_eq_zero.2 (map_zero _)
+
 variable [Fintype 𝒯] [MeasurableSpace V] [BorelSpace V] (μ : Measure V) [μ.IsAddHaarMeasure]
+
+omit [FiniteDimensional ℝ V] in
+/-- **The divergence of a velocity has mean zero**, if the velocity is zero on the boundary. -/
+theorem IsVelocity.sum_divergence_eq_zero {𝓑 : Set (Set V)} {v : 𝒯 → V → V}
+    (hv : IsVelocity b 𝓑 v) (hb : IsConformingMesh b 𝓑) :
+    ∑ K, μ.real (convexHull ℝ (Set.range (b K))) *
+      simplexAverage (b K) (fun x => LinearMap.trace ℝ V (fderiv ℝ (v K) x)) = 0 := by
+  have h := sum_integral_mul_divergence μ hb (v := v) (v' := fun K => fderiv ℝ (v K))
+    (fun K x _ => ((hv.contDiff K).differentiable one_ne_zero x).hasFDerivAt.hasFDerivWithinAt)
+    (fun K => ((hv.contDiff K).continuous_fderiv one_ne_zero).continuousOn)
+    (q := fun _ _ => 1) (q' := fun _ _ => 0)
+    (fun _ x _ => hasFDerivWithinAt_const _ x _) (fun _ => continuousOn_const)
+    (fun K L i j h x hx => ⟨hv.trace_eq K L i j h x hx, rfl⟩) hv.trace_eq_zero
+  have h0 : ∀ K, simplexAverage (b K) (fun x => (0 : V →L[ℝ] ℝ) (v K x)) = 0 := fun K =>
+    simplexAverage_const (b K) (0 : ℝ)
+  simpa only [h0, mul_zero, sum_const_zero, neg_zero, one_mul] using h
 
 /-- **The principle of virtual work**: the work of the stress is the one of the force, for every
 displacement that is zero on the faces in `𝓓`, if there is no traction on the other ones. -/

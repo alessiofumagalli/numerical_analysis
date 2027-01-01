@@ -3,7 +3,8 @@ Copyright (c) 2027 Alessio Fumagalli. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Alessio Fumagalli
 -/
-import NumericalAnalysis.Variational.HellingerReissner
+import NumericalAnalysis.FiniteElement.PolynomialStress
+import NumericalAnalysisTest.Mesh
 
 /-! The hypotheses on the discrete stresses can be satisfied, with a rotation that is not zero. -/
 
@@ -24,5 +25,15 @@ example : IsStableStress (LinearMap.fst ℝ ℝ ℝ) (LinearMap.snd ℝ ℝ ℝ)
     have h : ‖r‖ ^ 2 + ‖v‖ ^ 2 / 2 ≤ (1 * ‖v‖ + 1 * ‖r‖) ^ 2 := by
       nlinarith [norm_nonneg r, norm_nonneg v, mul_nonneg (norm_nonneg r) (norm_nonneg v)]
     exact Real.sqrt_le_iff.2 ⟨by positivity, h⟩⟩
+
+/-- **The hypotheses on the stresses on a mesh can be satisfied**, on two simplices of any
+dimension, with the velocities of degree two. -/
+example {n : ℕ} {κ V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] [Fintype κ] [MeasurableSpace V] [BorelSpace V]
+    (μ : MeasureTheory.Measure V) [μ.IsAddHaarMeasure] (b : AffineBasis (Fin (n + 2)) ℝ V)
+    (o : OrthonormalBasis κ ℝ V) :
+    IsStressSpace μ (twoMesh b) o (lagrangeVelocity (twoMesh b) (twoBoundary b) 2)
+      (polyStress μ (twoMesh b) o 1) :=
+  isStressSpace_polyStress le_rfl (isConformingMesh_twoMesh b) le_rfl
 
 end NumericalAnalysis.Test

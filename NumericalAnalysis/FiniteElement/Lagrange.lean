@@ -88,6 +88,21 @@ theorem sum_coord_mem_polySimplex (c : ι → ℝ) :
   rw [prod_eq_single i (fun j _ hj => by simp [hj]) (by simp)]
   simp
 
+/-- The affine functions have degree one. -/
+theorem affineMap_mem_polySimplex (g : X →ᵃ[ℝ] ℝ) : (g : X → ℝ) ∈ polySimplex b 1 := by
+  refine (congrArg (· ∈ polySimplex b 1) (funext fun x => ?_)).mpr
+    (sum_coord_mem_polySimplex fun i => g (b i))
+  rw [affine_apply_eq_sum b g]
+  exact sum_congr rfl fun i _ => mul_comm _ _
+
+/-- A product of `m` barycentric coordinates has degree `m`. -/
+theorem prod_coord_mem_polySimplex {m : ℕ} (s : Fin m → ι) :
+    (fun x => ∏ j, b.coord (s j) x) ∈ polySimplex b m := by
+  have h := prod_mem_polySimplex (b := b) univ (m := fun _ => 1) fun j _ =>
+    affineMap_mem_polySimplex (b.coord (s j))
+  rw [sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul, mul_one] at h
+  exact (congrArg (· ∈ polySimplex b m) (funext fun x => (Finset.prod_apply _ _ _).symm)).mpr h
+
 theorem one_mem_polySimplex_one : (1 : X → ℝ) ∈ polySimplex b 1 := by
   have h1 := sum_coord_mem_polySimplex (b := b) fun _ => 1
   simp only [one_mul, b.sum_coord_apply_eq_one] at h1
@@ -99,6 +114,92 @@ theorem polySimplex_mono (h : j ≤ k) : polySimplex b j ≤ polySimplex b k := 
     fun _ _ => one_mem_polySimplex_one
   have h2 := mul_mem_polySimplex hf h1
   simpa [Nat.add_sub_cancel' h] using h2
+
+instance finiteDimensional_polySimplex (b : AffineBasis ι ℝ X) (k : ℕ) :
+    FiniteDimensional ℝ (polySimplex b k) :=
+  FiniteDimensional.span_of_finite ℝ (Set.finite_range _)
+
+theorem contDiff_of_mem_polySimplex [FiniteDimensional ℝ X] {m : WithTop ℕ∞} {f : X → ℝ}
+    (hf : f ∈ polySimplex b k) : ContDiff ℝ m f := by
+  refine Submodule.span_induction ?_ contDiff_const (fun _ _ _ _ h h' => h.add h')
+    (fun r _ _ h => contDiff_const.smul h) hf
+  rintro _ ⟨α, rfl⟩
+  exact contDiff_prod fun i _ => (contDiff_affineMap (b.coord i)).pow _
+
+/-- **The derivatives lower the degree by one**. -/
+theorem fderiv_mem_polySimplex [FiniteDimensional ℝ X] {f : X → ℝ} (hf : f ∈ polySimplex b k)
+    (w : X) : (fun x => fderiv ℝ f x w) ∈ polySimplex b (k - 1) := by
+  have hd : ∀ {k : ℕ} {f : X → ℝ}, f ∈ polySimplex b k → Differentiable ℝ f := fun h =>
+    (contDiff_of_mem_polySimplex (m := 1) h).differentiable one_ne_zero
+  -- it is enough to check the monomials
+  have key : ∀ k, (∀ α : MultiIndex ι k,
+      (fun x => fderiv ℝ (baryMonomial b α.val) x w) ∈ polySimplex b (k - 1)) →
+      ∀ f ∈ polySimplex b k, (fun x => fderiv ℝ f x w) ∈ polySimplex b (k - 1) := by
+    intro k h f hf
+    induction hf using Submodule.span_induction with
+    | mem f hf => obtain ⟨α, rfl⟩ := hf; exact h α
+    | zero =>
+      refine (congrArg (· ∈ polySimplex b (k - 1)) (funext fun x => ?_)).mpr (Submodule.zero_mem _)
+      rw [fderiv_zero]
+      rfl
+    | add f g hf hg h1 h2 =>
+      refine (congrArg (· ∈ polySimplex b (k - 1)) (funext fun x => ?_)).mpr
+        ((polySimplex b (k - 1)).add_mem h1 h2)
+      rw [fderiv_add (hd hf x) (hd hg x)]
+      rfl
+    | smul r f hf h1 =>
+      refine (congrArg (· ∈ polySimplex b (k - 1)) (funext fun x => ?_)).mpr
+        ((polySimplex b (k - 1)).smul_mem r h1)
+      rw [fderiv_const_smul (hd hf x)]
+      rfl
+  have h0 : ∀ α : MultiIndex ι 0, (fun x => fderiv ℝ (baryMonomial b α.val) x w) = 0 := fun α => by
+    have h1 : baryMonomial b α.val = fun _ => 1 := funext fun x =>
+      prod_eq_one fun i _ => by rw [(sum_eq_zero_iff.1 α.property) i (mem_univ i), pow_zero]
+    rw [h1]
+    simp only [fderiv_fun_const]
+    rfl
+  refine key k ?_ f hf
+  clear hf f
+  induction k with
+  | zero => exact fun α => (h0 α).symm ▸ Submodule.zero_mem _
+  | succ k ih =>
+    classical
+    intro α
+    obtain ⟨i, -, hi⟩ := exists_ne_zero_of_sum_ne_zero (α.property.trans_ne k.succ_ne_zero)
+    -- one factor is taken out of the monomial
+    let β : MultiIndex ι k := ⟨Function.update α.val i (α.val i - 1), by
+      have h1 := add_sum_erase univ α.val (mem_univ i)
+      have h2 : ∑ j ∈ univ.erase i, Function.update α.val i (α.val i - 1) j =
+        ∑ j ∈ univ.erase i, α.val j := sum_congr rfl fun j hj =>
+          Function.update_of_ne (ne_of_mem_erase hj) _ _
+      rw [← add_sum_erase univ _ (mem_univ i), h2, Function.update_self]
+      have h3 := α.property
+      omega⟩
+    have h1 : baryMonomial b α.val = fun x => b.coord i x * baryMonomial b β.val x := by
+      funext x
+      rw [baryMonomial, baryMonomial, ← mul_prod_erase univ _ (mem_univ i),
+        ← mul_prod_erase univ (fun j => b.coord j x ^ β.val j) (mem_univ i), ← mul_assoc,
+        ← _root_.pow_succ']
+      refine congrArg₂ (· * ·) (congrArg _ ?_) (prod_congr rfl fun j hj => congrArg _ ?_)
+      · change _ = Function.update α.val i (α.val i - 1) i + 1
+        rw [Function.update_self, Nat.sub_add_cancel (Nat.pos_of_ne_zero hi)]
+      · exact (Function.update_of_ne (ne_of_mem_erase hj) _ _).symm
+    have hβ : baryMonomial b β.val ∈ polySimplex b k := Submodule.subset_span ⟨β, rfl⟩
+    have hc : (b.coord i : X → ℝ) ∈ polySimplex b 1 := affineMap_mem_polySimplex _
+    have h2 : (fun x => fderiv ℝ (baryMonomial b α.val) x w) =
+        ((b.coord i).linear w) • baryMonomial b β.val +
+          (b.coord i : X → ℝ) * fun x => fderiv ℝ (baryMonomial b β.val) x w := by
+      funext x
+      rw [h1, fderiv_fun_mul (hd hc x) (hd hβ x), ← fderiv_affineMap _ x w, add_comm]
+      simp only [Pi.add_apply, Pi.smul_apply, Pi.mul_apply, _root_.add_apply, _root_.smul_apply,
+        smul_eq_mul, mul_comm]
+    rw [h2]
+    refine (polySimplex b k).add_mem (Submodule.smul_mem _ _ hβ) ?_
+    rcases Nat.eq_zero_or_pos k with rfl | hk
+    · rw [h0 β, mul_zero]
+      exact Submodule.zero_mem _
+    · have h3 := mul_mem_polySimplex hc (ih β)
+      rwa [Nat.add_sub_cancel' hk] at h3
 
 /-! ### Unisolvence -/
 
@@ -334,10 +435,8 @@ theorem multilinear_mem_polySimplex (m : ContinuousMultilinearMap ℝ (fun _ : F
       mul_comm]
   rw [h1]
   refine Submodule.sum_mem _ fun r _ => Submodule.smul_mem _ _ ?_
-  have h2 := prod_mem_polySimplex (b := b) univ (f := fun l : Fin j => fun x => b.coord (r l) x)
-    (m := fun _ => 1) fun l _ => by
-      simpa [Pi.single_apply] using sum_coord_mem_polySimplex (b := b) (Pi.single (r l) 1)
-  simpa using h2
+  exact (congrArg (· ∈ polySimplex b j) (funext fun x => Finset.prod_apply _ _ _)).mpr
+    (prod_coord_mem_polySimplex r)
 
 theorem taylorPoly_mem_polySimplex (f : X → ℝ) (k : ℕ) (a : X) :
     taylorPoly f k a ∈ polySimplex b k := by
@@ -434,10 +533,7 @@ theorem mem_polySimplex_iff {d : ℕ} (b : AffineBasis ι ℝ (Fin d → ℝ)) {
       exact ⟨c • p, (MvPolynomial.totalDegree_smul_le _ _).trans hp, fun x => by simp [hp']⟩
   · rintro ⟨p, hp, h⟩
     have hx : ∀ j, (fun x : Fin d → ℝ => x j) ∈ polySimplex b 1 := fun j => by
-      have h1 := sum_coord_mem_polySimplex (b := b) fun i => b i j
-      convert h1 using 2 with x
-      conv_lhs => rw [← b.linear_combination_coord_eq_self x]
-      simp [Finset.sum_apply, mul_comm]
+      exact affineMap_mem_polySimplex (LinearMap.proj j : (Fin d → ℝ) →ₗ[ℝ] ℝ).toAffineMap
     have h1 : f = ∑ m ∈ p.support, p.coeff m •
         ∏ j, ∏ _i ∈ range (m j), fun x : Fin d → ℝ => x j := by
       ext x

@@ -80,23 +80,11 @@ theorem vertexAffine_mem_lagrange {u : V → V} (hu : ∀ F ∈ 𝓑, ∀ x ∈ 
     exact vertexAffine_vertex _ _ i
   refine ⟨fun K φ => ?_, fun K L i j h x hx => affine_eqOn_convexHull (fun a ha => ?_) hx,
     fun K i h x hx => affine_eqOn_convexHull (g := 0) (fun a ha => ?_) hx⟩
-  · have h := sum_coord_mem_polySimplex (b := b K) fun i => φ (u (b K i))
-    refine (congrArg (· ∈ polySimplex (b K) 1) (funext fun x => ?_)).mpr h
-    simp only [vertexAffine_apply, map_sum, map_smul, smul_eq_mul, mul_comm]
+  · exact affineMap_mem_polySimplex (φ.toAffineMap.comp _)
   · rw [h1 K a (Set.range_comp_subset_range _ _ ha),
       h1 L a (Set.range_comp_subset_range _ _ (h ▸ ha : a ∈ meshFace b L j))]
   · rw [h1 K a (Set.range_comp_subset_range _ _ ha), hu _ h a (subset_convexHull ℝ _ ha)]
     rfl
-
-instance finiteDimensional_lagrangeVelocity [FiniteDimensional ℝ V] [Finite 𝒯] :
-    FiniteDimensional ℝ (lagrangeVelocity b 𝓑 1) := by
-  let P : lagrangeVelocity b 𝓑 1 →ₗ[ℝ] 𝒯 → Fin (n + 2) → V :=
-    { toFun := fun v K i => v.val K (b K i)
-      map_add' := fun _ _ => rfl
-      map_smul' := fun _ _ => rfl }
-  refine FiniteDimensional.of_injective P fun v w h => Subtype.ext (funext fun K => ?_)
-  rw [eq_vertexAffine_of_mem_lagrange v.property, eq_vertexAffine_of_mem_lagrange w.property]
-  exact congrArg (fun c => ⇑(vertexAffine (b K) c)) (congrFun h K)
 
 variable [Fintype 𝒯] [MeasurableSpace V] (μ : Measure V)
 

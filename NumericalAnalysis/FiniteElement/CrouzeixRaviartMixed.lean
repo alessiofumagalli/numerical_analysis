@@ -169,6 +169,10 @@ theorem IsRT0Family.sub {v w : 𝒯 → V → V} (hv : IsRT0Family b v) (hw : Is
   ⟨fun K => (rt0 V).sub_mem (hv.1 K) (hw.1 K), fun K L i j h x hx => by
     simp only [Pi.sub_apply, map_sub, hv.2 K L i j h x hx, hw.2 K L i j h x hx]⟩
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] [Fintype 𝒯] in
+theorem isRT0Family_const (a : V) : IsRT0Family b fun _ _ => a :=
+  ⟨fun _ => ⟨a, 0, by simp⟩, fun _ _ _ _ _ _ _ => rfl⟩
+
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- A field of RT0 and its divergence. -/
 theorem exists_rt0_eq {v : V → V} (hv : v ∈ rt0 V) (b : AffineBasis (Fin (n + 2)) ℝ V) :

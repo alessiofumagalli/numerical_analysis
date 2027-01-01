@@ -128,13 +128,6 @@ def brVelocity (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (ν : Set V → V)
 
 variable {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓑 : Set (Set V)} {v : 𝒯 → V → V}
 
-theorem contDiff_of_mem_polySimplex [FiniteDimensional ℝ V] {b : AffineBasis (Fin (n + 2)) ℝ V}
-    {k : ℕ} {m : WithTop ℕ∞} {f : V → ℝ} (hf : f ∈ polySimplex b k) : ContDiff ℝ m f := by
-  refine Submodule.span_induction ?_ contDiff_const (fun _ _ _ _ h h' => h.add h')
-    (fun r _ _ h => contDiff_const.smul h) hf
-  rintro _ ⟨α, rfl⟩
-  exact contDiff_prod fun i _ => (contDiff_affineMap (b.coord i)).pow _
-
 theorem contDiff_of_mem_lagrange [FiniteDimensional ℝ V] {k : ℕ} {m : WithTop ℕ∞}
     (hv : v ∈ lagrangeVelocity b 𝓑 k) (K : 𝒯) : ContDiff ℝ m (v K) := by
   have h1 : v K = fun x => ∑ i, ⟪stdOrthonormalBasis ℝ V i, v K x⟫_ℝ •
@@ -150,6 +143,51 @@ theorem isVelocity_of_mem_lagrange [FiniteDimensional ℝ V] {k : ℕ}
   contDiff := contDiff_of_mem_lagrange hv
   trace_eq := hv.trace_eq
   trace_eq_zero := hv.trace_eq_zero
+
+instance finiteDimensional_lagrangeVelocity [FiniteDimensional ℝ V] [Finite 𝒯] (k : ℕ) :
+    FiniteDimensional ℝ (lagrangeVelocity b 𝓑 k) := by
+  -- a field is given by its components
+  let o := stdOrthonormalBasis ℝ V
+  let P : lagrangeVelocity b 𝓑 k →ₗ[ℝ]
+      (K : 𝒯) → Fin (Module.finrank ℝ V) → polySimplex (b K) k :=
+    { toFun v K i := ⟨_, v.property.mem K (innerSL ℝ (o i) : V →ₗ[ℝ] ℝ)⟩
+      map_add' v w := funext fun K => funext fun i => Subtype.ext (funext fun x =>
+        inner_add_right (o i) _ _)
+      map_smul' r v := funext fun K => funext fun i => Subtype.ext (funext fun x =>
+        real_inner_smul_right (o i) _ r) }
+  refine FiniteDimensional.of_injective P fun v w h => Subtype.ext (funext fun K => funext fun x =>
+    InnerProductSpace.ext_inner_left_basis o.toBasis fun i => ?_)
+  rw [o.coe_toBasis]
+  exact congrFun (congrArg Subtype.val (congrFun (congrFun h K) i)) x
+
+theorem lagrangeVelocity_mono {j k : ℕ} (h : j ≤ k) :
+    lagrangeVelocity b 𝓑 j ≤ lagrangeVelocity b 𝓑 k := fun _ hv =>
+  ⟨fun K φ => polySimplex_mono h (hv.mem K φ), hv.trace_eq, hv.trace_eq_zero⟩
+
+/-- The velocities of the MINI element have the degree of the bubble. -/
+theorem miniVelocity_le : miniVelocity b 𝓑 ≤ lagrangeVelocity b 𝓑 (n + 2) := by
+  rintro _ ⟨g, e, h, rfl⟩
+  refine ⟨fun K φ => ?_, h.trace_eq, h.trace_eq_zero⟩
+  refine (congrArg (· ∈ polySimplex (b K) (n + 2)) (funext fun x => ?_)).mpr (Submodule.add_mem _
+    (polySimplex_mono (Nat.le_add_left 1 (n + 1)) (affineMap_mem_polySimplex
+      (φ.toAffineMap.comp (g K)))) (Submodule.smul_mem _ (φ (e K)) (prod_coord_mem_polySimplex id)))
+  change φ (g K x + bubble (b K) x • e K) = φ (g K x) + φ (e K) * bubble (b K) x
+  rw [map_add, map_smul, smul_eq_mul, mul_comm]
+
+/-- The velocities of Bernardi and Raugel have the degree of the bubbles of the faces. -/
+theorem brVelocity_le {ν : Set V → V} : brVelocity b ν 𝓑 ≤ lagrangeVelocity b 𝓑 (n + 1) := by
+  rintro _ ⟨g, e, h, rfl⟩
+  refine ⟨fun K φ => ?_, h.trace_eq, h.trace_eq_zero⟩
+  refine (congrArg (· ∈ polySimplex (b K) (n + 1)) (funext fun x => ?_)).mpr (Submodule.add_mem _
+    (polySimplex_mono (Nat.le_add_left 1 n) (affineMap_mem_polySimplex
+      (φ.toAffineMap.comp (g K)))) (Submodule.sum_mem _ fun i (_ : i ∈ univ) =>
+        Submodule.smul_mem _ (φ (ν (meshFace b K i)) * e K i)
+          (prod_coord_mem_polySimplex i.succAbove)))
+  change φ (g K x + ∑ i, (e K i * faceBubble (b K) i x) • ν (meshFace b K i)) = _
+  rw [map_add, map_sum, Pi.add_apply, Finset.sum_apply]
+  refine congrArg _ (sum_congr rfl fun i _ => ?_)
+  rw [map_smul, smul_eq_mul, mul_comm, ← mul_assoc]
+  rfl
 
 theorem isVelocity_of_mem_mini (hv : v ∈ miniVelocity b 𝓑) : IsVelocity b 𝓑 v := by
   obtain ⟨g, e, h, rfl⟩ := hv

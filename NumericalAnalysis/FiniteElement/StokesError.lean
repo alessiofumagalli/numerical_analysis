@@ -109,16 +109,6 @@ section Operators
 variable {n : ℕ} {𝒯 κ V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [FiniteDimensional ℝ V] [Fintype κ] {o : OrthonormalBasis κ ℝ V}
 
-/-- The derivative of an affine map. -/
-theorem fderiv_affineMap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (g : V →ᵃ[ℝ] E)
-    (x v : V) : fderiv ℝ g x v = g.linear v := by
-  have h1 : (g : V → E) = fun x => g.linear.toContinuousLinearMap x + g 0 := g.decomp
-  have h2 : HasFDerivAt g g.linear.toContinuousLinearMap x := by
-    rw [h1]
-    exact (ContinuousLinearMap.hasFDerivAt _).add_const _
-  rw [h2.fderiv]
-  rfl
-
 /-- The partial derivatives with the weight `√ν`. -/
 noncomputable def gradL (o : OrthonormalBasis κ ℝ V) (ν : ℝ) :
     (V →L[ℝ] V) →L[ℝ] PiLp 2 fun _ : κ => V :=

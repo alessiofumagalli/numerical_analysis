@@ -250,12 +250,7 @@ theorem IsLagrangeFamily.add_smul {k : ℕ} {v w : 𝒯 → V → V} (hv : IsLag
 /-- The quasi-interpolant, as a field of any positive degree. -/
 theorem isLagrangeFamily_quasiInterp {k : ℕ} (hk : 1 ≤ k) (σ : V → 𝒯) (u : V → V) :
     IsLagrangeFamily b 𝓑 k fun K => quasiInterp b (⋃₀ 𝓑) σ u K where
-  mem K φ := by
-    refine polySimplex_mono hk ?_
-    have h := sum_coord_mem_polySimplex (b := b K)
-      fun i => φ (nodalAverage b (⋃₀ 𝓑) σ u (b K i))
-    refine (congrArg (· ∈ polySimplex (b K) 1) (funext fun x => ?_)).mpr h
-    simp only [quasiInterp, vertexAffine_apply, map_sum, map_smul, smul_eq_mul, mul_comm]
+  mem _ φ := polySimplex_mono hk (affineMap_mem_polySimplex (φ.toAffineMap.comp _))
   trace_eq _ _ _ _ h _ hx := quasiInterp_eq_of_face_eq h hx
   trace_eq_zero _ _ h _ hx := quasiInterp_eq_zero_of_mem h hx
 
@@ -300,11 +295,8 @@ theorem edgeBubbleFamily_eq_of_mem {q : 𝒯 → V →ᵃ[ℝ] ℝ} {K : 𝒯} {
 theorem isLagrangeFamily_edgeBubble {q : 𝒯 → V →ᵃ[ℝ] ℝ} (hq : IsContinuousFamily b q) :
     IsLagrangeFamily b 𝓑 2 (edgeBubbleFamily b 𝓑 q) where
   mem K φ := by
-    have h1 : ∀ i, (fun x => (b K).coord i x) ∈ polySimplex (b K) 1 := fun i => by
-      have h2 := sum_coord_mem_polySimplex (b := b K) (Pi.single i 1)
-      refine (congrArg (· ∈ polySimplex (b K) 1) (funext fun x => ?_)).mpr h2
-      rw [sum_eq_single i (fun j _ hj => by simp [hj]) (by simp)]
-      simp
+    have h1 : ∀ i, (fun x => (b K).coord i x) ∈ polySimplex (b K) 1 := fun i =>
+      affineMap_mem_polySimplex _
     have h2 := (polySimplex (b K) 2).neg_mem (Submodule.sum_mem _ fun i (_ : i ∈ univ) =>
       Submodule.sum_mem _ fun j (_ : j ∈ univ) => Submodule.smul_mem _
         (innerEdge 𝓑 (b K i) (b K j) * (q K (b K i) - q K (b K j)) * φ (b K i - b K j))

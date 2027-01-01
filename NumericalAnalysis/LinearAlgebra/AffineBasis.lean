@@ -86,6 +86,16 @@ theorem contDiff_affineMap [FiniteDimensional ℝ X] {Y : Type*} [NormedAddCommG
   rw [h]
   exact (ContinuousLinearMap.contDiff _).add contDiff_const
 
+/-- The derivative of an affine map. -/
+theorem fderiv_affineMap [FiniteDimensional ℝ X] {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (g : X →ᵃ[ℝ] E) (x v : X) : fderiv ℝ g x v = g.linear v := by
+  have h1 : (g : X → E) = fun x => g.linear.toContinuousLinearMap x + g 0 := g.decomp
+  have h2 : HasFDerivAt g g.linear.toContinuousLinearMap x := by
+    rw [h1]
+    exact (ContinuousLinearMap.hasFDerivAt _).add_const _
+  rw [h2.fderiv]
+  rfl
+
 omit [Fintype ι] in
 /-- Two affine maps equal on a set are equal on its convex hull. -/
 theorem affine_eqOn_convexHull {Y : Type*} [AddCommGroup Y] [Module ℝ Y] {f g : X →ᵃ[ℝ] Y}

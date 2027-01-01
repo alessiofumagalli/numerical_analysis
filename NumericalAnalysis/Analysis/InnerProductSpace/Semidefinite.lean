@@ -61,6 +61,18 @@ theorem exists_projection (S : Submodule ℝ Y) [FiniteDimensional ℝ S] (y : Y
   rw [← sub_add_cancel y v, norm_add_sq_real, h2 v hv]
   nlinarith [sq_nonneg ‖y - v‖]
 
+/-- **Subtraction of a mean**: the component on one vector can be removed, and the norm does not
+grow. -/
+theorem exists_sub_smul_orthogonal (x e : Y) :
+    ∃ c : ℝ, ⟪x - c • e, e⟫_ℝ = 0 ∧ ‖x - c • e‖ ≤ ‖x‖ := by
+  obtain ⟨_, hv, -, h⟩ := exists_projection (Submodule.span ℝ {e}) x
+  obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.1 hv
+  refine ⟨c, h e (Submodule.mem_span_singleton_self e), le_of_sq_le_sq ?_ (norm_nonneg _)⟩
+  have h2 := norm_add_sq_real (x - c • e) (c • e)
+  rw [sub_add_cancel, h _ hv, mul_zero, add_zero] at h2
+  rw [h2]
+  exact le_add_of_nonneg_right (sq_nonneg _)
+
 /-- **A complement of the kernel of a seminorm**: a subspace where the seminorm `‖L a‖` is a norm,
 and that contains every vector up to one of seminorm zero. -/
 theorem exists_forall_norm_eq_zero {A B : Type*} [AddCommGroup A] [Module ℝ A]

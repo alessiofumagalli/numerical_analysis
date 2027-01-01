@@ -47,6 +47,7 @@ public import NumericalAnalysis.FiniteElement.MiniStokes
 public import NumericalAnalysis.FiniteElement.Nedelec
 public import NumericalAnalysis.FiniteElement.NedelecInterpolation
 public import NumericalAnalysis.FiniteElement.OneDimensional
+public import NumericalAnalysis.FiniteElement.PolynomialStress
 public import NumericalAnalysis.FiniteElement.QuasiInterpolation
 public import NumericalAnalysis.FiniteElement.RaviartThomas
 public import NumericalAnalysis.FiniteElement.RaviartThomasBox
@@ -55,6 +56,7 @@ public import NumericalAnalysis.FiniteElement.Simplex
 public import NumericalAnalysis.FiniteElement.StokesConvergence
 public import NumericalAnalysis.FiniteElement.StokesError
 public import NumericalAnalysis.FiniteElement.StokesStability
+public import NumericalAnalysis.FiniteElement.StressStability
 public import NumericalAnalysis.FiniteElement.StressTrace
 public import NumericalAnalysis.FiniteElement.TaylorHood
 public import NumericalAnalysis.FiniteElement.TransportForm

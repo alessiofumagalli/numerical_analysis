@@ -139,6 +139,18 @@ theorem norm_sq_le {f : BrokenL2 μ b E} {g : BrokenL2 μ b F} {C : ℝ}
   exact mul_le_mul_of_nonneg_left (simplexAverage_mono (((f.property K).norm.pow 2).const_smul C)
     ((g.property K).norm.pow 2) (h K)) measureReal_nonneg
 
+/-- **The norm is definite on the simplices**: a function of norm zero is zero on each one. -/
+theorem eq_zero_of_norm_eq_zero (hμ : ∀ K, 0 < μ.real (convexHull ℝ (Set.range (b K))))
+    {f : BrokenL2 μ b E} (h : ‖f‖ = 0) (K : 𝒯) {x : V} (hx : x ∈ convexHull ℝ (Set.range (b K))) :
+    f.val K x = 0 := by
+  have h1 := norm_sq_eq f
+  rw [h, zero_pow two_ne_zero] at h1
+  have h2 := (sum_eq_zero_iff_of_nonneg fun K _ => mul_nonneg measureReal_nonneg
+    (smul_nonneg (by positivity) (integral_nonneg fun _ => sq_nonneg _))).1 h1.symm K (mem_univ K)
+  have h3 := eq_zero_of_simplexAverage_eq_zero ((f.property K).norm.pow 2)
+    (fun _ _ => sq_nonneg _) ((mul_eq_zero.1 h2).resolve_left (hμ K).ne') hx
+  exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h3)
+
 end BrokenL2
 
 end NumericalAnalysis

@@ -47,13 +47,16 @@ noncomputable def velocityStress (Ω : V →L[ℝ] V) : (V →L[ℝ] V) →ₗ[�
     rw [h, map_smulₛₗ, mul_smul, ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smulₛₗ]
     simp only [RingHom.id_apply, conj_trivial, smul_sub, smul_add]
 
+/-- **The row `e` of a stress**, `w ↦ ⟪e, S w⟫`, as a linear map of the stress. -/
+noncomputable def rowL (e : V) : (V →L[ℝ] V) →L[ℝ] V :=
+  LinearMap.toContinuousLinearMap
+    { toFun S := ContinuousLinearMap.adjoint S e
+      map_add' S T := by rw [map_add, _root_.add_apply]
+      map_smul' r S := by rw [map_smulₛₗ, _root_.smul_apply, conj_trivial, RingHom.id_apply] }
+
 /-- The row `e` of the stress of a velocity. -/
 noncomputable def velocityStressRow (Ω : V →L[ℝ] V) (e : V) : (V →L[ℝ] V) →L[ℝ] V :=
-  LinearMap.toContinuousLinearMap
-    { toFun G := ContinuousLinearMap.adjoint (velocityStress Ω G) e
-      map_add' G H := by rw [map_add, map_add, _root_.add_apply]
-      map_smul' r G := by
-        rw [map_smul, map_smulₛₗ, _root_.smul_apply, conj_trivial, RingHom.id_apply] }
+  LinearMap.toContinuousLinearMap ((rowL e : (V →L[ℝ] V) →ₗ[ℝ] V) ∘ₗ velocityStress Ω)
 
 variable {o : OrthonormalBasis κ ℝ V} {Ω G R : V →L[ℝ] V}
 
