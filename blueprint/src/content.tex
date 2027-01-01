@@ -1861,6 +1861,63 @@ The variance of the stencil is the second moment minus the square of the mean.
 In one direction this is $n\frac M2\nu(1-\nu)h^2$, the bound found above. With several directions the condition is on the sum of the Courant numbers.
 \end{remark}
 
+\subsection*{Godunov's barrier}
+The scheme replaces $u(x)$ with $\sum_iw_iu(x+p_i)$, with distinct offsets $p_i$ and weights of any sign.
+\begin{theorem}[Positive weights]\lean{positiveStep_mono_iff, positiveStep_abs_le_iff, positiveStep_monotone_iff}
+The following properties are equivalent to $w_i\ge0$ for every $i$:
+\begin{enumerate}
+\item if $u\le v$ everywhere, the same holds after a step;
+\item if $\sum_iw_i=1$: the maximum norm does not increase;
+\item if the points are on a line, that is in an ordered group, as $\mathbb Z$ or $\mathbb R$: nondecreasing data stay nondecreasing.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Positive weights are sufficient, as the new values are combinations of the old ones with coefficients $w_i$. Conversely:
+(1) after a step from $0$ and from the datum equal to one at $p_i$ and zero elsewhere, the values at $0$ are $0$ and $w_i$;
+(2) the datum $\operatorname{sign}w_i$ at $p_i$, zero elsewhere, gives $\sum_i\abs{w_i}$ at $0$, hence $\sum_i\abs{w_i}\le1=\sum_iw_i$ and every $w_i$ is equal to $\abs{w_i}$;
+(3) let $b>p_i$ be not greater than any offset greater than $p_i$. For the datum equal to one for $x\ge0$ and zero for $x<0$, the new values at $-p_i$ and at $-b$ are the sums of the weights with $p_j\ge p_i$ and with $p_j\ge b$: their difference is $w_i$.
+\uses{norm_positiveStep_le, positiveStep}
+\mathlib{Function.Injective.extend_apply, Finset.sum_eq_sum_iff_of_le, Finset.exists_min_image}
+\end{proof}
+\begin{theorem}[Exact error for the square]\lean{positiveStep_iterate_norm_sq}
+Let $X$ be an inner product space, $\sum_iw_i=1$ and $\sum_iw_ip_i=z$. After $n$ steps from $\norm x^2$ the value is $\norm{x+nz}^2+n\sum_iw_i\norm{p_i-z}^2$, whatever the sign of the weights.
+\end{theorem}
+\begin{proof}
+By induction on $n$: the variance of the points $x+nz+p_i$ is their second moment minus $\norm{x+(n+1)z}^2$.
+\uses{sum_mul_norm_sub_sq, positiveStep}
+\end{proof}
+\begin{theorem}[Order two]\lean{moments_of_isLittleO, eq_single_of_isLittleO}
+Assume that $\sum_iw_ig(tp_i)-g(tz)=o(t^2)$ for $t\to0^+$ and every analytic $g$. Then $\sum_iw_i=1$, $\sum_iw_ip_i=z$ and $\sum_iw_i\norm{p_i-z}^2=0$. If moreover $w_i\ge0$, there is $i$ with $p_i=z$, $w_i=1$ and the other weights are zero: the scheme is an exact shift.
+\end{theorem}
+\begin{proof}
+Take $g=1$, $g(y)=(\sum_iw_ip_i-z,y)$ and $g(y)=\norm y^2$: the difference is a constant times $1$, $t$ and $t^2$, hence the constant is zero. With nonnegative weights every term of the variance is zero, so that $p_i=z$ if $w_i\ne0$; the offsets are distinct, and only one weight is not zero.
+\uses{moments_of_isLittleO, sum_mul_norm_sub_sq}
+\mathlib{inner_self_eq_zero, contDiff_norm_sq, Finset.sum_eq_zero_iff_of_nonneg}
+\end{proof}
+\begin{corollary}[Godunov]\lean{godunov}
+A linear scheme on a uniform grid which preserves monotone data and has order two is an exact shift: the Courant number is an integer.
+\end{corollary}
+\begin{proof}
+The weights are nonnegative.
+\uses{eq_single_of_isLittleO, positiveStep_monotone_iff}
+\mathlib{Int.cast_injective}
+\end{proof}
+\begin{theorem}[The best positive scheme]\lean{sum_fract_mul_le, le_positiveStep_iterate_sq}
+On a grid with spacings $h_k$ let the offsets be $(h_kp_{ik})_k$ with $p_{ik}\in\mathbb Z$, $w_i\ge0$, $\sum_iw_i=1$ and $\sum_iw_ip_{ik}=z_k$. Let $\theta_k=z_k-\lfloor z_k\rfloor$. Then
+\[\sum_iw_i\sum_kh_k^2(p_{ik}-z_k)^2\ge\sum_kh_k^2\theta_k(1-\theta_k).\]
+On a line, the error after $n$ steps from $x^2$ is at least $n\theta(1-\theta)h^2$.
+\end{theorem}
+\begin{proof}
+Let $m=\lfloor z_k\rfloor$. Since $p_{ik}$ is an integer, $(p_{ik}-m)(p_{ik}-m-1)\ge0$. The mean with weights $w_i$ is the variance in the direction $k$ minus $(z_k-m)(m+1-z_k)=\theta_k(1-\theta_k)$.
+\uses{sum_fract_mul_le, positiveStep_iterate_norm_sq, positiveStep}
+\mathlib{Finset.sum_comm}
+\end{proof}
+\begin{remark}
+On a line there is equality for the upwind scheme, where the constant is $\nu(1-\nu)h^2$. In more directions there is equality if the points are the vertices of the cell which contains the displacement, with the weights of the multilinear
+interpolation. Godunov's theorem is in \cite{God59}; see also \cite{HHL} for nonlinear monotone schemes and \cite[Theorem 16.1]{LeV92}. There the order of monotone schemes is bounded with the modified equation, here with the moments of the
+stencil. The lower bound for the error makes the barrier quantitative.
+\end{remark}
+
 \subsection*{The Poisson problem in any dimension}
 The grid has spacing $h_i$ in the direction $i$, $1\le i\le d$. The interior nodes are a finite set $\Omega\subset\mathbb Z^d$ of any shape, contained in the slab $0<j_{i_0}<N$, and $L=Nh_{i_0}$.
 \begin{definition}\lean{gridLaplacian, slabParabola}
@@ -2101,6 +2158,87 @@ $v_{j+s}-v_j$ is a combination of $u_{j+s}-u_j$, $u_{j+2s}-u_{j+s}$ and $u_j-u_{
 \begin{remark}
 These schemes contain those of \cite[Section 6.2]{EGH} on a finite mesh, where $f$ is monotone and the CFL condition has the sum of the two Lipschitz constants. As noted there, the variation can increase on
 general meshes: the bound above needs a Cartesian grid. Harten's criterion is \cite[Theorem 6.1]{LeV}, where the coefficient $C_{j+s}$ has the index $j$.
+\end{remark}
+
+\subsection*{Flux limiters}
+Transport with constant velocity on a grid of any dimension in the direction $s$, with Courant number $\nu$.
+\begin{definition}\lean{jumpRatio, limitedStep}
+Let $r_j=(u_j-u_{j-s})/(u_{j+s}-u_j)$, zero if the denominator is zero. One step with the limiter $\varphi$ gives
+\[v_j=u_j-\nu(u_j-u_{j-s})-\tfrac{\nu(1-\nu)}2\bigl(\varphi(r_j)(u_{j+s}-u_j)-\varphi(r_{j-s})(u_j-u_{j-s})\bigr).\]
+\end{definition}
+\begin{lemma}\lean{limitedStep_zero, limitedStep_one}
+For $\varphi=0$ the scheme is upwind, for $\varphi=1$ it is that of Lax and Wendroff.
+\end{lemma}
+\begin{proof}
+Compare the coefficients.
+\uses{limitedStep, upwind, laxWendroff}
+\end{proof}
+\begin{lemma}[Conservation of mass]\lean{sum_limitedStep}
+On a periodic grid $\sum_jv_j=\sum_ju_j$.
+\end{lemma}
+\begin{proof}
+The sums of $u$ and of the fluxes do not change with a translation of the index.
+\uses{limitedStep}
+\mathlib{Equiv.sum_comp}
+\end{proof}
+\begin{theorem}[Bounds with a limiter]\lean{limitedStep_mem_uIcc, sum_abs_limitedStep_le, monotone_limitedStep}
+Let $\varphi(0)=0$, $0\le\nu\le1$ and $\abs{\varphi(a)/a-\varphi(b)}\le2$ for all $a$ and $b$, where the quotient is zero for $a=0$. Then:
+\begin{enumerate}
+\item $v_j$ is between $u_{j-s}$ and $u_j$;
+\item on a periodic grid $\sum_j\abs{v_{j+s}-v_j}\le\sum_j\abs{u_{j+s}-u_j}$;
+\item on a line, nondecreasing data stay nondecreasing.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+As $\varphi(r_j)(u_{j+s}-u_j)=\frac{\varphi(r_j)}{r_j}(u_j-u_{j-s})$, also if $r_j=0$, one has $v_j=u_j-C_j(u_j-u_{j-s})$ with $C_j=\nu\bigl(1+\frac{1-\nu}2(\varphi(r_j)/r_j-\varphi(r_{j-s}))\bigr)$. The assumption gives $\nu^2\le C_j\le1-(1-\nu)^2$, hence $0\le C_j\le1$ and (1).
+Harten's criterion with $D=0$ gives (2). For (3), $v_j\le u_j\le v_{j+1}$ from (1).
+\uses{harten, limitedStep_mem_uIcc, limitedStep}
+\mathlib{segment_eq_uIcc, monotone_int_of_le_succ}
+\end{proof}
+\begin{theorem}[The condition is necessary]\lean{limitedStep_mem_uIcc_iff}
+Let $\varphi(0)=0$. If $v_j$ is between $u_{j-1}$ and $u_j$ for all data on a line and all $\nu\in[0,1]$, then $\abs{\varphi(a)/a-\varphi(b)}\le2$ for all $a$ and $b$.
+\end{theorem}
+\begin{proof}
+Let $a\ne0$ and $D=\varphi(a)/a-\varphi(b)$. The values $-a-ab$, $-a$, $0$, $1$ have ratios $b$ and $a$ in the two central points, hence $0\le C\le1$ with $C=\nu(1+\frac{1-\nu}2D)$ for every $\nu$. If $\abs D>2$, let $q=2/\abs D<1$: if $D>0$, $\nu=\frac{1+q}2$ gives
+$C-1=(1-\nu)(\frac{\nu D}2-1)>0$; if $D<0$, $\nu=\frac{1-q}2$ gives $C<0$.
+For $a=0$ one has to show $\abs{\varphi(b)}\le2$. Otherwise $\abs{\varphi(x)}\ge(\abs{\varphi(b)}-2)x$ for every $x>0$ by the first part, whereas the first part with $a=1$ gives $\abs{\varphi(x)}\le2+\abs{\varphi(1)}$.
+\uses{limitedStep_mem_uIcc, jumpRatio, limitedStep}
+\mathlib{abs_sub_abs_le_abs_sub}
+\end{proof}
+\begin{definition}\lean{IsLimiter}
+$\varphi$ is a limiter if $0\le\varphi(r)\le2$, $\varphi(r)\le2\max(r,0)$ and $\abs{\varphi(r)-1}\le\abs{r-1}$.
+\end{definition}
+\begin{lemma}\lean{IsLimiter.map_zero, IsLimiter.abs_div_sub_le}
+A limiter satisfies the assumptions of the bounds above.
+\end{lemma}
+\begin{proof}
+Both $\varphi(a)/a$ and $\varphi(b)$ are in $[0,2]$.
+\uses{IsLimiter}
+\end{proof}
+\begin{theorem}[Distance from Lax and Wendroff]\lean{IsLimiter.abs_limitedStep_sub_laxWendroff_le}
+Let $v$ be the step with a limiter and $v^{LW}$ that of Lax and Wendroff, $0\le\nu\le1$. Then
+\[\abs{v_j-v_j^{LW}}\le\tfrac{\nu(1-\nu)}2\bigl(\abs{u_{j+s}-2u_j+u_{j-s}}+\abs{u_j-2u_{j-s}+u_{j-2s}}\bigr).\]
+\end{theorem}
+\begin{proof}
+$\abs{\varphi(r_j)-1}\abs{u_{j+s}-u_j}\le\abs{r_j-1}\abs{u_{j+s}-u_j}=\abs{u_{j+s}-2u_j+u_{j-s}}$, also if $u_{j+s}=u_j$, and the same upstream.
+\uses{IsLimiter, limitedStep_one, limitedStep, laxWendroff, jumpRatio}
+\mathlib{abs_sub}
+\end{proof}
+\begin{definition}\lean{minmod, superbee, monotonizedCentral, vanLeer}
+For $r\le0$ the following functions are zero; for $r>0$ they are $\min(1,r)$, $\max(\min(1,2r),\min(2,r))$, $\min(\frac{1+r}2,2,2r)$ and $\frac{2r}{1+r}$.
+\end{definition}
+\begin{theorem}\lean{isLimiter_minmod, isLimiter_superbee, isLimiter_monotonizedCentral, isLimiter_vanLeer}
+They are limiters.
+\end{theorem}
+\begin{proof}
+For $r\le0$ one has $\abs{0-1}\le\abs{r-1}$. For $r>0$ the values are between $1$ and $r$, or for $r<\frac12$ and $r>2$ between $r$ and the smaller of $2$ and $2r$: in all the cases $\abs{\varphi(r)-1}\le\abs{r-1}$. For the last one, $\abs{\varphi(r)-1}=\abs{r-1}/(1+r)$.
+\uses{IsLimiter, minmod, superbee, monotonizedCentral, vanLeer}
+\mathlib{div_le_self}
+\end{proof}
+\begin{remark}
+The region of the limiters is in \cite{Swe84}, the last limiter in \cite{vL74}, the monotonized central one in \cite{vL77}, superbee in \cite{Roe85}, the criterion for the total variation in \cite{Har83}. See also \cite[Section 16.2]{LeV92} and
+\cite[Section 6.12]{LeV}, where the condition $\abs{\varphi(a)/a-\varphi(b)}\le2$ is sufficient; here it is also necessary for the bound (1). For $\varphi=1$ it fails at $a=\frac14$: with $\nu=\frac12$ a jump from $1$ to $0$ gives the value $\frac98$.
+The bound of the distance does not say that the scheme has order two at the extrema, where $r_j\le0$ and the scheme is upwind.
 \end{remark}
 
 \subsection*{Two-point flux approximation of diffusion}
@@ -7460,5 +7598,13 @@ Theorem 15.6.
 \bibitem{BPWX91} J.~H.~Bramble, J.~E.~Pasciak, J.~Wang, J.~Xu, Convergence estimates for product iterative methods with applications to domain decomposition, \emph{Math. Comp.} 57 (1991), no. 195, 1--21, doi:10.1090/S0025-5718-1991-1090464-8.
 \bibitem{Brandt86} A.~Brandt, Algebraic multigrid theory: the symmetric case, \emph{Appl. Math. Comput.} 19 (1986), 23--56, doi:10.1016/0096-3003(86)90095-0.
 \bibitem{Stuben01} K.~St\"uben, A review of algebraic multigrid, \emph{J. Comput. Appl. Math.} 128 (2001), no. 1--2, 281--309, doi:10.1016/S0377-0427(00)00516-1.
+\bibitem{LeV92} R.~J.~LeVeque, \emph{Numerical Methods for Conservation Laws}, 2nd ed., Birkh\"auser, 1992.
+\bibitem{God59} S.~K.~Godunov, A difference method for numerical calculation of discontinuous solutions of the equations of hydrodynamics, \emph{Mat. Sb. (N.S.)} 47(89) (1959), no.~3, 271--306 (in Russian).
+\bibitem{HHL} A.~Harten, J.~M.~Hyman, P.~D.~Lax, B.~Keyfitz, On finite-difference approximations and entropy conditions for shocks, \emph{Comm. Pure Appl. Math.} 29 (1976), 297--322, doi:10.1002/cpa.3160290305.
+\bibitem{Har83} A.~Harten, High resolution schemes for hyperbolic conservation laws, \emph{J. Comput. Phys.} 49 (1983), 357--393, doi:10.1016/0021-9991(83)90136-5.
+\bibitem{Swe84} P.~K.~Sweby, High resolution schemes using flux limiters for hyperbolic conservation laws, \emph{SIAM J. Numer. Anal.} 21 (1984), 995--1011, doi:10.1137/0721062.
+\bibitem{vL74} B.~van Leer, Towards the ultimate conservative difference scheme. II. Monotonicity and conservation combined in a second-order scheme, \emph{J. Comput. Phys.} 14 (1974), 361--370, doi:10.1016/0021-9991(74)90019-9.
+\bibitem{vL77} B.~van Leer, Towards the ultimate conservative difference scheme. IV. A new approach to numerical convection, \emph{J. Comput. Phys.} 23 (1977), 276--299, doi:10.1016/0021-9991(77)90095-X.
+\bibitem{Roe85} P.~L.~Roe, Some contributions to the modeling of discontinuous flows, \emph{Lect. Notes Appl. Math.} 22 (1985), 163--193.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

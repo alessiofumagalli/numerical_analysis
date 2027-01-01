@@ -6,4 +6,4 @@ setup.log
 *.out
 *.fls
 *.fdb_latexmk
-*.synctex.gz
+*.synctex*

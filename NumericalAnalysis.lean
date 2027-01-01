@@ -17,6 +17,7 @@ public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation
 public import NumericalAnalysis.FiniteDifference.EnergyIdentity
 public import NumericalAnalysis.FiniteDifference.ExponentialFitting
+public import NumericalAnalysis.FiniteDifference.Godunov
 public import NumericalAnalysis.FiniteDifference.Heat
 public import NumericalAnalysis.FiniteDifference.LaxWendroff
 public import NumericalAnalysis.FiniteDifference.Mimetic
@@ -78,6 +79,7 @@ public import NumericalAnalysis.FiniteElement.TransportForm
 public import NumericalAnalysis.FiniteElement.WeakSymmetry
 public import NumericalAnalysis.FiniteElement.WhitneyForms
 public import NumericalAnalysis.FiniteElement.WhitneyInterpolation
+public import NumericalAnalysis.FiniteVolume.FluxLimiter
 public import NumericalAnalysis.FiniteVolume.Monotone
 public import NumericalAnalysis.FiniteVolume.TwoPointFlux
 public import NumericalAnalysis.FloatingPoint.Rounding

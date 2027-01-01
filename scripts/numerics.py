@@ -538,4 +538,37 @@ def two_grid(n):
 
 report("two_grid_post", [two_grid(n) for n in range(5, 25)])
 
+
+def grid_variance(n):
+    """A positive scheme on n consecutive points of a grid against upwind."""
+    w, q = rng.dirichlet(np.ones(n)), np.arange(n) - rng.integers(n)
+    z = w @ q
+    return (z % 1) * (1 - z % 1) / (w @ (q - z) ** 2)
+
+
+report("sum_fract_mul_le", [grid_variance(n) for n in list(range(2, 10)) * 5], sharp=True)
+
+limiters = {
+    "minmod": lambda r: np.maximum(0, np.minimum(1, r)),
+    "superbee": lambda r: np.maximum(0, np.maximum(np.minimum(1, 2 * r), np.minimum(2, r))),
+    "monotonizedCentral": lambda r: np.maximum(0, np.minimum((1 + r) / 2, np.minimum(2, 2 * r))),
+    "vanLeer": lambda r: (r + abs(r)) / (1 + abs(r)),
+}
+
+
+def limited(limiter, n):
+    """One step on a periodic grid: total variation and distance from Lax and Wendroff."""
+    u, nu, back = rng.normal(size=n), rng.uniform(), lambda v: np.roll(v, 1)
+    jump = np.roll(u, -1) - u
+    step = lambda flux: u - nu * back(jump) - nu * (1 - nu) / 2 * (flux - back(flux))
+    v, second = step(limiter(back(jump) / jump) * jump), abs(jump - back(jump))
+    bound = nu * (1 - nu) / 2 * (second + back(second))
+    return abs(np.roll(v, -1) - v).sum() / abs(jump).sum(), (abs(v - step(jump)) / bound).max()
+
+
+for name, limiter in limiters.items():
+    table = [limited(limiter, n) for n in range(5, 45)]
+    report(f"sum_abs_limitedStep_le, {name}", [r[0] for r in table])
+    report(f"abs_limitedStep_sub_laxWendroff_le, {name}", [r[1] for r in table])
+
 sys.exit(failed)

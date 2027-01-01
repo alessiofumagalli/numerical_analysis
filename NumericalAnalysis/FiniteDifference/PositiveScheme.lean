@@ -29,8 +29,11 @@ open Finset
 
 namespace NumericalAnalysis
 
-variable {X E ι κ : Type*} [Fintype ι] [Fintype κ] [NormedAddCommGroup X] [NormedAddCommGroup E]
-  [NormedSpace ℝ E]
+variable {X E ι κ : Type*} [Fintype ι] [Fintype κ] [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+section Stability
+
+variable [AddCommGroup X]
 
 /-- One step with weights `w` and offsets `p`. -/
 def positiveStep (w : ι → ℝ) (p : ι → X) (u : X → E) (x : X) : E := ∑ i, w i • u (x + p i)
@@ -52,6 +55,10 @@ theorem norm_positiveStep_iterate_le {w : ι → ℝ} (hw : ∀ i, 0 ≤ w i) (h
   | succ n ih =>
     rw [Function.iterate_succ_apply']
     exact norm_positiveStep_le hw hw1 p ih x
+
+end Stability
+
+variable [NormedAddCommGroup X]
 
 /-- **Error of a positive scheme** in any dimension: `z` is the barycentre of the stencil and `M` a
 Lipschitz constant of the derivative of the initial datum. -/
