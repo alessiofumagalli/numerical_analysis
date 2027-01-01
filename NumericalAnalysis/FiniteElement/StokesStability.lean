@@ -218,12 +218,11 @@ theorem IsRegularMesh.shape_le [Fintype 𝒯] {b : 𝒯 → AffineBasis (Fin (n 
 
 variable [FiniteDimensional ℝ V] [Fintype 𝒯] [MeasurableSpace V] (μ : Measure V)
 
-/-- **The inf-sup condition of the continuous problem** for the discrete pressures: every pressure
-`q` is tested by a velocity `u`, zero on the boundary faces, with `(q, div u) = ‖q‖²` and
+/-- **A velocity for the pressure `q`**, zero on the boundary faces, with `(q, div u) = ‖q‖²` and
 `β ‖∇ u‖ ≤ ‖q‖`. -/
-def HasVelocityLifting (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Set (Set V))
-    (𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)) (β : ℝ) : Prop :=
-  ∀ q ∈ 𝓠, ∃ (u : V → V) (u' : 𝒯 → V → V →L[ℝ] V), IsPiecewiseC1 b u u' ∧
+def HasVelocityLift (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Set (Set V)) (q : 𝒯 → V → ℝ)
+    (β : ℝ) : Prop :=
+  ∃ (u : V → V) (u' : 𝒯 → V → V →L[ℝ] V), IsPiecewiseC1 b u u' ∧
     (∀ F ∈ 𝓑, ∀ x ∈ convexHull ℝ F, u x = 0) ∧
     ∑ K, μ.real (convexHull ℝ (Set.range (b K))) *
       simplexAverage (b K) (fun x => q K x * LinearMap.trace ℝ V (u' K x)) =
@@ -231,6 +230,11 @@ def HasVelocityLifting (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Se
     β ^ 2 * ∑ K, μ.real (convexHull ℝ (Set.range (b K))) *
       simplexAverage (b K) (fun x => ‖u' K x‖ ^ 2) ≤
         ∑ K, μ.real (convexHull ℝ (Set.range (b K))) * simplexAverage (b K) fun x => q K x ^ 2
+
+/-- **The inf-sup condition of the continuous problem** for the discrete pressures. -/
+def HasVelocityLifting (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Set (Set V))
+    (𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)) (β : ℝ) : Prop :=
+  ∀ q ∈ 𝓠, HasVelocityLift μ b 𝓑 (fun K => q K) β
 
 variable {μ} {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓑 : Set (Set V)} {ν : ℝ} {δ h : 𝒯 → ℝ}
   {𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)} {N : ℕ} {ρ γ β : ℝ} {v : 𝒯 → V → V}

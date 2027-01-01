@@ -4048,6 +4048,25 @@ If $U$ and $R$ have finite dimension, $\norm{Gv}=0$ only for $v=0$, $\norm{Pq}=0
 The number of equations is the number of unknowns, thus uniqueness is enough. If the data are zero, the sum of the equations with $v=u_h$ and $q=p_h$ gives $Gu_h=0$ and $Tp_h=0$ in norm, so that $u_h=0$ and $\langle Pp_h,Dv\rangle=0$ for every $v$. Then $\norm{Pp_h}=0$.
 \mathlib{real_inner_self_eq_norm_sq, LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Subspace.dual_finrank_eq, Module.finrank_prod}
 \end{proof}
+\begin{lemma}\label{lem:kernelcompl}\lean{exists_forall_norm_eq_zero}
+For a linear map $L$ with values in a space with a seminorm there is a subspace $A_1$ where $\norm{La}=0$ only for $a=0$, and for every $a$ there is $a_1\in A_1$ with $\norm{L(a-a_1)}=0$.
+\end{lemma}
+\begin{proof}
+A complement of the subspace $\{\norm{La}=0\}$.
+\mathlib{Submodule.exists_isCompl}
+\end{proof}
+\begin{theorem}[Right inverse of the divergence]\label{thm:rightinverse}\lean{exists_forall_inner_eq}
+Let $U$ and $R$ have finite dimension, $C\ge0$, and $\norm{Dv}=0$ if $\norm{Gv}=0$. If for every $q\in R$ there is $v\in U$ with $\norm{Pq}^2\le\langle Pq,Dv\rangle$ and $\norm{Gv}\le C\norm{Pq}$, then for every $p\in Y$ there is $v\in U$ with
+\[ \langle Pq,Dv\rangle=\langle Pq,p\rangle\quad\text{for all }q\in R,\qquad\norm{Gv}\le C\norm p . \]
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:kernelcompl} we can restrict $U$ and $R$ to subspaces where $\norm{G\cdot}$ and $\norm{P\cdot}$ are norms. Theorem~\ref{thm:stabex} with $T=0$ gives $v$ and $q_0$ with $\langle Gv,Gw\rangle=\langle Pq_0,Dw\rangle$ for all $w$ and $\langle Pq,Dv\rangle=\langle Pq,p\rangle$ for all $q$. Then $\norm{Gv}^2=\langle Pq_0,p\rangle\le\norm{Pq_0}\norm p$. With the $w$ of the hypothesis for $q_0$
+\[ \norm{Pq_0}^2\le\langle Pq_0,Dw\rangle=\langle Gv,Gw\rangle\le C\norm{Gv}\norm{Pq_0} , \]
+so $\norm{Gv}^2\le C\norm{Gv}\norm p$.
+\uses{existsUnique_stabilized_mixed, exists_forall_norm_eq_zero}
+\mathlib{real_inner_le_norm, abs_real_inner_le_norm}
+\end{proof}
+In Hilbert spaces this is Lemma~\ref{thm:infsupsolve}. Here the inner products are semidefinite.
 \begin{theorem}[Grad-div stabilization]\label{thm:graddiv}\lean{gradDiv_error}
 Let $\gamma>0$, $w$ a discrete velocity with $\langle Ps,De\rangle=0$, and suppose that
 \[ \langle G(u-u_h),Ge\rangle+\gamma\langle D(u-u_h),De\rangle=\langle P(p-p_h),De\rangle . \]
@@ -4144,7 +4163,7 @@ Theorem~\ref{thm:stabtotal} with $c=\sqrt{d/\nu}$.
 \end{proof}
 
 \subsection*{Stable and stabilized pairs}
-\begin{definition}\lean{lagrangeVelocity, miniVelocity, brVelocity, HasVelocityLifting}
+\begin{definition}\lean{lagrangeVelocity, miniVelocity, brVelocity, HasVelocityLift, HasVelocityLifting}
 The spaces of the continuous fields of degree $k$, of the MINI element and of the Bernardi--Raugel element, zero on the faces in $\mathcal B$, are vector spaces. The \emph{inf-sup condition of the continuous problem} for $Q_h$, with constant $\beta$, is: for every $q\in Q_h$ there is $u$ piecewise $C^1$, zero on the faces in $\mathcal B$, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\abs u_1\le\norm q$.
 \uses{IsLagrangeFamily.add_smul}
 \end{definition}
@@ -4561,7 +4580,7 @@ $q\in Q$.
 \begin{lemma}\lean{mem_ker_iff_forall}
 $K$ is the kernel of $v\mapsto b(v,\cdot)$, so it is closed.
 \end{lemma}
-\begin{lemma}\lean{inf_sup_solve}
+\begin{lemma}\label{thm:infsupsolve}\lean{inf_sup_solve}
 Let $\beta>0$ and $\beta\norm q\le\norm{b(\cdot,q)}_{V'}$ for all $q$.
 \begin{enumerate}
 \item For every $g\in Q'$ there is $w\in V$ with $b(w,\cdot)=g$ and $\norm w\le\norm g/\beta$.
@@ -4984,12 +5003,12 @@ $W$ is a real vector space of stresses. The deviatoric part $N:W\to X$, the trac
 \begin{definition}\lean{complianceForm, stressNorm}
 $a(\sigma,\tau)=\frac1{2\mu}\langle N\sigma,N\tau\rangle+\frac1{d(2\mu+d\lambda)}\langle T\sigma,T\tau\rangle$ and $\abs\tau_0^2=\norm{N\tau}^2+\frac1d\norm{T\tau}^2$. In Lean $a$ is the form of elasticity of Section~\ref{sec:elasticity} with other constants.
 \end{definition}
-\begin{lemma}\label{lem:complianceform}\lean{complianceForm_apply, complianceForm_isSymm, complianceForm_self_nonneg, complianceForm_self_bounds, stressNorm_sq, stressNorm_nonneg, norm_le_stressNorm, stressNorm_neg, stressNorm_add_le, sqrt_mul_formNorm_le, norm_le_sqrt_mul_formNorm}
+\begin{lemma}\label{lem:complianceform}\lean{complianceForm_apply, complianceForm_isSymm, complianceForm_self_nonneg, complianceForm_self_bounds, stressNorm_sq, stressNorm_nonneg, norm_le_stressNorm, stressNorm_neg, stressNorm_add_le, exists_norm_eq_stressNorm, sqrt_mul_formNorm_le, norm_le_sqrt_mul_formNorm}
 $a$ is symmetric and $\norm{N\tau}^2\le2\mu\,a(\tau,\tau)\le\abs\tau_0^2$.
 \end{lemma}
 \begin{proof}
 $2\mu\,a(\tau,\tau)=\norm{N\tau}^2+\frac{2\mu}{2\mu+d\lambda}\frac1d\norm{T\tau}^2$.
-\uses{elasticForm_self, formNorm_add_le, elasticForm_apply, elasticForm_isSymm, elasticForm_self_nonneg}
+\uses{inner_prodL2, elasticForm_self, formNorm_add_le, elasticForm_apply, elasticForm_isSymm, elasticForm_self_nonneg}
 \mathlib{real_inner_self_eq_norm_sq}
 \end{proof}
 \begin{theorem}[Existence, uniqueness and stability]\label{thm:stresswell}\lean{stress_well_posed}
@@ -5051,17 +5070,18 @@ $z=w+\tau$, with the $\tau$ of the stability for the projections of $D(\sigma-w)
 \uses{stressNorm_add_le, stressNorm_neg, norm_le_stressNorm, exists_projection}
 \end{proof}
 \begin{theorem}[Stability from stresses without divergence]\label{thm:divfree}\lean{isStableStress_of_divFree}
-Let $DW_h\subset U_h$, $\norm{T\tau}\le C_0\norm{N\tau}$ for the $\tau\in W_h$ with $\norm{D\tau}=0$, and let $R_h$ have finite dimension. Assume that
+Let the discrete spaces have finite dimension, with $DW_h\subset U_h$, $\norm{T\tau}\le C_0\norm{N\tau}$ for the $\tau\in W_h$ with $\norm{D\tau}=0$, and $\norm{D\tau}=0$ for the ones with $\abs\tau_0=0$. Assume that
 \begin{itemize}
-\item for every $v\in U_h$ there is $\tau\in W_h$ with $\langle D\tau,v'\rangle=\langle v,v'\rangle$ for all $v'\in U_h$ and $\abs\tau_0\le A\norm v$;
-\item for every $r\in R_h$ there is $\tau\in W_h$ with $\norm{D\tau}=0$, $\langle N\tau,r'\rangle=\langle r,r'\rangle$ for all $r'\in R_h$ and $\abs\tau_0\le B\norm r$.
+\item for every $v\in U_h$ there is $\tau\in W_h$ with $\norm v^2\le\langle v,D\tau\rangle$ and $\abs\tau_0\le A\norm v$;
+\item for every $r\in R_h$ there is $\tau\in W_h$ with $\norm{D\tau}=0$, $\norm r^2\le\langle r,N\tau\rangle$ and $\abs\tau_0\le B\norm r$.
 \end{itemize}
 Then the spaces are stable with constants $C_0$, $C_1=A(1+B)$ and $C_2=B$.
 \end{theorem}
 \begin{proof}
-Let $\tau_1$ be the stress of $v$ and $t$ the projection of $N\tau_1$ on $R_h$, and let $\tau_2$ be the stress without divergence of $r-t$. Then $\tau_1+\tau_2$ has the divergence of $\tau_1$ and the products of $r$ with $R_h$, and
+Theorem~\ref{thm:rightinverse} gives $\tau_1\in W_h$ with $\langle D\tau_1,v'\rangle=\langle v,v'\rangle$ for all $v'\in U_h$ and $\abs{\tau_1}_0\le A\norm v$. The same theorem on the stresses with $\norm{D\tau}=0$ gives $\tau_2$ with $\langle N\tau_2,r'\rangle=\langle r-N\tau_1,r'\rangle$ for all $r'\in R_h$ and $\abs{\tau_2}_0\le B\norm{r-N\tau_1}$. Then $\tau=\tau_1+\tau_2$, and
 \[ \abs{\tau_1+\tau_2}_0\le A\norm v+B\bigl(\norm r+\norm{N\tau_1}\bigr)\le A(1+B)\norm v+B\norm r . \]
-\uses{norm_le_stressNorm, stressNorm_add_le, exists_projection}
+The norm $\abs\cdot_0$ is $\norm{G\cdot}$ with $G=(N,d^{-1/2}T)$.
+\uses{norm_le_stressNorm, stressNorm_add_le, exists_forall_inner_eq, exists_norm_eq_stressNorm}
 \mathlib{abs_real_inner_le_norm}
 \end{proof}
 The first assumption is the stability of a mixed method for the rows of the stress, without symmetry. The second one comes from the Stokes problem, as shown at the end of the section.
@@ -5086,7 +5106,7 @@ The stress is $Sw=\sum_i(\sigma_i\cdot w)\,o_i$.
 \mathlib{OrthonormalBasis.sum_repr}
 \end{proof}
 \begin{theorem}[Trace and deviatoric part]\label{thm:stresstrace}\lean{IsEquilibrated.trace_le}
-Let the mesh be conforming, $S$ in equilibrium with $f=0$, and let $q=\operatorname{tr}S$ be affine on each simplex and in a space $\mathcal Q$ for which the velocity of the continuous inf-sup condition exists with constant $\beta>0$: there is a continuous $u$, piecewise $C^1$ and zero on the boundary, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\norm{\nabla u}\le\norm q$, where $\nabla u$ is measured with the operator norm. Then
+Let the mesh be conforming, $S$ in equilibrium with $f=0$, and let $q=\operatorname{tr}S$ have a velocity of the continuous inf-sup condition with constant $\beta>0$: there is a continuous $u$, piecewise $C^1$ and zero on the boundary, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\norm{\nabla u}\le\norm q$, where $\nabla u$ is measured with the operator norm. Then
 \[ \beta\,\norm{\operatorname{tr}S}\le d\sqrt d\,\norm{\operatorname{dev}S} . \]
 \end{theorem}
 \begin{proof}
@@ -5096,7 +5116,7 @@ so $\frac1d\norm q^2\le\norm{\operatorname{dev}S}\,\norm{\nabla u}_F\le\norm{\op
 \uses{gradNorm_sq, frob_self, finrank_eq_of_affineBasis, frob_eq_devPart, frob_devPart_left, IsPiecewiseC1.isDisplacement, simplexAverage_smul, simplexAverage_add, BrokenL2.inner_def, meshNorm_sq, frob_self_le_card_mul_sq, inner_gradL, norm_gradOp, IsEquilibrated.continuousOn_stress, simplexAverage_mono, simplexAverage_congr, IsEquilibrated.weak}
 \mathlib{abs_real_inner_le_norm}
 \end{proof}
-Hence $C_0=d\sqrt d/\beta$ and $k=1+d^2/\beta^2$ in Theorem~\ref{thm:stresswell}. The pressures of $\mathcal Q$ have mean zero, and the mean of the trace is fixed by the boundary condition on the displacement: $\tau=I$ in the first equation.
+Hence $C_0=d\sqrt d/\beta$ and $k=1+d^2/\beta^2$ in Theorem~\ref{thm:stresswell}. Such a velocity exists only if $q$ has mean zero, and the mean of the trace is fixed by the boundary condition on the displacement: $\tau=I$ in the first equation.
 \begin{remark}
 The theorem is \cite[Proposition 9.1.1]{BBF} for stresses without divergence, where the constant is not computed.
 \end{remark}
@@ -5147,7 +5167,33 @@ On a common face the difference of the two gradients has only the derivative acr
 \uses{fderiv_eq_of_eq_zero_on_face, inner_velocityStressRow, trace_velocityStressRow, velocityStress_normal}
 \mathlib{ContDiffAt.isSymmSndFDerivAt}
 \end{proof}
-So a velocity with $(\operatorname{div}\varphi,q)=(p,q)$ for the discrete pressures $q$ gives a stress without divergence with $(S_\Omega(\nabla\varphi),q\,\Omega)=(p\,\Omega,q\,\Omega)$.
+\begin{definition}\lean{wedge, affineFamily, skewFamily}
+$a\wedge b$ is the skew-symmetric map $w\mapsto(b\cdot w)\,a-(a\cdot w)\,b$. The affine families are functions on the mesh. For a space $\mathcal Q$ of pressures, affine on each simplex, $\mathcal R(\mathcal Q)$ is the space of the affine families $A$ of skew-symmetric maps such that every entry $v\cdot A_Kw$ is the sum of an element of $\mathcal Q$ and of a constant.
+\end{definition}
+\begin{lemma}\label{lem:wedge}\lean{wedge_apply, adjoint_wedge, frob_wedge_left, norm_wedge_le_one}
+$(a\wedge b)^T=-a\wedge b$, $(a\wedge b):A=a\cdot Ab-b\cdot Aa$, and $\norm{o_i\wedge o_j}\le1$ for an orthonormal basis.
+\end{lemma}
+\begin{proof}
+$Ab=\sum_k(b\cdot o_k)\,Ao_k$. For $i\ne j$, $\abs{(o_i\wedge o_j)w}^2=(o_j\cdot w)^2+(o_i\cdot w)^2\le\abs w^2$.
+\mathlib{InnerProductSpace.adjoint_rankOne, OrthonormalBasis.sum_repr, OrthonormalBasis.sum_sq_inner_right, ContinuousLinearMap.opNorm_le_bound}
+\end{proof}
+\begin{theorem}[The Stokes problem tests the rotations]\label{thm:divfreestress}\lean{exists_divFree_stress}
+Let the mesh, of dimension $d\ge1$, be conforming, and let the velocities $\mathcal V$, zero on the boundary, and the pressures $\mathcal Q$, with mean zero, be stable for the Stokes problem: for every $q\in\mathcal Q$ there is $\varphi\in\mathcal V$ with $\norm q^2\le(q,\operatorname{div}\varphi)$ and $\norm{\nabla\varphi}\le C\norm q$. Let $\mathcal W$ be a space of stresses that contains $S_\Omega(\nabla\varphi)$ and $\Omega$, for all $\varphi\in\mathcal V$ and all the constant skew-symmetric $\Omega$. For every $A\in\mathcal R(\mathcal Q)$ there is $S\in\mathcal W$ with
+\[ \norm A^2\le(A,S),\qquad\norm S\le\frac d2\bigl((d+2)C+\sqrt2\bigr)\norm A , \]
+and $S$ is a sum of stresses $S_\Omega(\nabla\varphi)$ and $\Omega$. The norms are the ones of Frobenius in $L^2$.
+\end{theorem}
+\begin{proof}
+For $p=(i,j)$ let $o_i\cdot Ao_j=q_p+c_p$ with $q_p\in\mathcal Q$ and $c_p$ constant, $\varphi_p$ the velocity of $q_p$, $\Omega_p=o_i\wedge o_j$ and
+\[ S=\frac12\sum_p\bigl(S_{\Omega_p}(\nabla\varphi_p)+c_p\Omega_p\bigr) . \]
+By Lemma~\ref{lem:wedge} $A:\Omega_p=2(q_p+c_p)$, and with Theorem~\ref{thm:velocitystress}
+\[ (A,S)=\sum_p(q_p+c_p,\operatorname{div}\varphi_p+c_p)=\sum_p(q_p,\operatorname{div}\varphi_p)+\norm{c_p}^2\ge\sum_p\norm{q_p}^2+\norm{c_p}^2=\norm A^2 , \]
+because $q_p$ and $\operatorname{div}\varphi_p$ have mean zero, the second one by Theorem~\ref{thm:meshparts}. For the norm,
+\[ \norm S\le\frac12\sum_p(d+2)C\norm{q_p}+\sqrt2\,\norm{c_p}\le\frac12\bigl((d+2)C+\sqrt2\bigr)\sum_p\norm{q_p+c_p} , \]
+and the last sum is at most $d\norm A$ by the Cauchy--Schwarz inequality for $d^2$ terms.
+\uses{frob_self, frob_velocityStress, BrokenL2.norm_sq_eq, inner_skew, norm_wedge_le_one, simplexAverage_smul, adjoint_wedge, simplexAverage_sum, BrokenL2.inner_def, frob_comm, frob_wedge_left, frob_velocityStress_self_le, BrokenL2.norm_sq_le, inner_gradL, wedge_apply, norm_gradOp, norm_eq_brokenNorm, sum_integral_mul_divergence, frob_add_right, simplexAverage_const, frob_smul_right, simplexAverage_congr}
+\mathlib{OrthonormalBasis.sum_sq_inner_right, sq_sum_le_card_mul_sum_sq, norm_sum_le, norm_add_sq_real}
+\end{proof}
+By Theorem~\ref{thm:velocityequil} the stress $S$ has continuous normal components and no divergence: this is the second assumption of Theorem~\ref{thm:divfree}, with $B=\frac d2((d+2)C+\sqrt2)$.
 \begin{remark}
 The analysis of the weak symmetry with a Stokes problem was introduced in dimension two in \cite{FF97}, as reported in \cite[Remark 9.4.1]{BBF}; \cite[Theorem 9.4.2]{BBF} is that case, with the curl. In dimension three \cite[Theorem 9.4.1]{BBF} uses other stresses. The form $S_\Omega$, the same in all dimensions, has no second source: here it is proved directly.
 \end{remark}

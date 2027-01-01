@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Completion
+public import Mathlib.Analysis.Normed.Group.NullSubmodule
 
 /-!
 # Spaces with a semidefinite inner product
@@ -20,6 +21,7 @@ quotient.
 
 * `prodL2`, `inner_prodL2`: a pair of elements as an element of one space.
 * `exists_projection`: the projection on a subspace of finite dimension, with its bound.
+* `exists_forall_norm_eq_zero`: a complement of the kernel of a seminorm.
 -/
 
 @[expose] public section
@@ -58,5 +60,16 @@ theorem exists_projection (S : Submodule ℝ Y) [FiniteDimensional ℝ S] (y : Y
   refine ⟨v, hv, le_of_sq_le_sq ?_ (norm_nonneg _), h2⟩
   rw [← sub_add_cancel y v, norm_add_sq_real, h2 v hv]
   nlinarith [sq_nonneg ‖y - v‖]
+
+/-- **A complement of the kernel of a seminorm**: a subspace where the seminorm `‖L a‖` is a norm,
+and that contains every vector up to one of seminorm zero. -/
+theorem exists_forall_norm_eq_zero {A B : Type*} [AddCommGroup A] [Module ℝ A]
+    [SeminormedAddCommGroup B] [NormedSpace ℝ B] (L : A →ₗ[ℝ] B) : ∃ S : Submodule ℝ A,
+      (∀ a ∈ S, ‖L a‖ = 0 → a = 0) ∧ ∀ a, ∃ s ∈ S, ‖L (a - s)‖ = 0 := by
+  obtain ⟨S, h⟩ := ((nullSubmodule ℝ B).comap L).exists_isCompl
+  refine ⟨S, fun a ha h0 => Submodule.disjoint_def.1 h.disjoint a h0 ha, fun a => ?_⟩
+  obtain ⟨k, hk, s, hs, rfl⟩ := Submodule.mem_sup.1 (h.codisjoint.eq_top ▸ Submodule.mem_top :
+    a ∈ (nullSubmodule ℝ B).comap L ⊔ S)
+  exact ⟨s, hs, by rw [add_sub_cancel_right]; exact hk⟩
 
 end NumericalAnalysis

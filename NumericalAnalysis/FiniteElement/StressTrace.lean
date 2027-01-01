@@ -49,22 +49,22 @@ theorem IsEquilibrated.continuousOn_stress (h : IsEquilibrated b 𝓝 o f S s s'
   rfl
 
 variable [Fintype 𝒯] [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure]
-  {𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)} {β : ℝ}
+  {β : ℝ}
 
-/-- **The trace of a stress without divergence is bounded by the deviatoric part**, if the trace is
-one of the pressures `𝓠` of the inf-sup condition. -/
+/-- **The trace of a stress without divergence is bounded by the deviatoric part**, if the trace has
+a velocity of the inf-sup condition. -/
 theorem IsEquilibrated.trace_le (h : IsEquilibrated b ∅ o 0 S s s') (hb : IsConformingMesh b 𝓑)
-    (hβ : 0 < β) (hl : HasVelocityLifting μ b 𝓑 𝓠 β) {q : 𝒯 → V →ᵃ[ℝ] ℝ} (hq : q ∈ 𝓠)
-    (hS : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)), LinearMap.trace ℝ V (S K x) = q K x) :
-    β * meshNorm μ b (fun K => q K) ≤
+    (hβ : 0 < β) (hl : HasVelocityLift μ b 𝓑 (fun K x => LinearMap.trace ℝ V (S K x)) β) :
+    β * meshNorm μ b (fun K x => LinearMap.trace ℝ V (S K x)) ≤
       Fintype.card κ * √(Fintype.card κ) * gradNorm μ b o fun K x => devPart (S K x) := by
+  set q := fun K x => LinearMap.trace ℝ V (S K x)
   have hG0 : ∀ A, 0 ≤ gradNorm μ b o A := fun _ => Real.sqrt_nonneg _
-  have hq0 : 0 ≤ meshNorm μ b fun K => q K := Real.sqrt_nonneg _
+  have hq0 : 0 ≤ meshNorm μ b q := Real.sqrt_nonneg _
   rcases isEmpty_or_nonempty 𝒯 with h𝒯 | ⟨⟨K₀⟩⟩
-  · have h1 : meshNorm μ b (fun K => q K) = 0 := by simp [meshNorm, brokenNorm]
+  · have h1 : meshNorm μ b q = 0 := by simp [meshNorm, brokenNorm]
     rw [h1, mul_zero]
     exact mul_nonneg (by positivity) (hG0 _)
-  obtain ⟨u, u', hu, hu0, hdiv, hU⟩ := hl q hq
+  obtain ⟨u, u', hu, hu0, hdiv, hU⟩ := hl
   have hSc := h.continuousOn_stress
   -- the deviatoric part and the gradient of the velocity, in the space with the product `A : B`
   let A : brokenContinuous b (V →L[ℝ] V) := ⟨fun K x => devPart (S K x), fun K =>
@@ -76,16 +76,16 @@ theorem IsEquilibrated.trace_le (h : IsEquilibrated b ∅ o 0 S s s') (hb : IsCo
   have hd0 : (0 : ℝ) < Fintype.card κ := by
     rw [← hd, finrank_eq_of_affineBasis (b K₀)]
     positivity
-  have hqc : ∀ K, Continuous (q K) := fun K => (q K).continuous_of_finiteDimensional
   have hwork := h.weak (𝓓 := 𝓑) μ (by rwa [Set.union_empty]) (hu.isDisplacement hu0)
   have h1 : ⟪gradOp μ b o 1 A, gradOp μ b o 1 B⟫_ℝ =
-      -(1 / Fintype.card κ * meshNorm μ b (fun K => q K) ^ 2) := by
+      -(1 / Fintype.card κ * meshNorm μ b q ^ 2) := by
     rw [meshNorm_sq, ← hdiv, eq_neg_iff_add_eq_zero, ← hwork, BrokenL2.inner_def, mul_sum,
       ← sum_add_distrib]
     refine sum_congr rfl fun K _ => ?_
     have hc : ContinuousOn (fun x => q K x * LinearMap.trace ℝ V (u' K x))
         (convexHull ℝ (Set.range (b K))) :=
-      (hqc K).continuousOn.mul ((traceL V).continuous.comp_continuousOn (hu.continuousOn K))
+      ((traceL V).continuous.comp_continuousOn (hSc K)).mul
+        ((traceL V).continuous.comp_continuousOn (hu.continuousOn K))
     rw [mul_left_comm, ← mul_add, ← smul_eq_mul (1 / (Fintype.card κ : ℝ)), ← simplexAverage_smul,
       ← simplexAverage_add (((gradOp μ b o 1 A).property K).inner (𝕜 := ℝ)
         ((gradOp μ b o 1 B).property K)) (hc.fun_const_smul _)]
@@ -93,13 +93,13 @@ theorem IsEquilibrated.trace_le (h : IsEquilibrated b ∅ o 0 S s s') (hb : IsCo
     have h2 := (inner_gradL (o := o) zero_le_one (devPart (S K x)) (u' K x)).trans (one_mul _)
     change ⟪gradL o 1 (devPart (S K x)), gradL o 1 (u' K x)⟫_ℝ + 1 / Fintype.card κ *
       (q K x * LinearMap.trace ℝ V (u' K x)) = frob o (S K x) (u' K x) - ⟪(0 : V), u x⟫_ℝ
-    rw [h2, inner_zero_left, sub_zero, frob_eq_devPart, ← frob_devPart_left, hS K x hx, hd]
+    rw [h2, inner_zero_left, sub_zero, frob_eq_devPart, ← frob_devPart_left, hd]
     change frob o _ _ + _ = _
     ring
   have h2 := abs_real_inner_le_norm (gradOp μ b o 1 A) (gradOp μ b o 1 B)
   rw [h1, abs_neg, abs_of_nonneg (by positivity), norm_gradOp zero_le_one, norm_gradOp zero_le_one,
     Real.sqrt_one, one_mul, one_mul] at h2
-  have h3 : β * gradNorm μ b o B.val ≤ √(Fintype.card κ) * meshNorm μ b fun K => q K := by
+  have h3 : β * gradNorm μ b o B.val ≤ √(Fintype.card κ) * meshNorm μ b q := by
     refine le_of_sq_le_sq ?_ (by positivity)
     rw [mul_pow, mul_pow, Real.sq_sqrt hd0.le, gradNorm_sq, meshNorm_sq]
     refine le_trans ?_ (mul_le_mul_of_nonneg_left hU hd0.le)
@@ -121,8 +121,8 @@ theorem IsEquilibrated.trace_le (h : IsEquilibrated b ∅ o 0 S s s') (hb : IsCo
     have h5 := mul_le_mul_of_nonneg_left h2 (by positivity : 0 ≤ β * Fintype.card κ)
     have h6 := mul_le_mul_of_nonneg_left h3
       (mul_nonneg hd0.le (hG0 A.val) : 0 ≤ Fintype.card κ * gradNorm μ b o A.val)
-    have h7 : β * (Fintype.card κ : ℝ) * (1 / Fintype.card κ * meshNorm μ b (fun K => q K) ^ 2) =
-        β * meshNorm μ b (fun K => q K) * meshNorm μ b fun K => q K := by
+    have h7 : β * (Fintype.card κ : ℝ) * (1 / Fintype.card κ * meshNorm μ b q ^ 2) =
+        β * meshNorm μ b q * meshNorm μ b q := by
       field_simp
     rw [h7] at h5
     change _ ≤ _ * gradNorm μ b o A.val * _

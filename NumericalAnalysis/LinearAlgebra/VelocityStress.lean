@@ -219,4 +219,45 @@ theorem frob_velocityStress_self_le [Nonempty κ] (hΩ : ContinuousLinearMap.adj
     (by positivity : 0 ≤ d + 2)
   linarith
 
+omit [FiniteDimensional ℝ V] [Fintype κ] in
+/-- **The elementary skew-symmetric map** `a ∧ b`: `w ↦ (b · w) a - (a · w) b`. -/
+noncomputable def wedge (a b : V) : V →L[ℝ] V :=
+  InnerProductSpace.rankOne ℝ a b - InnerProductSpace.rankOne ℝ b a
+
+omit [FiniteDimensional ℝ V] [Fintype κ] in
+theorem wedge_apply (a b w : V) : wedge a b w = ⟪b, w⟫_ℝ • a - ⟪a, w⟫_ℝ • b := rfl
+
+omit [Fintype κ] in
+theorem adjoint_wedge (a b : V) : ContinuousLinearMap.adjoint (wedge a b) = -wedge a b := by
+  rw [wedge, map_sub, InnerProductSpace.adjoint_rankOne, InnerProductSpace.adjoint_rankOne, neg_sub]
+
+omit [FiniteDimensional ℝ V] in
+/-- The product with an elementary map gives the difference of two entries. -/
+theorem frob_wedge_left (a b : V) (A : V →L[ℝ] V) :
+    frob o (wedge a b) A = ⟪a, A b⟫_ℝ - ⟪b, A a⟫_ℝ := by
+  have h : ∀ a b : V, ∑ k, ⟪b, o k⟫_ℝ * ⟪a, A (o k)⟫_ℝ = ⟪a, A b⟫_ℝ := fun a b => by
+    conv_rhs => rw [← o.sum_repr b, map_sum, inner_sum]
+    exact sum_congr rfl fun k _ => by
+      rw [map_smul, real_inner_smul_right, o.repr_apply_apply, real_inner_comm b]
+  rw [← h a b, ← h b a, ← sum_sub_distrib]
+  exact sum_congr rfl fun k _ => by
+    rw [wedge_apply, inner_sub_left, real_inner_smul_left, real_inner_smul_left]
+
+omit [FiniteDimensional ℝ V] in
+theorem norm_wedge_le_one (i j : κ) : ‖wedge (o i) (o j)‖ ≤ 1 := by
+  classical
+  refine ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun w => ?_
+  rw [one_mul, wedge_apply]
+  rcases eq_or_ne i j with rfl | h
+  · rw [sub_self, norm_zero]
+    exact norm_nonneg w
+  refine le_of_sq_le_sq ?_ (norm_nonneg w)
+  have h1 := sum_le_univ_sum_of_nonneg (s := {i, j}) (f := fun k => ⟪o k, w⟫_ℝ ^ 2)
+    fun k => sq_nonneg _
+  rw [o.sum_sq_inner_right, sum_pair h] at h1
+  rw [norm_sub_sq_real, norm_smul, norm_smul, o.norm_eq_one, o.norm_eq_one, real_inner_smul_left,
+    real_inner_smul_right, o.inner_eq_zero h, mul_one, mul_one, Real.norm_eq_abs, Real.norm_eq_abs,
+    sq_abs, sq_abs]
+  linarith
+
 end NumericalAnalysis

@@ -6,6 +6,7 @@ Authors: Alessio Fumagalli
 module
 
 public import NumericalAnalysis.Analysis.Inequalities
+public import NumericalAnalysis.Analysis.InnerProductSpace.Semidefinite
 
 /-!
 # Errors of stabilized mixed methods for the Stokes problem
@@ -22,6 +23,7 @@ without Sobolev spaces. The form is `⟪G u, G v⟫ - ⟪P p, D v⟫ + ⟪P q, D
   spaces is stable.
 * `stabilized_mixed_error_total`: the same for the differences from the exact solution.
 * `existsUnique_stabilized_mixed`: existence and uniqueness of the discrete solution.
+* `exists_forall_inner_eq`: a right inverse of the divergence from the discrete inf-sup condition.
 * `gradDiv_error`: with the grad-div stabilization the error of the velocity does not have the
   inverse of the viscosity in front of the error of the pressure.
 -/
@@ -214,5 +216,59 @@ theorem gradDiv_error {u w uh : U} {p r ph : R} {γ : ℝ} (hγ : 0 < γ)
     nlinarith
   rw [← hy]
   nlinarith [sq_nonneg (‖G η‖ - ‖G e‖), sq_nonneg (√γ * ‖D η‖ + ‖P θ‖ / √γ - y)]
+
+/-- **A right inverse from the discrete inf-sup condition**, with the same constant: a `v` whose
+`D v` has the products of any `p` with the discrete pressures. -/
+theorem exists_forall_inner_eq [FiniteDimensional ℝ U] [FiniteDimensional ℝ R] {C : ℝ}
+    (hC : 0 ≤ C) (hGD : ∀ v, ‖G v‖ = 0 → ‖D v‖ = 0)
+    (hs : ∀ q, ∃ v, ‖P q‖ ^ 2 ≤ ⟪P q, D v⟫_ℝ ∧ ‖G v‖ ≤ C * ‖P q‖) (p : Y) :
+    ∃ v, (∀ q, ⟪P q, D v⟫_ℝ = ⟪P q, p⟫_ℝ) ∧ ‖G v‖ ≤ C * ‖p‖ := by
+  -- complements of the kernels of the seminorms
+  obtain ⟨U₁, hU, hU'⟩ := exists_forall_norm_eq_zero G
+  obtain ⟨R₁, hR, hR'⟩ := exists_forall_norm_eq_zero P
+  have h0 : ∀ y z : Y, ‖z‖ = 0 → ⟪y, z⟫_ℝ = 0 := fun y z hz => abs_nonpos_iff.1
+    ((abs_real_inner_le_norm _ _).trans_eq (by rw [hz, mul_zero]))
+  have h0' : ∀ y z : X, ‖z‖ = 0 → ⟪y, z⟫_ℝ = 0 := fun y z hz => abs_nonpos_iff.1
+    ((abs_real_inner_le_norm _ _).trans_eq (by rw [hz, mul_zero]))
+  have hD : ∀ (y : Y) {v w : U}, ‖G (v - w)‖ = 0 → ⟪y, D v⟫_ℝ = ⟪y, D w⟫_ℝ := fun y v w h => by
+    rw [← sub_eq_zero, ← inner_sub_right, ← map_sub, h0 _ _ (hGD _ h)]
+  have hG : ∀ (x : X) {v w : U}, ‖G (v - w)‖ = 0 → ⟪x, G v⟫_ℝ = ⟪x, G w⟫_ℝ := fun x v w h => by
+    rw [← sub_eq_zero, ← inner_sub_right, ← map_sub, h0' _ _ h]
+  obtain ⟨z, ⟨h1, h2⟩, -⟩ := existsUnique_stabilized_mixed (G := G ∘ₗ U₁.subtype)
+    (D := D ∘ₗ U₁.subtype) (P := P ∘ₗ R₁.subtype) (T := (0 : R₁ →ₗ[ℝ] ℝ)) (C₁ := 0)
+    (fun v h => Subtype.ext (hU v v.property h)) (fun q h => Subtype.ext (hR q q.property h))
+    (fun q => by
+      obtain ⟨v, hv, -⟩ := hs q
+      obtain ⟨v₁, hv₁, h⟩ := hU' v
+      exact ⟨⟨v₁, hv₁⟩, by rw [zero_mul, zero_mul, add_zero]; exact hv.trans_eq (hD _ h)⟩)
+    0 ((innerₗ Y p) ∘ₗ P ∘ₗ R₁.subtype)
+  replace h1 : ∀ w, ⟪G z.1, G w⟫_ℝ = ⟪P z.2, D w⟫_ℝ := fun w => by
+    obtain ⟨w₁, hw₁, h⟩ := hU' w
+    rw [hG _ h, hD _ h]
+    exact sub_eq_zero.1 (h1 ⟨w₁, hw₁⟩)
+  replace h2 : ∀ q, ⟪P q, D z.1⟫_ℝ = ⟪P q, p⟫_ℝ := fun q => by
+    obtain ⟨q₁, hq₁, h⟩ := hR' q
+    have h3 : ⟪P q₁, D z.1⟫_ℝ + 0 * 0 = ⟪p, P q₁⟫_ℝ := h2 ⟨q₁, hq₁⟩
+    have h4 : ∀ y, ⟪P q, y⟫_ℝ = ⟪P q₁, y⟫_ℝ := fun y => by
+      rw [← sub_eq_zero, ← inner_sub_left, ← map_sub, real_inner_comm, h0 _ _ h]
+    rw [h4, h4, real_inner_comm p, ← h3, mul_zero, add_zero]
+  refine ⟨z.1, h2, ?_⟩
+  obtain ⟨w, hw, hw'⟩ := hs z.2
+  have h3 := h1 z.1
+  rw [h2, real_inner_self_eq_norm_sq] at h3
+  have h4 := real_inner_le_norm (P z.2) p
+  have h5 := real_inner_le_norm (G z.1) (G w)
+  rw [h1] at h5
+  have h6 : ‖P z.2‖ ≤ C * ‖G z.1‖ := by
+    rcases (norm_nonneg (P z.2)).eq_or_lt with h | h
+    · rw [← h]; positivity
+    · refine le_of_mul_le_mul_right ?_ h
+      have h7 := mul_le_mul_of_nonneg_left hw' (norm_nonneg (G z.1))
+      linarith
+  rcases (norm_nonneg (G z.1)).eq_or_lt with h | h
+  · rw [← h]; positivity
+  · refine le_of_mul_le_mul_right ?_ h
+    have h7 := mul_le_mul_of_nonneg_right h6 (norm_nonneg p)
+    linarith
 
 end NumericalAnalysis

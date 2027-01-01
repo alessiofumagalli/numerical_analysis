@@ -27,7 +27,9 @@ goes to infinity for an incompressible material.
 ## Main results
 
 * `stress_well_posed`: existence, uniqueness and stability in Hilbert spaces.
-* `existsUnique_stress`: existence and uniqueness of the discrete solution.
+* `isStableStress_of_divFree`: stability from two inf-sup conditions, where the one of the rotations
+  uses stresses without divergence.
+* `IsStableStress.existsUnique`: existence and uniqueness of the discrete solution.
 * `IsStableStress.stress_error`: the error of the deviatoric part has constant one, the one of the
   trace has the constant of the inequality between trace and deviatoric part.
 * `IsStableStress.multiplier_error`: error of the displacement and of the rotation.
@@ -292,14 +294,27 @@ theorem IsStableStress.multiplier_error (hs : IsStableStress N T D d Wh Uh Rh C�
     rw [norm_zero, mul_zero, zero_add] at h3
     exact finish (norm_nonneg _) ((le_abs_self _).trans h4) h3 hs.asym_nonneg
 
-/-- **Stability from the Stokes problem**: a stress with the given divergence, whatever its
-asymmetry, is corrected with a stress without divergence. -/
-theorem isStableStress_of_divFree [FiniteDimensional ℝ Rh] (hd : 0 ≤ d) {A B : ℝ} (hC₀ : 0 ≤ C₀)
-    (hA : 0 ≤ A) (hB : 0 ≤ B) (hmem : ∀ τ ∈ Wh, D τ ∈ Uh)
-    (htr : ∀ τ ∈ Wh, ‖D τ‖ = 0 → ‖T τ‖ ≤ C₀ * ‖N τ‖)
-    (hdiv : ∀ v ∈ Uh, ∃ τ ∈ Wh, (∀ v' ∈ Uh, ⟪D τ, v'⟫_ℝ = ⟪v, v'⟫_ℝ) ∧
-      stressNorm N T d τ ≤ A * ‖v‖)
-    (hasym : ∀ r ∈ Rh, ∃ τ ∈ Wh, ‖D τ‖ = 0 ∧ (∀ r' ∈ Rh, ⟪N τ, r'⟫_ℝ = ⟪r, r'⟫_ℝ) ∧
+/-- The norm of a stress is the norm of a linear map. -/
+theorem exists_norm_eq_stressNorm (N : W →ₗ[ℝ] X) (T : W →ₗ[ℝ] Y) (hd : 0 ≤ d) :
+    ∃ G : W →ₗ[ℝ] WithLp 2 (SeparationQuotient X × SeparationQuotient Y),
+      ∀ τ, ‖G τ‖ = stressNorm N T d τ := by
+  refine ⟨prodL2 X Y ∘ₗ N.prod ((√d)⁻¹ • T), fun τ => ?_⟩
+  rw [stressNorm, ← Real.sqrt_sq (norm_nonneg _), ← real_inner_self_eq_norm_sq]
+  congr 1
+  refine (inner_prodL2 _ _).trans ?_
+  change ⟪N τ, N τ⟫_ℝ + ⟪(√d)⁻¹ • T τ, (√d)⁻¹ • T τ⟫_ℝ = _
+  rw [real_inner_smul_left, real_inner_smul_right, real_inner_self_eq_norm_sq,
+    real_inner_self_eq_norm_sq, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt hd]
+  ring
+
+/-- **Stability from two inf-sup conditions**: one for the displacements, with any asymmetry, and
+one for the rotations, with stresses without divergence that come from the Stokes problem. -/
+theorem isStableStress_of_divFree [FiniteDimensional ℝ Wh] [FiniteDimensional ℝ Uh]
+    [FiniteDimensional ℝ Rh] (hd : 0 ≤ d) {A B : ℝ} (hC₀ : 0 ≤ C₀) (hA : 0 ≤ A) (hB : 0 ≤ B)
+    (hmem : ∀ τ ∈ Wh, D τ ∈ Uh) (htr : ∀ τ ∈ Wh, ‖D τ‖ = 0 → ‖T τ‖ ≤ C₀ * ‖N τ‖)
+    (hD : ∀ τ ∈ Wh, stressNorm N T d τ = 0 → ‖D τ‖ = 0)
+    (hdiv : ∀ v ∈ Uh, ∃ τ ∈ Wh, ‖v‖ ^ 2 ≤ ⟪v, D τ⟫_ℝ ∧ stressNorm N T d τ ≤ A * ‖v‖)
+    (hasym : ∀ r ∈ Rh, ∃ τ ∈ Wh, ‖D τ‖ = 0 ∧ ‖r‖ ^ 2 ≤ ⟪r, N τ⟫_ℝ ∧
       stressNorm N T d τ ≤ B * ‖r‖) :
     IsStableStress N T D d Wh Uh Rh C₀ (A * (1 + B)) B where
   trace_nonneg := hC₀
@@ -308,21 +323,34 @@ theorem isStableStress_of_divFree [FiniteDimensional ℝ Rh] (hd : 0 ≤ d) {A B
   div_mem := hmem
   trace_le := htr
   exists_stress v hv r hr := by
-    obtain ⟨τ₁, h₁, h1, h2⟩ := hdiv v hv
-    obtain ⟨t, ht, htn, ht'⟩ := exists_projection Rh (N τ₁)
-    obtain ⟨τ₂, h₂, h3, h4, h5⟩ := hasym (r - t) (Rh.sub_mem hr ht)
-    refine ⟨τ₁ + τ₂, Wh.add_mem h₁ h₂, fun v' h => ?_, fun r' h => ?_, ?_⟩
-    · have h6 : ⟪D τ₂, v'⟫_ℝ = 0 := abs_nonpos_iff.1
-        ((abs_real_inner_le_norm _ _).trans_eq (by rw [h3, zero_mul]))
-      rw [map_add, inner_add_left, h6, add_zero, h1 v' h]
-    · have h6 := ht' r' h
-      rw [inner_sub_left] at h6
-      rw [map_add, inner_add_left, h4 r' h, inner_sub_left]
-      linarith
-    · have h6 : ‖r - t‖ ≤ ‖r‖ + A * ‖v‖ := (norm_sub_le _ _).trans (add_le_add_right
-        (htn.trans ((norm_le_stressNorm hd τ₁).trans h2)) _)
-      have h7 := mul_le_mul_of_nonneg_left h6 hB
-      have h8 := stressNorm_add_le (N := N) (T := T) hd τ₁ τ₂
+    obtain ⟨G, hG⟩ := exists_norm_eq_stressNorm N T hd
+    obtain ⟨τ₁, h1, h2⟩ := exists_forall_inner_eq (G := G ∘ₗ Wh.subtype) (D := D ∘ₗ Wh.subtype)
+      (P := Uh.subtype) hA (fun τ h => hD τ τ.property ((hG τ).symm.trans h))
+      (fun v => by
+        obtain ⟨τ, hτ, h1, h2⟩ := hdiv v v.property
+        exact ⟨⟨τ, hτ⟩, h1, (hG τ).trans_le h2⟩) v
+    replace h2 : stressNorm N T d τ₁ ≤ A * ‖v‖ := (hG τ₁).symm.trans_le h2
+    -- the stresses without divergence
+    let W₀ := Wh ⊓ (nullSubmodule ℝ U).comap D
+    obtain ⟨τ₂, h3, h4⟩ := exists_forall_inner_eq (G := G ∘ₗ W₀.subtype) (D := N ∘ₗ W₀.subtype)
+      (P := Rh.subtype) hB (fun τ h => le_antisymm ((norm_le_stressNorm hd (τ : W)).trans_eq
+        ((hG τ).symm.trans h)) (norm_nonneg _))
+      (fun r => by
+        obtain ⟨τ, hτ, h0, h1, h2⟩ := hasym r r.property
+        exact ⟨⟨τ, hτ, h0⟩, h1, (hG τ).trans_le h2⟩) (r - N τ₁)
+    replace h4 : stressNorm N T d τ₂ ≤ B * ‖r - N τ₁‖ := (hG τ₂).symm.trans_le h4
+    refine ⟨τ₁ + τ₂, Wh.add_mem τ₁.property τ₂.property.1, fun v' h => ?_, fun r' h => ?_, ?_⟩
+    · have h5 : ⟪D τ₂, v'⟫_ℝ = 0 := abs_nonpos_iff.1 ((abs_real_inner_le_norm _ _).trans_eq
+        (by rw [show ‖D τ₂‖ = 0 from τ₂.property.2, zero_mul]))
+      have h6 : ⟪v', D τ₁⟫_ℝ = ⟪v', v⟫_ℝ := h1 ⟨v', h⟩
+      rw [map_add, inner_add_left, h5, add_zero, real_inner_comm, h6, real_inner_comm]
+    · have h5 : ⟪r', N τ₂⟫_ℝ = ⟪r', r - N τ₁⟫_ℝ := h3 ⟨r', h⟩
+      rw [map_add, real_inner_comm, inner_add_right, h5, inner_sub_right, real_inner_comm r']
+      ring
+    · have h5 : ‖r - N τ₁‖ ≤ ‖r‖ + A * ‖v‖ := (norm_sub_le _ _).trans
+        (add_le_add_right ((norm_le_stressNorm hd (τ₁ : W)).trans h2) _)
+      have h6 := mul_le_mul_of_nonneg_left h5 hB
+      have h7 := stressNorm_add_le (N := N) (T := T) hd τ₁ τ₂
       linarith
 
 /-- **The interpolant** of the error estimates, from any discrete stress `w`. -/
