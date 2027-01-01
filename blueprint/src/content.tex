@@ -3193,6 +3193,67 @@ The average on a segment is $\int_0^1f(p_0+t(p_1-p_0))\,dt$, so the integrals on
 The elements are in \cite{Nedelec80} and \cite{Nedelec86}; those of lowest order of the first kind are the Whitney forms of degree one \cite{Whitney,Bossavit}. See also \cite[Section 2.3.2]{BBF}, \cite[Chapter 7]{Arnold}, and the pages on the N\'ed\'elec elements in \cite{DefElement}. The duality between the two kinds is the same as between RT0 and BDM1. The estimates in the maximum norm need no Sobolev spaces; the explicit constants have no second source.
 \end{remark}
 
+\section{Regge elements}\label{sec:regge}
+The setting is the one of Section~\ref{sec:nedelec}. $g$ is a symmetric bilinear form on $X$, for example a metric or the strain of a displacement. Its \emph{tangential part} on a face is its restriction to the vectors tangent to the face. The conforming fields of forms have continuous tangential part. The algebraic results hold at each point, so they also apply to fields of any degree: such a field is given by its components $x\mapsto g(x)(b_j-b_i,b_j-b_i)$ on the edges.
+\begin{theorem}[Tangential part]\label{thm:reggetrace}\lean{eq_of_edges}
+Let $p_i$ be points of $X$, and let $g$, $g'$ be symmetric with $g(p_j-p_i,p_j-p_i)=g'(p_j-p_i,p_j-p_i)$ for all $i,j$. Then $g=g'$ on the vectors spanned by the differences $p_j-p_i$.
+\end{theorem}
+\begin{proof}
+For a symmetric form $2g(p_i-p_j,p_k-p_l)$ is the combination
+\[ g(e_{jk},e_{jk})+g(e_{il},e_{il})-g(e_{jl},e_{jl})-g(e_{ik},e_{ik}),\qquad e_{ij}=p_j-p_i, \]
+so $g$ and $g'$ are equal on the differences, and by linearity on the vectors that they span.
+\end{proof}
+\begin{definition}\lean{reggeForm}
+For numbers $m_{ij}$ let
+\[ g_m=-\frac12\sum_{i,j}m_{ij}\,d\lambda_i\otimes d\lambda_j . \]
+It is $-\frac12$ times the derivative of the edge field $E_m$.
+\end{definition}
+\begin{theorem}[Unisolvence]\label{thm:regge}\lean{reggeForm_symm, reggeForm_edge, eq_reggeForm, existsUnique_regge}
+Let $m_{ij}=m_{ji}$ and $m_{ii}=0$. Then $g_m$ is the only symmetric form with $g(b_j-b_i,b_j-b_i)=m_{ij}$ for all $i,j$.
+\end{theorem}
+\begin{proof}
+$d\lambda_k(b_j-b_i)=\delta_{jk}-\delta_{ik}$, so $g_m(b_j-b_i,b_j-b_i)=-\frac12(m_{jj}-m_{ij}-m_{ji}+m_{ii})=m_{ij}$. The uniqueness is Theorem~\ref{thm:reggetrace} with the vertices of the simplex.
+\uses{eq_of_edges, edgeFieldDeriv_sub_eq, coord_linear_sub, reggeForm.congr_simp, edgeFieldDeriv_apply}
+\end{proof}
+In dimension $d$ the symmetric forms have $\frac{d(d+1)}2$ components, as many as the edges of the simplex.
+\begin{definition}\lean{reggeDof, reggeInterp}
+The interpolant of a field $g$ is the form $I_Kg=g_m$ with
+\[ m_{ij}=\int_0^1g\bigl(b_i+t(b_j-b_i)\bigr)(b_j-b_i,b_j-b_i)\,dt . \]
+\end{definition}
+\begin{lemma}\lean{reggeDof_self, reggeDof_symm, reggeInterp_symm, reggeInterp_edge, reggeInterp_const}
+$I_Kg$ is symmetric with the values $m_{ij}$ on the edges, and $I_Kg=g$ if $g$ is constant.
+\end{lemma}
+\begin{proof}
+The change of variable $t\mapsto1-t$ gives $m_{ji}=m_{ij}$.
+\uses{eq_reggeForm, integral_edgeTrace_symm, reggeForm_edge, reggeForm_symm}
+\end{proof}
+\begin{theorem}[Conformity]\lean{reggeInterp_trace_eq}
+Let two simplices $K$, $K'$ have a common face, and let $g$, $g'$ be fields on them with the same tangential part on the face. Then $I_Kg$ and $I_{K'}g'$ have the same tangential part on it.
+\end{theorem}
+\begin{proof}
+The edges of the face are common to the two simplices, and so are their numbers $m_{ij}$. Use Theorem~\ref{thm:reggetrace}.
+\uses{eq_of_edges, reggeInterp_edge, reggeInterp_symm}
+\end{proof}
+\begin{theorem}[Error]\lean{norm_reggeForm_le, norm_reggeInterp_sub_le}
+If $\abs{m_{ij}}\le M$, then $\norm{g_m}\le\frac M2D^2$ with $D=\sum_i\norm{d\lambda_i}$. Let $g$ be symmetric with Lipschitz constant $L$ on $K$, and let $h$ bound the lengths of the edges. In every point $x\in K$
+\[ \norm{I_Kg-g(x)}\le\frac L2h(hD)^2 . \]
+\end{theorem}
+\begin{proof}
+The constant form $g(x)$ is preserved, so the error is $g_m$ with the numbers $m_{ij}$ of $g-g(x)$, which are at most $Lh\cdot h^2$.
+\uses{eq_reggeForm, abs_edgeTrace_sub_le, continuousOn_edgeTrace, continuousOn_of_lipschitz, edgeFieldDeriv_apply}
+\end{proof}
+\begin{theorem}[Commuting diagram]\label{thm:reggestrain}\lean{reggeInterp_strain}
+Let $u:X\to X^*$ be of class $C^1$ on $K$, with strain $\varepsilon(u)(v,w)=\frac12\bigl(u'(v)w+u'(w)v\bigr)$, and let $I_1u$ be its linear interpolant. Then
+\[ I_K\varepsilon(u)=\varepsilon(I_1u) . \]
+\end{theorem}
+\begin{proof}
+On the edge with $e=b_j-b_i$ the function $t\mapsto u(b_i+te)e$ has derivative $u'(e)e=\varepsilon(u)(e,e)$, so $m_{ij}=(u(b_j)-u(b_i))e$. This is $\varepsilon(I_1u)(e,e)$, because $(I_1u)'(e)=u(b_j)-u(b_i)$. Use Theorem~\ref{thm:regge}.
+\uses{vertexAffine_vertex, eq_reggeForm, edge_mem, continuousOn_edgeTrace, fderiv_affineMap, vertexAffine_apply}
+\end{proof}
+\begin{remark}
+Regge \cite{Regge61} described a metric with the lengths of the edges of a triangulation. The basis $d\lambda_i\odot d\lambda_j$ of the constant forms is in \cite{Christiansen04}, and the interpretation as a finite element in \cite{Christiansen11}. The elements of any degree and dimension are in the thesis of Li \cite{Li18}, where the error is in Sobolev norms with a constant not computed; see also \cite{GNSW23} and the page on the Regge element in \cite{DefElement}. The explicit constant has no second source. The degrees of freedom for higher degree are not done here.
+\end{remark}
+
 \section{The Crouzeix--Raviart element}\label{sec:cr}
 The simplex $K$ has dimension $d\ge1$ and vertices $b_i$, $i=0,\dots,d$; $F_i$ is the face opposite to $b_i$ and $\lambda_i$ are the barycentric coordinates. The bar denotes the average, $\bar u_{F_i}$ on a face and $\bar u_K$ on the simplex. In Lean
 $d=n+1$, and the values are in a Banach space.
@@ -6227,5 +6288,10 @@ Theorem 15.6.
 \bibitem{Reissner50} E.~Reissner, On a variational theorem in elasticity, \emph{J. Math. Phys.} 29 (1950), 90--95.
 \bibitem{ABD84} D.~N.~Arnold, F.~Brezzi, J.~Douglas, PEERS: a new mixed finite element for plane elasticity, \emph{Japan J. Appl. Math.} 1 (1984), 347--367.
 \bibitem{AFW07} D.~N.~Arnold, R.~S.~Falk, R.~Winther, Mixed finite element methods for linear elasticity with weakly imposed symmetry, \emph{Math. Comp.} 76 (2007), 1699--1723.
+\bibitem{Regge61} T.~Regge, General relativity without coordinates, \emph{Nuovo Cimento} 19 (1961), 558--571, doi:10.1007/BF02733251.
+\bibitem{Christiansen04} S.~H.~Christiansen, A characterization of second-order differential operators on finite element spaces, \emph{Math. Models Methods Appl. Sci.} 14 (2004), 1881--1892.
+\bibitem{Christiansen11} S.~H.~Christiansen, On the linearization of Regge calculus, \emph{Numer. Math.} 119 (2011), 613--640, arXiv:1106.4266.
+\bibitem{Li18} L.~Li, \emph{Regge Finite Elements with Applications in Solid Mechanics and Relativity}, PhD thesis, University of Minnesota, 2018, \texttt{https://www-users.cse.umn.edu/\string~arnold/papers/LiThesis.pdf}.
+\bibitem{GNSW23} J.~Gopalakrishnan, M.~Neunteufel, J.~Sch\"oberl, M.~Wardetzky, Analysis of curvature approximations via covariant curl and incompatibility for Regge metrics, arXiv:2206.09343.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}
