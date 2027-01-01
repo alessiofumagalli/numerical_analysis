@@ -90,6 +90,51 @@ theorem reggeInterp_twoMesh (c : AffineBasis (Fin (n + 2)) ℝ V) (g : V → V �
     (fun _ _ _ _ => rfl) hu hu
   rw [twoMesh_of_ne c false (Fin.succAbove_ne _ i), twoMesh_of_ne c true (Fin.succAbove_ne _ i)]
 
+/-- **The tangential part is enough**: two metrics that differ by a multiple of the product of the
+normal components have interpolants with the same values on the common face. -/
+theorem reggeInterp_normal (c : AffineBasis (Fin (n + 2)) ℝ V) (g : V → V →L[ℝ] V →L[ℝ] ℝ)
+    (t : V → ℝ) {u : V} (hu : u ∈ vectorSpan ℝ (meshFace (twoMesh c) false 0)) :
+    reggeInterp (twoMesh c false) g u u = reggeInterp (twoMesh c true) (fun x => g x + t x •
+      (c.coord 0).linear.toContinuousLinearMap.smulRight
+        (c.coord 0).linear.toContinuousLinearMap) u u := by
+  have h0 : ∀ v ∈ vectorSpan ℝ (meshFace (twoMesh c) false 0), (c.coord 0).linear v = 0 := by
+    intro v hv
+    refine (Submodule.span_le (p := LinearMap.ker (c.coord 0).linear)).2 ?_ hv
+    rintro _ ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩
+    have h1 (i : Fin (n + 1)) : c.coord 0 ((twoMesh c false ∘ Fin.succAbove 0) i) = 0 := by
+      rw [Function.comp_apply, twoMesh_of_ne c false (Fin.succAbove_ne _ i)]
+      exact c.coord_apply_ne (Fin.succAbove_ne _ i).symm
+    change (c.coord 0).linear _ = 0
+    rw [AffineMap.linear_apply_vsub, h1, h1, vsub_self]
+  refine reggeInterp_trace_eq (s := Fin.succAbove 0) (s' := Fin.succAbove 0) (fun i => ?_)
+    (fun x _ v hv => ?_) hu hu
+  · rw [twoMesh_of_ne c false (Fin.succAbove_ne _ i), twoMesh_of_ne c true (Fin.succAbove_ne _ i)]
+  · have h2 : (c.coord 0).linear.toContinuousLinearMap v = 0 := h0 v hv
+    simp [h2]
+
+/-- The conformal metric `⟪a, x⟫ ⟪u, v⟫`. -/
+noncomputable def conformalAlong (a x : V) : V →L[ℝ] V →L[ℝ] ℝ := ⟪a, x⟫_ℝ • innerSL ℝ
+
+/-- **The error on every simplex**: the Lipschitz constant is `‖a‖`. -/
+theorem reggeInterp_along_error (b : AffineBasis ι ℝ V) (a : V) {h : ℝ}
+    (hh : ∀ i j, ‖b i - b j‖ ≤ h) {x : V} (hx : x ∈ convexHull ℝ (Set.range b)) :
+    ‖reggeInterp b (conformalAlong a) - conformalAlong a x‖ ≤
+      ‖a‖ * h ^ 3 / 2 * (∑ i, ‖(b.coord i).linear.toContinuousLinearMap‖) ^ 2 := by
+  refine norm_reggeInterp_sub_le (fun x u v => ?_) hh (norm_nonneg a) (fun y _ z _ => ?_) hx
+  · exact congrArg (⟪a, x⟫_ℝ * ·) (real_inner_comm v u)
+  · rw [conformalAlong, conformalAlong, ← sub_smul, norm_smul, ← inner_sub_right]
+    refine (mul_le_of_le_one_right (norm_nonneg _) ?_).trans (norm_inner_le_norm a (y - z))
+    exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
+      rw [innerSL_apply_norm, one_mul]
+
+/-- **The strain of a linear displacement** is its own interpolant. -/
+theorem reggeInterp_linear_strain (b : AffineBasis ι ℝ V) (A : V →L[ℝ] V →L[ℝ] ℝ) (x : V) :
+    (2⁻¹ : ℝ) • (fderiv ℝ (p1Interp b A) x + (fderiv ℝ (p1Interp b A) x).flip) =
+      (2⁻¹ : ℝ) • (A + A.flip) := by
+  rw [← reggeInterp_strain (E := A) (E' := fun _ => A) (fun _ _ => A.hasFDerivAt)
+    continuousOn_const x]
+  exact reggeInterp_const fun u v => by simp [add_comm]
+
 end Euclidean
 
 /-! ## The reference triangle -/
@@ -181,5 +226,11 @@ theorem reggeInterp_quadratic (x : Space 2) :
   · have h : Continuous fun y : Space 2 => 2 * y 0 := by fun_prop
     exact (((StrongDual.smulRightL ℝ (Space 2) (Space 2 →L[ℝ] ℝ)).flip
       (EuclideanSpace.proj 0)).continuous.comp (h.smul continuous_const)).continuousOn
+
+/-- **Unisolvence**: a symmetric form that is zero on the three sides of the triangle is zero. -/
+theorem regge_unisolvent {g : Space 2 →L[ℝ] Space 2 →L[ℝ] ℝ} (hg : ∀ u v, g u v = g v u)
+    (h : ∀ i j, g (ref 2 j - ref 2 i) (ref 2 j - ref 2 i) = 0) : g = 0 :=
+  (existsUnique_regge (ref 2) (m := fun _ _ => 0) (fun _ => rfl) fun _ _ => rfl).unique ⟨hg, h⟩
+    ⟨fun _ _ => rfl, fun _ _ => rfl⟩
 
 end NumericalAnalysis.Test

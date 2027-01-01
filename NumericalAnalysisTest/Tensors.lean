@@ -271,4 +271,10 @@ theorem velocityStressRow_normal (a v : Plane) :
     ((EuclideanSpace.proj 1 : Plane →L[ℝ] ℝ) : Plane →ₗ[ℝ] ℝ) (a := a)
     (fun w => ext_plane (by simp [mul_comm]) (by simp [mul_comm])) v
 
+/-- **On the strains**, in any dimension. -/
+theorem hooke_compliance_symPart {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] {μ l : ℝ} (hμ : 0 < μ) (hl : 0 ≤ l) (A : V →L[ℝ] V) :
+    hooke μ l (compliance μ l (symPart A)) = symPart A :=
+  hooke_compliance _ (by positivity) hμ.ne' (adjoint_symPart A)
+
 end NumericalAnalysis.Test

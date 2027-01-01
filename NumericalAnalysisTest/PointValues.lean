@@ -744,4 +744,41 @@ theorem splitStability_line : splitStability 0 1 = 2352 := by norm_num [splitSta
 
 end Constants
 
+/-- **The matrix on the tetrahedron** with the normal-normal components `1`, `2`, `3` and `4`. -/
+theorem edgeMatrix_tetrahedron (k : Fin 4) :
+    let m : Fin 4 → ℝ := ![1, 2, 3, 4]
+    ⟪affineGrad ((ref 3).coord k), edgeMatrix (ref 3) (fun i j => (10 / 3 - (m i + m j)) / 2)
+      (affineGrad ((ref 3).coord k))⟫_ℝ = m k := by
+  have h := exists_edgeMatrix (ref 3) (by simp) ![1, 2, 3, 4] k
+  simp only [Fintype.card_fin] at h
+  refine Eq.trans ?_ h
+  congr 4
+  ext i j
+  rw [show ∑ l, (![1, 2, 3, 4] : Fin 4 → ℝ) l = 10 by norm_num [Fin.sum_univ_four]]
+  norm_num
+
+section BR
+
+variable {n : ℕ} {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+
+/-- **On a face of one simplex** only the coefficient of its bubble matters. -/
+theorem br_trace_one (c : AffineBasis (Fin (n + 3)) ℝ V) {v : V} {ℓ : V →L[ℝ] ℝ} (hv : ℓ v = 1)
+    (g : V →ᵃ[ℝ] V) {e e' : Fin (n + 3) → ℝ} {k : Fin (n + 3)} (he : e' k = e k) {y : V}
+    (hy : c.coord k y = 0) : brField c (fun _ => v) g e' y = brField c (fun _ => v) g e y := by
+  refine br_trace_eq (k := k) (ν := fun _ => v) (ν' := fun _ => v) (ℓ := fun _ => ℓ)
+    (ℓ' := fun _ => ℓ) (fun _ _ => rfl) rfl rfl hv (fun i _ => ?_) ?_ hy
+  · rw [brField_vertex, brField_vertex]
+  · rw [simplexAverage_brField (ℓ := fun _ => ℓ) g e' hv,
+      simplexAverage_brField (ℓ := fun _ => ℓ) g e hv, he]
+
+/-- The correction of a constant has the same flux as the constant. -/
+theorem brCorrection_flux_const [FiniteDimensional ℝ V] (c : AffineBasis (Fin (n + 2)) ℝ V) {v : V}
+    {ℓ : V →L[ℝ] ℝ} (hv : ℓ v = 1) (w : V) (i : Fin (n + 2)) :
+    simplexAverage (c ∘ i.succAbove)
+      (fun x => ℓ (brCorrection c (fun _ => v) (fun _ => ℓ) (fun _ => w) x)) = ℓ w :=
+  (simplexAverage_brCorrection (b := c) (ν := fun _ => v) (ℓ := fun _ => ℓ) (fun _ => w)
+    (i := i) hv).trans (simplexAverage_const _ _)
+
+end BR
+
 end NumericalAnalysis.Test

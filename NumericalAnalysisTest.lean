@@ -47,12 +47,14 @@ public import NumericalAnalysisTest.ScalarElements
 public import NumericalAnalysisTest.SecondCases
 public import NumericalAnalysisTest.SecondElements
 public import NumericalAnalysisTest.SecondVectorElements
+public import NumericalAnalysisTest.SimplexFluxes
 public import NumericalAnalysisTest.Simplices
 public import NumericalAnalysisTest.StabilizedForms
 public import NumericalAnalysisTest.StokesLine
 public import NumericalAnalysisTest.StokesOperators
 public import NumericalAnalysisTest.StokesPairs
 public import NumericalAnalysisTest.Streamline
+public import NumericalAnalysisTest.StressFields
 public import NumericalAnalysisTest.StressPairs
 public import NumericalAnalysisTest.Tensors
 public import NumericalAnalysisTest.Traces

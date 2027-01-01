@@ -14,10 +14,7 @@ import NumericalAnalysisTest
 - A theorem, or an instance, is tested by the theorems whose proof depends on it, also through other
   theorems.
 
-`scripts/untested.txt` lists what was there before this check. It can only become shorter: a name
-that has its tests, or that does not exist, must be removed from it.
-
-Run with `lake env lean scripts/coverage.lean`. With `UPDATE=1` it removes the names itself. -/
+There are no exceptions. Run with `lake env lean scripts/coverage.lean`. -/
 
 open Lean Elab Command
 
@@ -72,21 +69,10 @@ run_cmd do
       if (if isThm then seen else direct).contains n then
         count := count.insert n (count.getD n 0 + 1)
   let missing := items.filter fun (n, _) => count.getD n 0 < required
-  let file : System.FilePath := "scripts/untested.txt"
-  let text ← if ← file.pathExists then IO.FS.readFile file else pure ""
-  let listed := (text.splitOn "\n").filter (· != "")
-  let names := missing.map (·.1.toString)
   for thm in [false, true] do
     let all := items.filter (·.2 == thm) |>.size
     let ok := all - (missing.filter (·.2 == thm)).size
     logInfo m!"{if thm then "theorems" else "definitions"} with {required} tests: {ok} of {all}, \
       {ok * 1000 / all / 10}.{ok * 1000 / all % 10}%"
-  if (← IO.getEnv "UPDATE").isSome then
-    let keep := if listed.isEmpty then names.toList else listed.filter names.contains
-    IO.FS.writeFile file ("\n".intercalate keep ++ "\n")
-    return
   for (n, _) in missing do
-    unless listed.contains n.toString do
-      logError m!"{n} has {count.getD n 0} tests, {required} are needed"
-  for n in listed do
-    unless names.contains n do logError m!"{n} must be removed from {file}"
+    logError m!"{n} has {count.getD n 0} tests, {required} are needed"

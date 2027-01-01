@@ -419,4 +419,12 @@ theorem boxRT0_error {x : Fin 2 → ℝ} (hx : x ∈ Set.Icc 0 1) :
     (fun _ => one_pos) (fun _ => by simp) zero_le_one (continuous_apply 0).continuousOn
     (fun x _ y _ => by rw [one_mul, ← Pi.sub_apply]; exact norm_le_pi_norm (y - x) 0) hx
 
+/-- **On every simplex**: an affine field with the normal components of the identity in the vertices
+of the faces is the identity. -/
+theorem bdm1_identity {ι V : Type*} [Finite ι] [NormedAddCommGroup V] [NormedSpace ℝ V]
+    (b : AffineBasis ι ℝ V) (v : V →ᵃ[ℝ] V)
+    (h : ∀ i j, i ≠ j → -(b.coord i).linear (v (b j)) = -(b.coord i).linear (b j)) :
+    v = AffineMap.id ℝ V :=
+  (existsUnique_bdm1 b fun i j => -(b.coord i).linear (b j)).unique h fun _ _ _ => rfl
+
 end NumericalAnalysis.Test

@@ -306,4 +306,30 @@ theorem leapfrog_plane_unbounded : ∃ E H : ℕ → Plane,
   have h2 : ‖(!₂[0, 1] : Plane)‖ = 1 := by rw [norm_plane]; simp
   exact ⟨n, by rw [h1, h2, mul_one]; exact hn⟩
 
+/-- **The maximum principle** for the second difference on two nodes. -/
+theorem nonpos_two {x : Fin 2 → ℝ}
+    (h : (!![2, -1; -1, 2] : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ x ≤ 0) : x ≤ 0 := by
+  refine (isMMatrix_of_diagDominant (fun i => ?_) (fun i => by fin_cases i <;> norm_num)
+    fun i j h => by fin_cases i <;> fin_cases j <;> simp at h ⊢).nonpos_of_mulVec_nonpos h
+  have h0 : univ.erase (0 : Fin 2) = {1} := by decide
+  have h1 : univ.erase (1 : Fin 2) = {0} := by decide
+  fin_cases i <;> norm_num [h0, h1]
+
+/-- With the margin `3` the norm of the inverse is at most `1 / 3`. -/
+theorem norm_le_two (x : Fin 2 → ℝ) :
+    ‖x‖ ≤ 1 / 3 * ‖(!![4, 1; -2, 5] : Matrix (Fin 2) (Fin 2) ℝ) *ᵥ x‖ := by
+  refine norm_le_of_diagDominant three_pos (fun i => ?_) x
+  have h0 : univ.erase (0 : Fin 2) = {1} := by decide
+  have h1 : univ.erase (1 : Fin 2) = {0} := by decide
+  fin_cases i <;> norm_num [h0, h1]
+
+/-- **The energy of one step of SOR** for a matrix of order two. -/
+theorem sor_energy_two {ω : ℝ} (hω : ω ≠ 0) {x y : Fin 2 → ℝ}
+    (h : IsSORStep !![4, 2; 2, 5] 0 ω x y) : 4 * y 0 ^ 2 + 4 * y 0 * y 1 + 5 * y 1 ^ 2 =
+      4 * x 0 ^ 2 + 4 * x 0 * x 1 + 5 * x 1 ^ 2 -
+        (2 / ω - 1) * (4 * (y 0 - x 0) ^ 2 + 5 * (y 1 - x 1) ^ 2) := by
+  have h1 := h.energy_eq (s := 0) (by ext i j; fin_cases i <;> fin_cases j <;> rfl) hω (by simp)
+  simp [dotProduct, Matrix.mulVec, Fin.sum_univ_two] at h1
+  linarith
+
 end NumericalAnalysis.Test
