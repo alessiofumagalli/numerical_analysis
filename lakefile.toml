@@ -1,5 +1,7 @@
 name = "numerical_analysis"
 defaultTargets = ["NumericalAnalysis"]
+testDriver = "NumericalAnalysisTest"
+lintDriver = "batteries/runLinter"
 
 [[require]]
 name = "mathlib"
@@ -8,6 +10,11 @@ rev = "master"  # the exact commit is pinned in lake-manifest.json
 
 [[lean_lib]]
 name = "NumericalAnalysis"
+
+# Examples that satisfy the hypotheses of the theorems: `lake test`.
+[[lean_lib]]
+name = "NumericalAnalysisTest"
+globs = ["NumericalAnalysisTest.+"]
 
 [leanOptions]
 autoImplicit = false

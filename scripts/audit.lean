@@ -6,7 +6,7 @@ Authors: Alessio Fumagalli
 import NumericalAnalysis
 
 /-! Fails if a theorem of this library depends on an axiom outside the three standard ones.
-Run with `lake env lean NumericalAnalysis/Audit.lean`. -/
+Run with `lake env lean scripts/audit.lean`. -/
 
 open Lean Elab Command
 

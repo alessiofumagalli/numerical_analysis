@@ -11,7 +11,7 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/Analysis` | general inequalities, symmetry of the derivatives and Taylor's formula in several variables, convex combinations of values, Richardson extrapolation |
 | `NumericalAnalysis/Analysis/InnerProductSpace` | conjugate gradient, GMRES |
 | `NumericalAnalysis/Analysis/Matrix` | Cholesky, QR, least squares |
-| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, power method, eigenvalue perturbation, mimetic inner products |
+| `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, power method, eigenvalue perturbation, mimetic inner products, strain and stress |
 | `NumericalAnalysis/LinearAlgebra/Matrix` | LU, row exchanges, SOR |
 | `NumericalAnalysis/MeasureTheory` | integrals on simplices, divergence theorem, trace inequality and Poincaré's inequality on convex sets with explicit constants, Stokes' theorem for differential forms |
 | `NumericalAnalysis/FloatingPoint` | roundoff unit, accumulation of rounding errors |
@@ -20,23 +20,37 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/Approximation` | projections, Lebesgue constant, Lagrange, Hermite and piecewise linear interpolation |
 | `NumericalAnalysis/Quadrature` | midpoint, trapezoidal, Simpson, composite, interpolatory and Gauss rules |
 | `NumericalAnalysis/FiniteDifference` | Poisson problem, heat equation (theta method) and transport equation (upwind, Lax-Friedrichs, Lax-Wendroff), in any dimension; exponential fitting for advection and diffusion in 1D (Scharfetter-Gummel); mimetic finite differences on polyhedral meshes |
-| `NumericalAnalysis/FiniteElement` | linear elements: 1D problem, interpolation on simplices of any dimension; Lagrange elements of any degree, cubic Hermite element, Crouzeix-Raviart element, bubbles, MINI and Bernardi-Raugel elements on simplices of any dimension; quasi-interpolation on simplicial meshes, divergence theorem and integration by parts on a mesh, discrete inf-sup condition of the Bernardi-Raugel, MINI and Taylor-Hood elements for the Stokes problem; Crouzeix-Raviart method for the Poisson problem (error estimate robust in the coefficient) and its equivalence with the mixed method RT0; SUPG, GLS and Douglas-Wang stabilization of advection-diffusion-reaction with linear elements; error estimates for the Stokes problem (stable pairs, and continuous linear elements with the Brezzi-Pitkäranta stabilization); RT0 on simplices and boxes, BDM1 on simplices (any dimension) and quadrilaterals; Nédélec's edge elements of both kinds on simplices (any dimension); Whitney forms (lowest order finite element exterior calculus) with interpolation error in every degree |
+| `NumericalAnalysis/FiniteElement` | linear elements: 1D problem, interpolation on simplices of any dimension; Lagrange elements of any degree, cubic Hermite element, Crouzeix-Raviart element, bubbles, MINI and Bernardi-Raugel elements on simplices of any dimension; quasi-interpolation on simplicial meshes, divergence theorem and integration by parts on a mesh, discrete inf-sup condition of the Bernardi-Raugel, MINI and Taylor-Hood elements for the Stokes problem; Crouzeix-Raviart method for the Poisson problem (error estimate robust in the coefficient) and its equivalence with the mixed method RT0; SUPG, GLS and Douglas-Wang stabilization of advection-diffusion-reaction with linear elements; error estimates for the Stokes problem (stable pairs, and continuous linear elements with the Brezzi-Pitkäranta stabilization); linear elasticity (Korn's inequality, error of conforming elements, locking, displacement-pressure form robust for nearly incompressible materials); RT0 on simplices and boxes, BDM1 on simplices (any dimension) and quadrilaterals; Nédélec's edge elements of both kinds on simplices (any dimension); Whitney forms (lowest order finite element exterior calculus) with interpolation error in every degree |
 | `NumericalAnalysis/FiniteVolume` | on general meshes: monotone schemes for conservation laws, two-point flux for diffusion |
 | `NumericalAnalysis/Stability` | well-posedness, consistency, stability, convergence |
-| `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Aubin-Nitsche, Strang, interior penalty discontinuous Galerkin, virtual elements (abstract), stabilization with the residual (SUPG, GLS, Douglas-Wang), stabilized mixed methods, grad-div, Babuška, Xu-Zikatanov, Fortin's criterion and its converse, saddle point problems (Brezzi's conditions, minimization, perturbation and penalty, mixed Galerkin error, stabilization, Uzawa), Oseen and Navier-Stokes for small data, Hilbert complexes and the mixed Hodge Laplacian, the curl-curl problem and Maxwell's eigenvalues, fully discrete parabolic problems |
+| `NumericalAnalysis/Variational` | Lax-Milgram, Céa, Aubin-Nitsche, Strang, interior penalty discontinuous Galerkin, virtual elements (abstract), stabilization with the residual (SUPG, GLS, Douglas-Wang), stabilized mixed methods, grad-div, Babuška, Xu-Zikatanov, Fortin's criterion and its converse, saddle point problems (Brezzi's conditions, minimization, perturbation and penalty, mixed Galerkin error, stabilization, Uzawa), Oseen and Navier-Stokes for small data, linear elasticity, Hilbert complexes and the mixed Hodge Laplacian, the curl-curl problem and Maxwell's eigenvalues, fully discrete parabolic problems |
 | `blueprint` | LaTeX statements and proofs, each linked to its Lean declaration |
 
 ## Build
 
 ```
 lake exe cache get
-lake build --wfail
-lake env lean NumericalAnalysis/Audit.lean   # axioms of every theorem
-blueprint/check.py                          # LaTeX and Lean agree, citations included
+./check.sh            # build, axioms, LaTeX against Lean, linters
+scripts/recheck.sh    # every proof again with independent kernels (needs bubblewrap)
 cd blueprint/src && latexmk -pdf print.tex
 ```
 
-A nightly job repeats these checks with the pinned mathlib and, separately, with the latest one.
+## What is checked
+
+The levels are those of [Validating a Lean proof](https://lean-lang.org/doc/reference/latest/ValidatingProofs/).
+The jobs marked with a star run every night, the other ones also at every push.
+
+| Question | Check |
+| --- | --- |
+| Is every theorem proved? | `lake build --wfail`: no `sorry`, no warning |
+| From which axioms? | `scripts/audit.lean`: only `propext`, `Classical.choice`, `Quot.sound` |
+| Is the kernel of Lean right? | `scripts/recheck.sh`*: every declaration, with all that it uses in mathlib, is checked again by `lake check --paranoid` (the official kernel, its paranoid version, `con-leche`, `con-ron`) and by [nanoda](https://github.com/ammkrn/nanoda_lib). A false theorem, added without the kernel, has to be rejected |
+| Can the hypotheses be satisfied? | `NumericalAnalysisTest` (`lake test`): meshes and exact solutions that satisfy them. In progress |
+| Does the LaTeX say what Lean proves? | `blueprint/check.py`: the same declarations, and every result used by a proof is cited |
+| Is the code clean? | `lake lint` and the linters of mathlib |
+| Does it still work with today's mathlib? | a separate job* |
+
+No tool can tell whether a statement means what its author had in mind: this needs a reader.
 
 ## Licence
 
