@@ -147,6 +147,7 @@ theorem stressNorm_devOp (τ : brokenContinuous b (V →L[ℝ] V) × brokenConti
     Module.finrank_eq_card_basis o.toBasis, inv_mul_eq_div]
 
 variable [BorelSpace V] [μ.IsAddHaarMeasure] {𝓑 : Set (Set V)} {𝓥 : Submodule ℝ (𝒯 → V → V)}
+  {𝓜 : Submodule ℝ (brokenContinuous b ℝ)}
   {𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)} {δ h : 𝒯 → ℝ} {C β γ R : ℝ} {x₀ : V}
   {Wh : Submodule ℝ (brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V)}
 
@@ -219,7 +220,7 @@ theorem IsStressSpace.exists_mem_of_rows (hW : IsStressSpace μ b o 𝓥 Wh) {v 
 theorem IsStressSpace.exists_div (hW : IsStressSpace μ b o 𝓥 Wh) (hb : IsConformingMesh b 𝓑)
     (hR : ∀ K i, ‖b K i - x₀‖ ≤ R) (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
     (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) (hβ : 0 < β)
-    (hl : HasInfSup μ b 𝓑 β) (g : 𝒯 → V) : ∃ τ ∈ Wh,
+    (hl : HasInfSup μ b 𝓑 (brokenPoly b 0) β) (g : 𝒯 → V) : ∃ τ ∈ Wh,
       ‖constantOp μ b g‖ ^ 2 ≤ ⟪constantOp μ b g, stressDivOp μ b τ⟫_ℝ ∧
       ‖gradOp μ b o 1 τ.1‖ ≤ √(rt0Stability n γ R / β ^ 2 + (R / (n + 1)) ^ 2) *
         ‖constantOp μ b g‖ := by
@@ -288,7 +289,8 @@ theorem isStableStress_of_rotations [Nonempty κ] [FiniteDimensional ℝ Wh] {B 
     (hW : IsStressSpace μ b o 𝓥 Wh) (hb : IsConformingMesh b 𝓑) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R)
     (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
     (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) (hβ : 0 < β)
-    (hl : HasInfSup μ b 𝓑 β) (hrot : ∀ A ∈ skewFamily 𝓠, ∃ S, (S, 0) ∈ Wh ∧
+    (hl : HasInfSup μ b 𝓑 𝓜 β) (h𝓜 : brokenPoly b 0 ≤ 𝓜) (htr : ∀ τ ∈ Wh, traceOp μ b τ ∈ 𝓜)
+    (hrot : ∀ A ∈ skewFamily 𝓠, ∃ S, (S, 0) ∈ Wh ∧
       ‖gradOp μ b o 1 (affineFamily b _ A)‖ ^ 2 ≤
         ⟪gradOp μ b o 1 (affineFamily b _ A), gradOp μ b o 1 S⟫_ℝ ∧
       ‖gradOp μ b o 1 S‖ ≤ B * ‖gradOp μ b o 1 (affineFamily b _ A)‖) :
@@ -304,7 +306,7 @@ theorem isStableStress_of_rotations [Nonempty κ] [FiniteDimensional ℝ Wh] {B 
     have h2 : IsEquilibrated b ∅ o 0 τ.1.val s s' := { h1 with
       eq := fun i K x hx => (h1.eq i K x hx).trans (congrArg (fun a => ⟪o i, a⟫_ℝ)
         (neg_eq_zero.2 (BrokenL2.eq_zero_of_norm_eq_zero hμ h0 K hx))) }
-    have h3 := h2.trace_le hb hβ (hl (traceOp μ b τ) (hW.mean_trace τ hτ))
+    have h3 := h2.trace_le hb hβ (hl (traceOp μ b τ) (htr τ hτ) (hW.mean_trace τ hτ))
     have h4 : ‖traceOp μ b τ‖ = meshNorm μ b fun K x => LinearMap.trace ℝ V (τ.1.val K x) :=
       norm_eq_brokenNorm (fun _ => zero_le_one) fun K x => by
         rw [one_mul, ← sq_abs (LinearMap.trace ℝ V _)]
@@ -322,7 +324,7 @@ theorem isStableStress_of_rotations [Nonempty κ] [FiniteDimensional ℝ Wh] {B 
     · exact eq_zero_of_gradL_eq_zero (o := o) (BrokenL2.eq_zero_of_norm_eq_zero hμ h0 K hy)
   · rintro _ ⟨g, rfl⟩
     simp only [stressNorm_devOp]
-    exact hW.exists_div hb hR hh hγ hβ hl g
+    exact hW.exists_div hb hR hh hγ hβ (hl.mono h𝓜) g
   · rintro _ ⟨⟨A, hA⟩, rfl⟩
     obtain ⟨S, hS, h1, h2⟩ := hrot A hA
     refine ⟨(S, 0), hS, norm_zero, h1.trans_eq ?_, (stressNorm_devOp _).trans_le h2⟩
@@ -338,7 +340,8 @@ theorem isStableStress_of_stokes [Nonempty κ] [FiniteDimensional ℝ Wh]
     (hW : IsStressSpace μ b o 𝓥 Wh) (hb : IsConformingMesh b 𝓑) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R)
     (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
     (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) (hβ : 0 < β)
-    (hl : HasInfSup μ b 𝓑 β) (hs : IsWeaklyStable μ b o 1 δ 𝓥 𝓠 0 C)
+    (hl : HasInfSup μ b 𝓑 𝓜 β) (h𝓜 : brokenPoly b 0 ≤ 𝓜) (htr : ∀ τ ∈ Wh, traceOp μ b τ ∈ 𝓜)
+    (hs : IsWeaklyStable μ b o 1 δ 𝓥 𝓠 0 C)
     (h𝓥 : ∀ φ ∈ 𝓥, IsVelocity b 𝓑 φ)
     (h𝓠 : ∀ q ∈ 𝓠, BrokenL2.integral μ (affineFamily b ℝ q) = 0) :
     IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ) Wh
@@ -348,7 +351,7 @@ theorem isStableStress_of_stokes [Nonempty κ] [FiniteDimensional ℝ Wh]
         (1 + rotationStability (Fintype.card κ) C)) (rotationStability (Fintype.card κ) C) := by
   have hC := hs.right_nonneg
   refine isStableStress_of_rotations (by unfold rotationStability; positivity) hW hb hR hh hγ hβ hl
-    fun A hA => ?_
+    h𝓜 htr fun A hA => ?_
   obtain ⟨S, hS, h⟩ := exists_divFree_stress hb hs h𝓥 h𝓠 (𝓦 := Wh.comap (LinearMap.inl ℝ _ _))
     hW.velocity_mem (fun _ hΩ _ hS => hW.const_mem hΩ hS) hA
   exact ⟨S, hS, h⟩

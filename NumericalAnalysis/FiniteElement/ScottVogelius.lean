@@ -216,6 +216,13 @@ def p0Pressure (μ : Measure V) (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) :
     obtain ⟨c, hc⟩ := hq.2 K
     exact ⟨r • c, (congrArg (r • ·) hc).trans (AffineMap.ext fun _ => rfl)⟩⟩
 
+omit [BorelSpace V] [μ.IsAddHaarMeasure] in
+theorem affineFamily_mem_brokenPoly_zero {q : 𝒯 → V →ᵃ[ℝ] ℝ} (hq : q ∈ p0Pressure μ b) :
+    affineFamily b ℝ q ∈ brokenPoly b 0 := fun K => by
+  obtain ⟨c, hc⟩ := hq.2 K
+  exact (congrArg (fun g : V →ᵃ[ℝ] ℝ => (g : V → ℝ) ∈ polySimplex (b K) 0) hc).mpr
+    (const_mem_polySimplex c 0)
+
 omit [Fintype 𝒯] [MeasurableSpace V] [BorelSpace V] in
 /-- The divergence of a velocity of degree two is affine. -/
 theorem exists_affine_divergence {v : 𝒯 → V → V} (hv : v ∈ lagrangeVelocity b 𝓑 2) (K : 𝒯) :
@@ -501,14 +508,15 @@ theorem scottVogelius_stable {b : 𝒯 → AffineBasis (Fin 3) ℝ V} {h : 𝒯 
     (hr : IsRegularMesh b o (fun K => μ.real (convexHull ℝ (Set.range (b K)))) h N ρ γ)
     (hc : ∀ K i, ((faceGraph b).induce {L | b K i ∈ Set.range (b L)}).Preconnected)
     (hz : ∀ K L, K ≠ L → univ.centroid ℝ (b K) ∉ convexHull ℝ (Set.range (b L)))
-    (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i) (hβ : 0 < β) (hl : HasInfSup μ b 𝓑 β) :
+    (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i) (hβ : 0 < β)
+    (hl : HasInfSup μ b 𝓑 (brokenPoly b 0) β) :
     IsWeaklyStable μ (splitMesh (n := 1) b) o ν δ' (lagrangeVelocity (splitMesh (n := 1) b) 𝓑 2)
       (brokenP1Pressure μ (splitMesh (n := 1) b)) 0
       (√(ν * brStability 0 N ρ γ) / β + √ν * √(splitStability 1 γ) *
         (1 + √(Fintype.card κ / ν) * (√(ν * brStability 0 N ρ γ) / β))) :=
   split_stable (δ := 0) hν hb hz h𝓑 (fun K => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩))
     hr.height_le brVelocity_le (br_stable hν hη hr hc h𝓑 (fun _ hq => hq.2) hβ
-      fun q hq => hl (affineFamily b ℝ q) hq.1)
+      fun q hq => hl (affineFamily b ℝ q) (affineFamily_mem_brokenPoly_zero hq) hq.1)
 
 end Stability
 

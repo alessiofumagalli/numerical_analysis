@@ -155,8 +155,8 @@ theorem average_two_true {q : ℝ → ℝ} (hq : ContinuousOn q (Set.Icc 1 2)) :
 
 /-- **The inf-sup condition of the continuous problem** holds on the two intervals, with the
 constant one. -/
-theorem hasInfSup_two : HasInfSup volume (twoMesh unitSeg) (twoBoundary unitSeg) 1 := by
-  intro q hq
+theorem hasInfSup_two : HasInfSup volume (twoMesh unitSeg) (twoBoundary unitSeg) ⊤ 1 := by
+  intro q _ hq
   have h0 : ContinuousOn (q.val false) (Set.Icc 0 1) := by
     have h := q.property false
     rwa [hull_two] at h

@@ -357,6 +357,28 @@ structure IsRegularMesh [Fintype 𝒯] (b : 𝒯 → AffineBasis (Fin (n + 2)) �
   ratio_nonneg : 0 ≤ ρ
   shape_nonneg : 0 ≤ γ
 
+/-- **Every finite mesh is regular**, for some values of the constants. -/
+theorem exists_isRegularMesh [Fintype 𝒯] (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ X) (o : κ → X)
+    {ω : 𝒯 → ℝ} (hω : ∀ K, 0 < ω K) :
+    ∃ h N ρ γ, IsRegularMesh b o ω h N ρ γ := by
+  let h : ℝ := ∑ M, ∑ j, ∑ l, ‖b M j - b M l‖
+  have hγ (K : 𝒯) : 0 ≤ (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h ^ 2 := by positivity
+  refine ⟨fun _ => h, Fintype.card 𝒯, ∑ K, ∑ M, ω K / ω M,
+    ∑ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h ^ 2, fun K => (hω K).le,
+    fun K i => card_le_univ _, fun K i M _ j l => ?_, fun K i M _ => ?_, fun K => ?_,
+    sum_nonneg fun K _ => sum_nonneg fun M _ => (div_pos (hω K) (hω M)).le,
+    sum_nonneg fun K _ => hγ K⟩
+  · refine le_trans ?_ (single_le_sum (fun M _ => sum_nonneg fun j _ => sum_nonneg fun l _ =>
+      norm_nonneg (b M j - b M l)) (mem_univ M))
+    refine le_trans ?_ (single_le_sum (fun j _ => sum_nonneg fun l _ =>
+      norm_nonneg (b M j - b M l)) (mem_univ j))
+    exact single_le_sum (fun l _ => norm_nonneg (b M j - b M l)) (mem_univ l)
+  · rw [← div_le_iff₀ (hω M)]
+    refine le_trans ?_ (single_le_sum (fun K _ => sum_nonneg fun M _ =>
+      (div_pos (hω K) (hω M)).le) (mem_univ K))
+    exact single_le_sum (fun M _ => (div_pos (hω K) (hω M)).le) (mem_univ M)
+  · exact single_le_sum (fun K _ => hγ K) (mem_univ K)
+
 variable [Fintype 𝒯] {o : κ → X} {ω h : 𝒯 → ℝ} {N : ℕ} {ρ γ : ℝ}
 
 /-- Each simplex is counted at most `(d + 1) N` times in the sum on the nodes. -/

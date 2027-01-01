@@ -462,7 +462,8 @@ theorem isStableStress_afw [Nonempty κ] {k : ℕ} (hk : 1 ≤ k) (hb : IsConfor
     (hr : IsRegularMesh b o (fun K => μ.real (convexHull ℝ (Set.range (b K)))) h N ρ γ)
     (hc : ∀ K i, ((faceGraph b).induce {L | b K i ∈ Set.range (b L)}).Preconnected)
     (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i)
-    (hR : ∀ K i, ‖b K i - x₀‖ ≤ R) (hβ : 0 < β) (hl : HasInfSup μ b 𝓑 β) :
+    (hR : ∀ K i, ‖b K i - x₀‖ ≤ R) (hβ : 0 < β)
+    (hl : HasInfSup μ b 𝓑 (brokenPoly b k) β) :
     IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ)
       (polyStress μ b o k) (LinearMap.range (constantOp μ b))
       (LinearMap.range (rotationOp μ b o (p0Pressure μ b))) (Fintype.card κ * √(Fintype.card κ) / β)
@@ -472,9 +473,11 @@ theorem isStableStress_afw [Nonempty κ] {k : ℕ} (hk : 1 ≤ k) (hb : IsConfor
   have h0 := afwStability_nonneg n (Fintype.card κ) N ρ γ
   refine isStableStress_of_rotations (𝓥 := lagrangeVelocity b 𝓑 (k + 1)) (by positivity)
     (isStressSpace_polyStress hk hb le_rfl) hb hR
-    (fun K => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩)) hr.height_le hβ hl fun A hA => ?_
+    (fun K => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩)) hr.height_le hβ hl
+    (brokenPoly_mono k.zero_le) (fun _ hτ => hτ.trace_mem) fun A hA => ?_
   obtain ⟨S, hS, h1⟩ := afw_inf_sup hb hr hc h𝓑 hβ
-    (fun q hq => hl (affineFamily b ℝ q) hq.1) hA
+    (fun q hq => hl (affineFamily b ℝ q)
+      (brokenPoly_mono k.zero_le (affineFamily_mem_brokenPoly_zero hq)) hq.1) hA
   exact ⟨S, polyStress_mono hk hS, h1⟩
 
 end Mesh

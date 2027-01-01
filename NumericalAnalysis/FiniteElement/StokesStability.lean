@@ -289,13 +289,31 @@ def HasVelocityLifting (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Se
     (𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)) (β : ℝ) : Prop :=
   ∀ q ∈ 𝓠, HasVelocityLift μ b 𝓑 (fun K => q K) β
 
-/-- **The inf-sup condition of the continuous problem** for all the pressures with mean zero,
-continuous on each simplex. -/
-def HasInfSup (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Set (Set V)) (β : ℝ) : Prop :=
-  ∀ q : brokenContinuous b ℝ, BrokenL2.integral μ q = 0 → HasVelocityLift μ b 𝓑 q.val β
+/-- The piecewise polynomials of degree at most `k`, without continuity. -/
+def brokenPoly (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (k : ℕ) :
+    Submodule ℝ (brokenContinuous b ℝ) where
+  carrier := {q | ∀ K, q.val K ∈ polySimplex (b K) k}
+  add_mem' hq hr K := (polySimplex (b K) k).add_mem (hq K) (hr K)
+  zero_mem' K := (polySimplex (b K) k).zero_mem
+  smul_mem' r _ hq K := (polySimplex (b K) k).smul_mem r (hq K)
+
+/-- **The inf-sup condition of the continuous problem** for the pressures with mean zero in the
+space `𝓜`. With `𝓜 = ⊤` they are all the ones continuous on each simplex; the discrete problems need
+only `brokenPoly b k`. -/
+def HasInfSup (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Set (Set V))
+    (𝓜 : Submodule ℝ (brokenContinuous b ℝ)) (β : ℝ) : Prop :=
+  ∀ q ∈ 𝓜, BrokenL2.integral μ q = 0 → HasVelocityLift μ b 𝓑 q.val β
 
 variable {μ} {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓑 : Set (Set V)} {ν : ℝ} {δ h : 𝒯 → ℝ}
   {𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)} {N : ℕ} {ρ γ β : ℝ} {v : 𝒯 → V → V}
+
+omit [Fintype 𝒯] [MeasurableSpace V] [FiniteDimensional ℝ V] in
+theorem brokenPoly_mono {j k : ℕ} (h : j ≤ k) : brokenPoly b j ≤ brokenPoly b k :=
+  fun _ hq K => polySimplex_mono h (hq K)
+
+omit [FiniteDimensional ℝ V] in
+theorem HasInfSup.mono {𝓜 𝓜' : Submodule ℝ (brokenContinuous b ℝ)} (hl : HasInfSup μ b 𝓑 𝓜 β)
+    (h : 𝓜' ≤ 𝓜) : HasInfSup μ b 𝓑 𝓜' β := fun q hq => hl q (h hq)
 
 omit [FiniteDimensional ℝ V] in
 theorem gradNorm_fderiv_sq (hv : ∀ K, ContDiff ℝ 1 (v K)) :

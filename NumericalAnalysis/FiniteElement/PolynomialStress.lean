@@ -123,6 +123,14 @@ theorem IsPolyStress.add_smul (h : IsPolyStress μ b o k τ) (h' : IsPolyStress 
     refine (h1 _ _).trans ?_
     rw [h.mean_trace, h'.mean_trace, mul_zero, add_zero]
 
+/-- The trace of a stress is a piecewise polynomial. -/
+theorem IsPolyStress.trace_mem (h : IsPolyStress μ b o k τ) : traceOp μ b τ ∈ brokenPoly b k :=
+  fun K => by
+    have h1 := (polySimplex (b K) k).sum_mem (t := univ) fun i _ => h.mem K i i
+    refine (congrArg (· ∈ polySimplex (b K) k) (funext fun x => ?_)).mpr h1
+    rw [Finset.sum_apply]
+    exact LinearMap.trace_eq_sum_inner (τ.1.val K x : V →ₗ[ℝ] V) o
+
 theorem isPolyStress_zero : IsPolyStress μ b o k 0 := by
   have hrow : ∀ i K, stressRow o
       (0 : brokenContinuous b (V →L[ℝ] V) × brokenContinuous b V).1.val i K = fun _ => 0 :=
@@ -254,7 +262,7 @@ displacements, and the rotations of a stable pair with velocities of degree `k +
 theorem isStableStress_polyStress [Nonempty κ] (hk : 1 ≤ k) (hb : IsConformingMesh b 𝓑)
     (hR : ∀ K i, ‖b K i - x₀‖ ≤ R) (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
     (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) (hβ : 0 < β)
-    (hl : HasInfSup μ b 𝓑 β) (h𝓥 : 𝓥 ≤ lagrangeVelocity b 𝓑 (k + 1))
+    (hl : HasInfSup μ b 𝓑 (brokenPoly b k) β) (h𝓥 : 𝓥 ≤ lagrangeVelocity b 𝓑 (k + 1))
     (hs : IsWeaklyStable μ b o 1 δ 𝓥 𝓠 0 C)
     (h𝓠 : ∀ q ∈ 𝓠, BrokenL2.integral μ (affineFamily b ℝ q) = 0) :
     IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ)
@@ -263,7 +271,8 @@ theorem isStableStress_polyStress [Nonempty κ] (hk : 1 ≤ k) (hb : IsConformin
       (√(rt0Stability n γ R / β ^ 2 + (R / (n + 1)) ^ 2) *
         (1 + rotationStability (Fintype.card κ) C))
       (rotationStability (Fintype.card κ) C) :=
-  isStableStress_of_stokes (isStressSpace_polyStress hk hb h𝓥) hb hR hh hγ hβ hl hs
+  isStableStress_of_stokes (isStressSpace_polyStress hk hb h𝓥) hb hR hh hγ hβ hl
+    (brokenPoly_mono k.zero_le) (fun _ hτ => hτ.trace_mem) hs
     (fun _ hφ => isVelocity_of_mem_lagrange (h𝓥 hφ)) h𝓠
 
 /-- **The element of Taylor-Hood for elasticity**: stresses with linear rows, that is in BDM1,
@@ -273,7 +282,7 @@ theorem isStableStress_taylorHood [Nonempty κ] (hb : IsConformingMesh b 𝓑)
     (hc : ∀ K i, ((faceGraph b).induce {L | b K i ∈ Set.range (b L)}).Preconnected)
     (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i)
     (hin : ∀ K, ∃ a, ∀ i ≠ a, ∀ F ∈ 𝓑, b K i ∈ F → b K a ∉ F) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R)
-    (hβ : 0 < β) (hl : HasInfSup μ b 𝓑 β) :
+    (hβ : 0 < β) (hl : HasInfSup μ b 𝓑 (brokenPoly b 1) β) :
     IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ)
       (polyStress μ b o 1) (LinearMap.range (constantOp μ b))
       (LinearMap.range (rotationOp μ b o (p1Pressure μ b))) (Fintype.card κ * √(Fintype.card κ) / β)
@@ -281,7 +290,8 @@ theorem isStableStress_taylorHood [Nonempty κ] (hb : IsConformingMesh b 𝓑)
         (1 + rotationStability (Fintype.card κ) (√(taylorHoodStability n N ρ γ β) / β ^ 2)))
       (rotationStability (Fintype.card κ) (√(taylorHoodStability n N ρ γ β) / β ^ 2)) := by
   have hs := taylorHood_stable (δ := 0) one_pos hb hr hc h𝓑 hin (𝓠 := p1Pressure μ b)
-    (fun _ hq => hq.1) hβ fun q hq => hl (affineFamily b ℝ q) hq.2
+    (fun _ hq => hq.1) hβ fun q hq => hl (affineFamily b ℝ q)
+      (affineFamily_mem_brokenPoly q) hq.2
   rw [one_mul] at hs
   exact isStableStress_polyStress le_rfl hb hR
     (fun K => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩)) hr.height_le hβ hl le_rfl hs
@@ -293,7 +303,7 @@ theorem isStableStress_mini [Nonempty κ] (hn : n + 1 ≤ k) (hb : IsConformingM
     (hr : IsRegularMesh b o (fun K => μ.real (convexHull ℝ (Set.range (b K)))) h N ρ γ)
     (hc : ∀ K i, ((faceGraph b).induce {L | b K i ∈ Set.range (b L)}).Preconnected)
     (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i)
-    (hR : ∀ K i, ‖b K i - x₀‖ ≤ R) (hβ : 0 < β) (hl : HasInfSup μ b 𝓑 β) :
+    (hR : ∀ K i, ‖b K i - x₀‖ ≤ R) (hβ : 0 < β) (hl : HasInfSup μ b 𝓑 (brokenPoly b k) β) :
     IsStableStress (devOp μ b o) (traceOp μ b) (stressDivOp μ b) (Fintype.card κ)
       (polyStress μ b o k) (LinearMap.range (constantOp μ b))
       (LinearMap.range (rotationOp μ b o (p1Pressure μ b))) (Fintype.card κ * √(Fintype.card κ) / β)
@@ -301,7 +311,8 @@ theorem isStableStress_mini [Nonempty κ] (hn : n + 1 ≤ k) (hb : IsConformingM
         (1 + rotationStability (Fintype.card κ) (√(miniStability n N ρ γ) / β)))
       (rotationStability (Fintype.card κ) (√(miniStability n N ρ γ) / β)) := by
   have hs := mini_stable (δ := 0) one_pos hb hr hc h𝓑 (𝓠 := p1Pressure μ b)
-    (fun _ hq => hq.1) hβ fun q hq => hl (affineFamily b ℝ q) hq.2
+    (fun _ hq => hq.1) hβ fun q hq => hl (affineFamily b ℝ q)
+      (brokenPoly_mono ((Nat.le_add_left 1 n).trans hn) (affineFamily_mem_brokenPoly q)) hq.2
   rw [one_mul] at hs
   exact isStableStress_polyStress ((Nat.le_add_left 1 n).trans hn) hb hR
     (fun K => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩)) hr.height_le hβ hl

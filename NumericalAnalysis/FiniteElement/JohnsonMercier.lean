@@ -318,7 +318,7 @@ theorem isStableStress_split [Nonempty κ] {h : 𝒯 → ℝ} {β γ B R : ℝ} 
     (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R)
     (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
     (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) (hβ : 0 < β)
-    (hl : HasInfSup μ (splitMesh b) 𝓑 β)
+    (hl : HasInfSup μ (splitMesh b) 𝓑 (brokenPoly (splitMesh b) 1) β)
     (hrot : ∀ A ∈ skewFamily (p0Pressure μ b), ∃ S : brokenContinuous b (V →L[ℝ] V),
       (S, 0) ∈ polyStress μ b o 1 ∧ ‖gradOp μ b o 1 (affineFamily b _ A)‖ ^ 2 ≤
         ⟪gradOp μ b o 1 (affineFamily b _ A), gradOp μ b o 1 S⟫_ℝ ∧
@@ -336,7 +336,7 @@ theorem isStableStress_split [Nonempty κ] {h : 𝒯 → ℝ} {β γ B R : ℝ} 
     (isStressSpace_polyStress le_rfl (hb.split hz) le_rfl) (hb.split hz)
     (fun p j => ?_) (fun p j m => norm_sub_le_of_mem_convexHull (hh p.1)
       (splitBasis_mem_convexHull _ _ _) (splitBasis_mem_convexHull _ _ _)) (fun p => ?_) hβ hl
-    fun A hA => ?_
+    (brokenPoly_mono zero_le_one) (fun _ hτ => hτ.trace_mem) fun A hA => ?_
   · have h2 := convexHull_min (s := Set.range (b p.1)) (t := Metric.closedBall x₀ R) (by
       rintro _ ⟨i, rfl⟩
       exact mem_closedBall_iff_norm.2 (hR p.1 i)) (convex_closedBall _ _)
@@ -362,7 +362,8 @@ theorem johnsonMercier_stable [Nonempty κ] {h : 𝒯 → ℝ} {N : ℕ} {ρ γ 
     (hc : ∀ K i, ((faceGraph b).induce {L | b K i ∈ Set.range (b L)}).Preconnected)
     (hz : ∀ K L, K ≠ L → univ.centroid ℝ (b K) ∉ convexHull ℝ (Set.range (b L)))
     (h𝓑 : ∀ F ∈ 𝓑, ∃ K i, F = meshFace b K i) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R) (hβ : 0 < β)
-    (hl : HasInfSup μ (splitMesh b) 𝓑 β) (hβ' : 0 < β') (hl' : HasInfSup μ b 𝓑 β') :
+    (hl : HasInfSup μ (splitMesh b) 𝓑 (brokenPoly (splitMesh b) 1) β) (hβ' : 0 < β')
+    (hl' : HasInfSup μ b 𝓑 (brokenPoly b 0) β') :
     IsStableStress (devOp μ (splitMesh b) o) (traceOp μ (splitMesh b)) (stressDivOp μ (splitMesh b))
       (Fintype.card κ) (symmStress μ (splitMesh b) o 1)
       (LinearMap.range (constantOp μ (splitMesh b))) ⊥ (Fintype.card κ * √(Fintype.card κ) / β)
@@ -372,6 +373,7 @@ theorem johnsonMercier_stable [Nonempty κ] {h : 𝒯 → ℝ} {N : ℕ} {ρ γ 
   have h0 := afwStability_nonneg n (Fintype.card κ) N ρ γ
   exact isStableStress_symmStress (isStableStress_split (by positivity) hb hz h𝓑 hR
     (fun K => hr.edge_le K 0 K (mem_meshStar.2 ⟨0, rfl⟩)) hr.height_le hβ hl fun A hA =>
-      afw_inf_sup hb hr hc h𝓑 hβ' (fun q hq => hl' (affineFamily b ℝ q) hq.1) hA)
+      afw_inf_sup hb hr hc h𝓑 hβ' (fun q hq => hl' (affineFamily b ℝ q)
+        (affineFamily_mem_brokenPoly_zero hq) hq.1) hA)
 
 end NumericalAnalysis

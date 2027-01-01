@@ -202,39 +202,64 @@ theorem eq_zero_of_meshNorm_eq_zero [μ.IsAddHaarMeasure]
 
 variable [Fintype κ] {o : OrthonormalBasis κ ℝ V}
 
-/-- The norm of the gradient is definite on the discrete velocities, if every simplex is connected
-to the boundary through the faces. -/
-theorem eq_zero_of_gradNorm_eq_zero [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure]
-    {v : 𝒯 → V → V} (hv : v ∈ lagrangeVelocity b 𝓑 1)
+/-- **The norm of the gradient is definite on the velocities**, if every simplex is connected to the
+boundary through the faces. -/
+theorem IsVelocity.eq_zero_of_gradNorm_eq_zero [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure]
+    {v : 𝒯 → V → V} (hv : IsVelocity b 𝓑 v)
     (hc : ∀ K, ∃ L i, (faceGraph b).Reachable K L ∧ meshFace b L i ∈ 𝓑)
-    (h : gradNorm μ b o (fun K => fderiv ℝ (v K)) = 0) : v = 0 := by
-  choose g hg using fun K => (⟨_, eq_vertexAffine_of_mem_lagrange hv K⟩ :
-    ∃ g : V →ᵃ[ℝ] V, v K = g)
-  have h1 : ∀ K, (g K).linear = 0 := fun K => by
+    (h : gradNorm μ b o (fun K => fderiv ℝ (v K)) = 0) (K : 𝒯) {x : V}
+    (hx : x ∈ convexHull ℝ (Set.range (b K))) : v K x = 0 := by
+  -- the derivative is zero on each simplex
+  have h1 : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)), fderiv ℝ (v K) x = 0 := fun K x hx => by
     have h2 := gradNorm_sq (μ := μ) (b := b) (o := o) fun K => fderiv ℝ (v K)
     rw [h, zero_pow two_ne_zero] at h2
-    simp only [hg, fderiv_affineMap, simplexAverage_const] at h2
+    have hc0 : Continuous fun x => ∑ k, ‖fderiv ℝ (v K) x (o k)‖ ^ 2 := continuous_finsetSum _
+      fun k _ => (((hv.contDiff K).continuous_fderiv one_ne_zero).clm_apply
+        continuous_const).norm.pow 2
     have h3 := (sum_eq_zero_iff_of_nonneg fun K _ => mul_nonneg measureReal_nonneg
-      (sum_nonneg fun k _ => sq_nonneg _)).1 h2.symm K (mem_univ K)
-    have h4 := (mul_eq_zero.1 h3).resolve_left (measureReal_convexHull_pos μ (b K)).ne'
-    refine o.toBasis.ext fun k => ?_
+      (smul_nonneg (by positivity) (integral_nonneg fun _ => sum_nonneg fun _ _ =>
+        sq_nonneg _))).1 h2.symm K (mem_univ K)
+    have h4 := eq_zero_of_simplexAverage_eq_zero hc0.continuousOn
+      (fun _ _ => sum_nonneg fun _ _ => sq_nonneg _)
+      ((mul_eq_zero.1 h3).resolve_left (measureReal_convexHull_pos μ (b K)).ne') hx
+    refine ContinuousLinearMap.coe_injective (o.toBasis.ext fun k => ?_)
     have h5 := (sum_eq_zero_iff_of_nonneg fun k _ => sq_nonneg _).1 h4 k (mem_univ k)
-    rw [o.coe_toBasis, norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h5)]
-    rfl
+    rw [o.coe_toBasis]
+    exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h5)
+  -- thus the velocity is constant there, with one value on connected simplices
+  have h2 : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)), ∀ y ∈ convexHull ℝ (Set.range (b K)),
+      v K x = v K y := fun K x hx y hy => by
+    have h3 := (convex_convexHull ℝ (Set.range (b K))).norm_image_sub_le_of_norm_hasFDerivWithin_le
+      (f := v K) (f' := fderiv ℝ (v K)) (C := 0) (fun z _ =>
+        ((hv.contDiff K).differentiable one_ne_zero z).hasFDerivAt.hasFDerivWithinAt)
+      (fun z hz => by rw [h1 K z hz, norm_zero]) hy hx
+    rw [zero_mul] at h3
+    exact sub_eq_zero.1 (norm_le_zero_iff.1 h3)
+  have hface : ∀ K i, ∃ y ∈ convexHull ℝ (meshFace b K i), y ∈ convexHull ℝ (Set.range (b K)) :=
+    fun K i => ⟨b K (i.succAbove 0), subset_convexHull ℝ _ ⟨0, rfl⟩, subset_convexHull ℝ _ ⟨_, rfl⟩⟩
+  obtain ⟨L, i, ⟨p⟩, hi⟩ := hc K
+  induction p generalizing x with
+  | nil =>
+    obtain ⟨y, hy, hy'⟩ := hface _ i
+    exact (h2 _ x hx y hy').trans (hv.trace_eq_zero _ i hi y hy)
+  | @cons K M L hadj _ ih =>
+    obtain ⟨-, j, l, hjl⟩ := hadj
+    obtain ⟨y, hy, hy'⟩ := hface K j
+    have h3 : y ∈ convexHull ℝ (Set.range (b M)) :=
+      convexHull_mono (Set.range_comp_subset_range _ _) (hjl ▸ hy)
+    exact (h2 K x hx y hy').trans ((hv.trace_eq K M j l hjl y hy).trans (ih h3 hi))
+
+/-- It is definite on the discrete velocities of every degree. -/
+theorem eq_zero_of_gradNorm_eq_zero [FiniteDimensional ℝ V] [μ.IsAddHaarMeasure] {k : ℕ}
+    {v : 𝒯 → V → V} (hv : v ∈ lagrangeVelocity b 𝓑 k)
+    (hc : ∀ K, ∃ L i, (faceGraph b).Reachable K L ∧ meshFace b L i ∈ 𝓑)
+    (h : gradNorm μ b o (fun K => fderiv ℝ (v K)) = 0) : v = 0 := by
   funext K x
   refine ext_inner_left ℝ fun w => ?_
-  let φ : V →ᵃ[ℝ] ℝ := (innerSL ℝ w : V →ₗ[ℝ] ℝ).toAffineMap
-  have h2 : IsP1Family b 𝓑 fun K => φ.comp (g K) := by
-    refine ⟨fun K L i j hf x hx => ?_, fun K i hf x hx => ?_⟩
-    · change ⟪w, g K x⟫_ℝ = ⟪w, g L x⟫_ℝ
-      rw [← hg, ← hg, hv.trace_eq K L i j hf x hx]
-    · change ⟪w, g K x⟫_ℝ = 0
-      rw [← hg, hv.trace_eq_zero K i hf x hx, inner_zero_right]
-  have h3 := h2.isCRFamily.eq_zero (fun K => by
-    rw [AffineMap.comp_linear, h1, LinearMap.comp_zero]) hc
-  have h4 : ⟪w, g K x⟫_ℝ = 0 := congrArg (fun r : V →ᵃ[ℝ] ℝ => r x) (congrFun h3 K)
-  rw [hg, h4]
-  exact (inner_zero_right w).symm
+  have h1 := eq_zero_of_mem_polySimplex (hv.mem K (innerSL ℝ w : V →ₗ[ℝ] ℝ)) fun x hx => by
+    rw [(isVelocity_of_mem_lagrange hv).eq_zero_of_gradNorm_eq_zero hc h K hx]
+    exact map_zero _
+  exact (congrFun h1 x).trans (inner_zero_right w).symm
 
 variable [FiniteDimensional ℝ V] {ν α β : ℝ} {δ : 𝒯 → ℝ} {f : 𝒯 → V → V}
   {𝓥 : Submodule ℝ (𝒯 → V → V)} {𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)} {C₁ C₂ : ℝ}

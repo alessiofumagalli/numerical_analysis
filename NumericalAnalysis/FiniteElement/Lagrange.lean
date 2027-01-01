@@ -143,6 +143,11 @@ theorem polySimplex_mono (h : j ≤ k) : polySimplex b j ≤ polySimplex b k := 
   have h2 := mul_mem_polySimplex hf h1
   simpa [Nat.add_sub_cancel' h] using h2
 
+theorem const_mem_polySimplex (c : ℝ) (k : ℕ) : (fun _ => c) ∈ polySimplex b k := by
+  have h := (polySimplex b 0).smul_mem c one_mem_polySimplex_zero
+  refine polySimplex_mono k.zero_le ((congrArg (· ∈ polySimplex b 0) (funext fun x => ?_)).mpr h)
+  exact (mul_one c).symm
+
 /-- The polynomials do not depend on the simplex. -/
 theorem polySimplex_le {ι' : Type*} [Fintype ι'] (b : AffineBasis ι ℝ X)
     (b' : AffineBasis ι' ℝ X) (k : ℕ) : polySimplex b k ≤ polySimplex b' k := by

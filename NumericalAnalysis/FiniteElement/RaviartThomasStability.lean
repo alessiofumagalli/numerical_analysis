@@ -198,7 +198,7 @@ tested by the field `x - x₀`. -/
 theorem rt0_inf_sup (hb : IsConformingMesh b 𝓑) (hR : ∀ K i, ‖b K i - x₀‖ ≤ R)
     (hh : ∀ K i j, ‖b K i - b K j‖ ≤ h K)
     (hγ : ∀ K, (∑ k, ∑ i, ((b K).coord i).linear (o k) ^ 2) * h K ^ 2 ≤ γ) (hβ : 0 < β)
-    (hl : HasInfSup μ b 𝓑 β) (q : 𝒯 → ℝ) :
+    (hl : HasInfSup μ b 𝓑 (brokenPoly b 0) β) (q : 𝒯 → ℝ) :
     ∃ (v : 𝒯 → V → V) (g : 𝒯 → ℝ), IsRT0Family b v ∧
       (∀ K x, LinearMap.trace ℝ V (fderiv ℝ (v K) x) = g K) ∧
       ∑ K, μ.real (convexHull ℝ (Set.range (b K))) * (q K * g K) =
@@ -217,7 +217,7 @@ theorem rt0_inf_sup (hb : IsConformingMesh b 𝓑) (hR : ∀ K i, ‖b K i - x�
     simp only [mul_sub, sum_sub_distrib, ← sum_mul, c]
     rw [mul_div_cancel₀ _ hΩ.ne', sub_self]
   obtain ⟨v, g, hv, hg, hg0, hqg, hvn⟩ := exists_rt0_of_lift hb hR hh hγ (q := fun K => q K - c)
-    (hl ⟨fun K _ => q K - c, fun _ => continuousOn_const⟩ (by
+    (hl ⟨fun K _ => q K - c, fun _ => continuousOn_const⟩ (fun _ => const_mem_polySimplex _ _) (by
       rw [← hc]
       exact sum_congr rfl fun K _ => congrArg _ (simplexAverage_const _ _)))
   have hvc : ∀ K, ∃ (a : V) (r : ℝ), v K = fun x => a + r • x := fun K => hv.1 K

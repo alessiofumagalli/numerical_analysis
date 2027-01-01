@@ -407,7 +407,8 @@ theorem rt0_stable_two (q : Bool → ℝ) : ∃ (v : Bool → ℝ → ℝ) (g : 
     (h := fun _ => 1) (isConformingMesh_twoMesh unitSeg) (fun K i => by
       have h := norm_twoMesh_sub_le K i 1
       rwa [twoMesh_of_ne unitSeg K one_ne_zero, unitSeg_one] at h)
-    norm_twoMesh_sub_le (fun K => by rw [heights_two o K]; norm_num) one_pos hasInfSup_two q
+    norm_twoMesh_sub_le (fun K => by rw [heights_two o K]; norm_num) one_pos
+    (hasInfSup_two.mono le_top) q
   simp only [Fintype.sum_bool, volume_two, one_mul] at h3 h4
   refine ⟨v, g, h1, h2, h3, h4.trans_eq ?_⟩
   rw [(rt0Stability_values _ _).1]
@@ -430,7 +431,8 @@ theorem rt0_lift_two (a : ℝ) : ∃ (v : Bool → ℝ → ℝ) (g : Bool → �
     (β := 1) (h := fun _ => 1) (isConformingMesh_twoMesh unitSeg) (fun K i => by
       have h := norm_twoMesh_sub_le K i 1
       rwa [twoMesh_of_ne unitSeg K one_ne_zero, unitSeg_one] at h)
-    norm_twoMesh_sub_le (fun K => by rw [heights_two o K]; norm_num) (hasInfSup_two q hq)
+    norm_twoMesh_sub_le (fun K => by rw [heights_two o K]; norm_num)
+    (hasInfSup_two q Submodule.mem_top hq)
   simp only [Fintype.sum_bool, volume_two, one_mul] at h3 h4
   refine ⟨v, g, h1, h2, h3, ?_⟩
   have h5 : -a * g true + a * g false = (-a) ^ 2 + a ^ 2 := h4

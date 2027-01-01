@@ -15,6 +15,7 @@ public import NumericalAnalysisTest.LineMesh
 public import NumericalAnalysisTest.LinearSystems
 public import NumericalAnalysisTest.Mesh
 public import NumericalAnalysisTest.MeshFixtures
+public import NumericalAnalysisTest.MeshInfSup
 public import NumericalAnalysisTest.Mimetic
 public import NumericalAnalysisTest.MixedGalerkin
 public import NumericalAnalysisTest.Multistep
@@ -39,6 +40,8 @@ public import NumericalAnalysisTest.SecondElements
 public import NumericalAnalysisTest.SecondVectorElements
 public import NumericalAnalysisTest.Simplices
 public import NumericalAnalysisTest.StabilizedForms
+public import NumericalAnalysisTest.StokesLine
+public import NumericalAnalysisTest.StokesPairs
 public import NumericalAnalysisTest.Tensors
 public import NumericalAnalysisTest.Traces
 public import NumericalAnalysisTest.Transport

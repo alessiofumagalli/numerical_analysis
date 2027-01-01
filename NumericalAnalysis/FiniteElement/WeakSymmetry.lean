@@ -82,6 +82,9 @@ def affineFamily (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E] :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+theorem affineFamily_mem_brokenPoly (q : 𝒯 → V →ᵃ[ℝ] ℝ) : affineFamily b ℝ q ∈ brokenPoly b 1 :=
+  fun K => affineMap_mem_polySimplex (q K)
+
 /-- **The rotations of the pressures `𝓠`**: affine families of skew-symmetric maps whose entries are
 the pressures plus a constant. -/
 def skewFamily (𝓠 : Submodule ℝ (𝒯 → V →ᵃ[ℝ] ℝ)) : Submodule ℝ (𝒯 → V →ᵃ[ℝ] V →L[ℝ] V) where

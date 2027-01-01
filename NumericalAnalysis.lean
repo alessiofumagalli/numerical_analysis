@@ -3,6 +3,7 @@ module -- shake: keep-all -- deprecated_module: ignore
 public import NumericalAnalysis.Analysis.ConvexCombination
 public import NumericalAnalysis.Analysis.Inequalities
 public import NumericalAnalysis.Analysis.InnerProductSpace.ConjugateGradient
+public import NumericalAnalysis.Analysis.InnerProductSpace.FiniteDimensional
 public import NumericalAnalysis.Analysis.InnerProductSpace.GMRES
 public import NumericalAnalysis.Analysis.InnerProductSpace.Semidefinite
 public import NumericalAnalysis.Analysis.Matrix.Cholesky
@@ -35,6 +36,7 @@ public import NumericalAnalysis.FiniteElement.Bubble
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviart
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviartMixed
 public import NumericalAnalysis.FiniteElement.CrouzeixRaviartPoisson
+public import NumericalAnalysis.FiniteElement.DiscreteInfSup
 public import NumericalAnalysis.FiniteElement.ElasticityError
 public import NumericalAnalysis.FiniteElement.ElasticityMixed
 public import NumericalAnalysis.FiniteElement.Equilibrium
