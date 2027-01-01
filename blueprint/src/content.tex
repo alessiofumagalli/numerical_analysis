@@ -2282,6 +2282,149 @@ so $\alpha_*\abs d_A\le F+\alpha^*\abs{u_I-u_\pi}_A+\abs{u-u_\pi}_A$. Conclude w
 The method and the theorem, with a constant depending on $\alpha_*$ and $\alpha^*$, are in \cite{VEM13} and \cite[Theorem 3.2]{VEM23}; the constants are explicit here.
 \end{remark}
 
+\section{Variational inequalities}\label{sec:vi}
+Obstacle problems, friction, plastic fluids and optimal control with constraints lead to inequalities instead of equations. The theory is that of \cite{Glowinski}, here for operators that can be nonlinear. Let $V$ be a normed space, $K\subseteq V$ convex, $j:K\to\mathbb R$ convex, $f\in V'$, and let $A:V\to V'$ be strongly monotone and Lipschitz:
+\begin{equation}\label{eq:monotone} \alpha\norm{v-w}^2\le(Av-Aw)(v-w),\qquad\norm{Av-Aw}_{V'}\le L\norm{v-w},\qquad\alpha>0. \end{equation}
+For a bilinear form with $\alpha\norm v^2\le a(v,v)$ one has $L=\norm a$.
+\begin{definition}[Variational inequality]\label{def:vi}\lean{IsVISolution}
+$u\in K$ is a solution with datum $f$ if $f(v-u)+j(u)\le Au(v-u)+j(v)$ for every $v\in K$.
+\end{definition}
+With $j=0$ this is an inequality of the first kind, with $K=V$ one of the second kind.
+\begin{lemma}[Equations]\label{lem:viuniv}\lean{isVISolution_univ_iff}
+With $K=V$ and $j=0$, $u$ is a solution if and only if $Au=f$.
+\end{lemma}
+\begin{proof}
+Use $u+v$ and $u-v$ as test functions.
+\end{proof}
+\begin{theorem}[Continuous dependence]\label{thm:vistab}\lean{IsVISolution.norm_sub_le}
+Let $u,w$ be the solutions with data $f,g$. Then $\norm{u-w}\le\frac1\alpha\norm{f-g}_{V'}$. In particular the solution is unique.
+\end{theorem}
+\begin{proof}
+Test the first inequality with $w$, the second one with $u$, and sum: $j$ disappears and $(Au-Aw)(u-w)\le(f-g)(u-w)$. Then use \eqref{eq:monotone}.
+\uses{mul_le_of_mul_sq_le}
+\mathlib{ContinuousLinearMap.le_opNorm, Real.le_norm_self}
+\end{proof}
+\begin{theorem}[Minimum of the energy]\label{thm:vimin}\lean{isVISolution_iff_isMinOn}
+Let $a$ be bilinear, symmetric, with $a(v,v)\ge0$. Then $u\in K$ is a solution with $Au=a(u,\cdot)$ if and only if it is a minimum on $K$ of $\frac12a(v,v)-f(v)+j(v)$.
+\end{theorem}
+\begin{proof}
+The functional in $v$ minus the one in $u$ is $X+\frac12Y$ with $X=a(u,v-u)+j(v)-f(v-u)-j(u)$ and $Y=a(v-u,v-u)\ge0$. So an inequality gives a minimum. Conversely, for $t\in(0,1]$ the point $u+t(v-u)$ is in $K$, and $0\le tX+\frac12t^2Y$ since $j$ is convex. If $X<0$, this is false for $t=-X/(Y-X)$.
+\end{proof}
+
+\subsection*{Existence and the gradient method with projection}
+From here on $V$ is a Hilbert space, $K$ is not empty, and the epigraph $\{(v,r):v\in K,\ j(v)\le r\}$ is closed in $V\times\mathbb R$. This holds if $K$ is closed and $j$ is lower semicontinuous on it, and also for functions that go to infinity at the boundary of a set that is not closed.
+\begin{lemma}[Bound from below]\label{lem:vibelow}\lean{exists_sub_mul_norm_le}
+For every $u\in K$ there is $C$ with $j(u)-1-C\norm{v-u}\le j(v)$ for all $v\in K$.
+\end{lemma}
+\begin{proof}
+$(u,j(u)-1)$ is not in the epigraph, which is closed: there is $\varepsilon>0$ with $j(v)>j(u)-1$ for $v\in K$, $\norm{v-u}<\varepsilon$. For the other $v$ take the point of the segment at distance $\varepsilon/2$ from $u$, and use the convexity of $j$: $C=2/\varepsilon$.
+\mathlib{ConvexOn, Metric.isOpen_iff}
+\end{proof}
+\begin{lemma}[Proximal point]\label{lem:viprox}\lean{exists_isVISolution_inner}
+For $w\in V$, $c>0$ there is $z\in K$ with $c(w,v-z)+j(z)\le c(z,v-z)+j(v)$ for all $v\in K$.
+\end{lemma}
+\begin{proof}
+$J(v)=\frac c2\norm{v-w}^2+j(v)$ is bounded from below on $K$, by Lemma~\ref{lem:vibelow} and Young's inequality. Let $m$ be its infimum. By the parallelogram law and the convexity of $j$, $\frac c4\norm{v-z}^2\le J(v)+J(z)-2m$: a minimizing sequence is a Cauchy sequence, and its limit is a minimum since the epigraph is closed. Conclude with Theorem~\ref{thm:vimin}.
+\uses{exists_sub_mul_norm_le, young_eps, isVISolution_iff_isMinOn}
+\mathlib{parallelogram_law_with_norm, cauchySeq_tendsto_of_complete, IsClosed.mem_of_tendsto}
+\end{proof}
+For $j=0$, $z$ is the projection of $w$ on $K$. A step of the gradient method from $x\in V$, of length $1/c$, gives the solution $z$ of
+\begin{equation}\label{eq:vistep} c(x,v-z)-(Ax-f)(v-z)+j(z)\le c(z,v-z)+j(v)\qquad\forall v\in K. \end{equation}
+\begin{lemma}[Fixed points]\label{lem:vifixed}\lean{isVISolution_step_iff}
+$z=x$ solves \eqref{eq:vistep} if and only if $x$ is a solution of the inequality with $A$ and $f$.
+\end{lemma}
+\begin{proof}
+The terms with $c$ are equal.
+\end{proof}
+\begin{lemma}[Contraction]\label{lem:vicontr}\lean{IsVISolution.step_sub_le}
+Let $z,w$ be obtained with a step \eqref{eq:vistep} from $x,y$. Then
+\[ \norm{z-w}\le q\norm{x-y},\qquad q=\sqrt{1-\frac{2\alpha}c+\frac{L^2}{c^2}}. \]
+\end{lemma}
+\begin{proof}
+By Theorem~\ref{thm:vistab} for the operator $c(u,\cdot)$, $\norm{z-w}\le\frac1c\norm{cd-r}$, where $d=x-y$ and $r\in V$ represents $Ax-Ay$. And $\norm{cd-r}^2=c^2\norm d^2-2c(r,d)+\norm r^2\le(c^2-2c\alpha+L^2)\norm d^2$.
+\uses{IsVISolution.norm_sub_le}
+\mathlib{InnerProductSpace.toDual, norm_sub_sq_real}
+\end{proof}
+\begin{theorem}[Convergence of the gradient method with projection]\label{thm:viiter}\lean{IsVISolution.iterate_error}
+Let $x_{n+1}$ be obtained from $x_n$ with \eqref{eq:vistep}. Then $\norm{x_n-u}\le q^n\norm{x_0-u}$. One has $q<1$ if $c>L^2/(2\alpha)$, and the least value $q=\sqrt{1-\alpha^2/L^2}$ for $c=L^2/\alpha$.
+\end{theorem}
+\begin{proof}
+By Lemmas \ref{lem:vifixed} and \ref{lem:vicontr}.
+\uses{isVISolution_step_iff, IsVISolution.step_sub_le}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\label{thm:viex}\lean{existsUnique_isVISolution}
+For every $f\in V'$ there is exactly one solution.
+\end{theorem}
+\begin{proof}
+With $c=(L^2+\alpha^2)/\alpha$ the step \eqref{eq:vistep}, which exists by Lemma~\ref{lem:viprox}, is a contraction of $V$: its fixed point is the solution.
+\uses{exists_isVISolution_inner, isVISolution_step_iff, IsVISolution.step_sub_le, IsVISolution.norm_sub_le}
+\mathlib{ContractingWith.fixedPoint_isFixedPt, InnerProductSpace.toDual}
+\end{proof}
+\begin{corollary}[Lions and Stampacchia]\label{cor:lionsstamp}\lean{lions_stampacchia}
+Let $a$ be a bounded bilinear form with $\alpha\norm v^2\le a(v,v)$, not necessarily symmetric, and $K$ convex, closed, not empty. There is exactly one $u\in K$ with $f(v-u)\le a(u,v-u)$ for all $v\in K$.
+\end{corollary}
+\begin{proof}
+Theorem~\ref{thm:viex} with $j=0$.
+\uses{existsUnique_isVISolution}
+\mathlib{ContinuousLinearMap.le_opNorm, convexOn_const}
+\end{proof}
+\begin{corollary}[Nonlinear equations]\label{cor:zarantonello}\lean{existsUnique_strongMonotone}
+If $A$ satisfies \eqref{eq:monotone}, then for every $f\in V'$ there is exactly one $u\in V$ with $Au=f$.
+\end{corollary}
+\begin{proof}
+Theorem~\ref{thm:viex} with $K=V$, $j=0$, and Lemma~\ref{lem:viuniv}.
+\uses{existsUnique_isVISolution, isVISolution_univ_iff}
+\mathlib{convexOn_const}
+\end{proof}
+
+\subsection*{Approximation}
+Let $u_h\in K_h$ be the solution on another convex set $K_h$, with another term $j_h$. Usually $K_h$ is in a subspace $V_h$, and the constraint holds only in the nodes: $K_h\not\subseteq K$.
+\begin{theorem}[Falk]\label{thm:falk}\lean{IsVISolution.falk, IsVISolution.falk_sq}
+For all $v\in K$ and $v_h\in K_h$, with $R=Au-f$,
+\begin{align*} \alpha\norm{u-u_h}^2&\le L\norm{u-u_h}\norm{u-v_h}+\bigl[R(v_h-u)+j_h(v_h)-j(u)\bigr]+\bigl[R(v-u_h)+j(v)-j_h(u_h)\bigr],\\
+\norm{u-u_h}^2&\le\frac{L^2}{\alpha^2}\norm{u-v_h}^2+\frac2\alpha\Bigl(\bigl[R(v_h-u)+j_h(v_h)-j(u)\bigr]+\bigl[R(v-u_h)+j(v)-j_h(u_h)\bigr]\Bigr). \end{align*}
+\end{theorem}
+\begin{proof}
+$(Au-Au_h)(u-u_h)=(Au-Au_h)(u-v_h)+(Au-Au_h)(v_h-u_h)$. The first term is at most $L\norm{u-u_h}\norm{u-v_h}$. In the second one $-Au_h(v_h-u_h)\le-f(v_h-u_h)+j_h(v_h)-j_h(u_h)$, and $R(v_h-u_h)=R(v_h-u)+R(u-v)+R(v-u_h)$ with $R(u-v)\le j(v)-j(u)$. The second estimate follows with Young's inequality.
+\uses{IsVISolution.falk, young_eps}
+\mathlib{ContinuousLinearMap.le_of_opNorm_le}
+\end{proof}
+\begin{remark}
+If $K_h\subseteq K$ and $j_h=j$ the last bracket vanishes with $v=u_h$. Without constraints $R=0$, and the first estimate is C\'ea's lemma. With constraints $R\ne0$, and the term $R(v_h-u)$ is linear in the error of approximation: the order of convergence is lost, unless $R$ is more regular than an element of $V'$, for instance in $L^2$ \cite{Falk74}.
+\end{remark}
+
+\subsection*{Penalty}
+The constraint is $Tu\in C$, where $T:V\to H$ is bounded and linear, $H$ is an inner product space, and $C\subseteq H$. Let $P:H\to C$ be the projection: $(x-Px,c-Px)\le0$ for all $x\in H$, $c\in C$. The penalized problem is
+\begin{equation}\label{eq:penalty} Au_\varepsilon(v)+\frac1\varepsilon\bigl(Tu_\varepsilon-P(Tu_\varepsilon),Tv\bigr)_H=f(v)\qquad\forall v\in V. \end{equation}
+\begin{lemma}[Part outside a convex set]\label{lem:outside}\lean{sq_norm_sub_proj_le}
+$\norm{(x-Px)-(y-Py)}^2\le\bigl((x-Px)-(y-Py),x-y\bigr)$ for all $x,y\in H$.
+\end{lemma}
+\begin{proof}
+$x-y=[(x-Px)-(y-Py)]+(Px-Py)$, and $(x-Px,Py-Px)\le0$, $(y-Py,Px-Py)\le0$.
+\end{proof}
+\begin{theorem}[Penalized problem]\label{thm:penex}\lean{existsUnique_penalty}
+If \eqref{eq:monotone} holds, \eqref{eq:penalty} has exactly one solution for every $\varepsilon>0$.
+\end{theorem}
+\begin{proof}
+By Lemma~\ref{lem:outside} the operator in \eqref{eq:penalty} satisfies \eqref{eq:monotone} with the same $\alpha$ and with $L+\norm T^2/\varepsilon$: use Corollary~\ref{cor:zarantonello}.
+\uses{existsUnique_strongMonotone, sq_norm_sub_proj_le, mul_le_of_mul_sq_le}
+\mathlib{ContinuousLinearMap.opNorm_comp_le, norm_add_le, real_inner_le_norm}
+\end{proof}
+\begin{theorem}[Error of the penalty method]\label{thm:penerr}\lean{penalty_error}
+Let $Tu\in C$, and let $\lambda\in H$ represent the residual: $Au(v)-f(v)=(\lambda,Tv)$ for $v\in V$, with $(\lambda,c-Tu)\ge0$ for $c\in C$. Then
+\[ \norm{u-u_\varepsilon}\le\sqrt{\frac\varepsilon{4\alpha}}\,\norm\lambda,\qquad\norm{Tu_\varepsilon-P(Tu_\varepsilon)}\le\varepsilon\norm\lambda. \]
+\end{theorem}
+\begin{proof}
+Let $b=Tu_\varepsilon-P(Tu_\varepsilon)$. Since $(Au-Au_\varepsilon)(v)=(\lambda+b/\varepsilon,Tv)$ and $Tu-Tu_\varepsilon=(Tu-P(Tu_\varepsilon))-b$,
+\[ \alpha\norm{u-u_\varepsilon}^2\le(\lambda,Tu-P(Tu_\varepsilon))-(\lambda,b)+\frac1\varepsilon(b,Tu-P(Tu_\varepsilon))-\frac1\varepsilon\norm b^2\le\norm\lambda\norm b-\frac1\varepsilon\norm b^2. \]
+The right-hand side is at most $\varepsilon\norm\lambda^2/4$, and it is not negative.
+\uses{mul_le_of_mul_sq_le}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+\begin{remark}
+With $T$ the identity of a Hilbert space $V$, $C=K$ closed, $\lambda$ always exists by the theorem of Riesz. With $H=L^2$ the penalty is the usual one for the obstacle problem, and $\lambda\in L^2$ is a property of regularity of the solution. The constant $\sqrt{\varepsilon/(4\alpha)}$ is reached by one equation with $K=\{0\}$ and $\varepsilon=1/\alpha$. The existence theorem is due to \cite{LionsStampacchia} for bilinear forms, and \cite{Glowinski} remarks that its proof gives an algorithm; the error of the approximation is in \cite{Falk74}. Finite elements with penalty for the obstacle problem are studied in \cite{Scholz84}.
+\end{remark}
+
 \section{Finite elements in one dimension}
 $-u''=f$ on $[x_0,x_N]$, with $f$ continuous and mesh $x_0<x_1<\dots<x_N$, $h_i=x_{i+1}-x_i$.
 \begin{definition}\lean{slope₁, IsP1Solution}
@@ -7031,5 +7174,9 @@ Theorem 15.6.
 \bibitem{PS18} A.~S.~Pechstein, J.~Sch\"oberl, An analysis of the TDNNS method using natural norms, \emph{Numer. Math.} 139 (2018), no. 1, 93--120, doi:10.1007/s00211-017-0933-3.
 \bibitem{PS11} A.~Pechstein, J.~Sch\"oberl, Tangential-displacement and normal-normal-stress continuous mixed finite elements for elasticity, \emph{Math. Models Methods Appl. Sci.} 21 (2011), no. 8, 1761--1782, doi:10.1142/s0218202511005568.
 \bibitem{GGL25} J.~Gopalakrishnan, J.~Guzm\'an, J.~J.~Lee, The Johnson--K\v{r}\'i\v{z}ek--Mercier elasticity element in higher dimensions, \emph{J. Numer. Math.} 34 (2026), no. 3, 395--424, doi:10.1515/jnma-2025-0020, arXiv:2403.13189.
+\bibitem{Glowinski} R.~Glowinski, \emph{Numerical Methods for Nonlinear Variational Problems}, Springer, 1984 (reprint 2008), doi:10.1007/978-3-540-77801-1.
+\bibitem{LionsStampacchia} J.-L.~Lions, G.~Stampacchia, Variational inequalities, \emph{Comm. Pure Appl. Math.} 20 (1967), no. 3, 493--519, doi:10.1002/cpa.3160200302.
+\bibitem{Falk74} R.~S.~Falk, Error estimates for the approximation of a class of variational inequalities, \emph{Math. Comp.} 28 (1974), no. 128, 963--971, doi:10.1090/S0025-5718-1974-0391502-8.
+\bibitem{Scholz84} R.~Scholz, Numerical solution of the obstacle problem by the penalty method, \emph{Computing} 32 (1984), no. 4, 297--306, doi:10.1007/BF02243774.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

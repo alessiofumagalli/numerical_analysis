@@ -146,4 +146,5 @@ public import NumericalAnalysis.Variational.StabilizedMixed
 public import NumericalAnalysis.Variational.StabilizedSaddlePoint
 public import NumericalAnalysis.Variational.Strang
 public import NumericalAnalysis.Variational.Uzawa
+public import NumericalAnalysis.Variational.VariationalInequality
 public import NumericalAnalysis.Variational.VirtualElement

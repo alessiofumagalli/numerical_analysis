@@ -349,4 +349,56 @@ r = k @ x
 z = x - (r @ r) / (r @ k @ r) * r
 report("steepest_descent, worst start", [(z @ k @ z) / (0.8**2 * (x @ k @ x))], sharp=True)
 
+# --- variational inequalities --------------------------------------------------------------------
+def signs(n):
+    return (np.array(z) for z in itertools.product((False, True), repeat=n))
+
+
+def obstacle(a, f, psi):
+    """`u >= psi`, by all the contact sets."""
+    for z in signs(len(f)):
+        m = np.where(z[:, None], np.eye(len(f)), a)
+        u = np.linalg.solve(m, np.where(z, psi, f))
+        if (u >= psi - 1e-12).all() and (a @ u - f >= -1e-12)[z].all():
+            return u
+
+
+def penalized(a, f, eps):
+    """`a u - max(0, -u) / eps = f`, by all the signs."""
+    for z in signs(len(f)):
+        u = np.linalg.solve(a + np.diag(z / eps), f)
+        if ((u <= 1e-12) == z).all() or (np.abs(u[(u <= 0) != z]) < 1e-12).all():
+            return u
+
+
+def inequality(n):
+    m = rng.normal(size=(n, n))
+    a = spd(n) + m - m.T
+    alpha, big = np.linalg.eigvalsh((a + a.T) / 2)[0], norm(a, 2)
+    f, g, psi, x = rng.normal(size=(4, n))
+    u, v, w = obstacle(a, f, 0 * f), obstacle(a, g, 0 * f), obstacle(a, f, psi / 10)
+    c = big**2 / alpha * rng.uniform(0.6, 3)
+    q, start = math.sqrt(1 - 2 * alpha / c + (big / c) ** 2), norm(x - u)
+    steps = []
+    for k in range(1, 6):
+        x = np.maximum(x - (a @ x - f) / c, 0)
+        steps.append(norm(x - u) / (q**k * start))
+    r, vh, vk = a @ u - f, np.maximum(u, psi / 10), np.maximum(w, 0)
+    eps = 10 ** rng.uniform(-3, 1)
+    p = penalized(a, f, eps)
+    return (norm(u - v) / (norm(f - g) / alpha), max(steps),
+            alpha * norm(u - w) ** 2 / (
+                big * norm(u - w) * norm(u - vh) + r @ (vh - u) + r @ (vk - w) + 1e-12),
+            norm(u - p) / (math.sqrt(eps / (4 * alpha)) * norm(r) + 1e-12),
+            norm(np.minimum(p, 0)) / (eps * norm(r) + 1e-12))
+
+
+cases = [inequality(4) for _ in range(200)]
+for i, name in enumerate(("IsVISolution.norm_sub_le", "IsVISolution.iterate_error",
+                          "IsVISolution.falk", "penalty_error", "penalty_error, constraint")):
+    report(name, [r[i] for r in cases])
+report("penalty_error, one unknown", [
+    abs(0 - penalized(np.array([[a]]), np.array([-1.0]), 1 / a)[0]) / math.sqrt(1 / a / (4 * a))
+    for a in (0.5, 1, 7)], sharp=True)
+
 sys.exit(failed)

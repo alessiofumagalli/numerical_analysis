@@ -13,6 +13,7 @@ public import NumericalAnalysisTest.FiniteVolume
 public import NumericalAnalysisTest.FirstOrder
 public import NumericalAnalysisTest.Galerkin
 public import NumericalAnalysisTest.HellingerReissner
+public import NumericalAnalysisTest.Inequalities
 public import NumericalAnalysisTest.Interpolation
 public import NumericalAnalysisTest.Krylov
 public import NumericalAnalysisTest.LineMesh
