@@ -338,7 +338,7 @@ theorem IsStokesSolution.weak (hu : IsStokesSolution b 𝓑 o ν f u u' p s s')
     ∑ K, μ.real (convexHull ℝ (Set.range (b K))) * simplexAverage (b K)
       (fun x => ν * ∑ k, ⟪u' K x (o k), fderiv ℝ (w K) x (o k)⟫_ℝ -
         p K x * LinearMap.trace ℝ V (fderiv ℝ (w K) x) - ⟪f K x, w K x⟫_ℝ) = 0 := by
-  rw [← hu.isEquilibrated.weak μ (by rwa [Set.union_empty]) hw]
+  rw [← hu.isEquilibrated.weak μ (by rwa [Set.union_empty]) hw.isDisplacement]
   refine sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => ?_)
   rw [LinearMap.trace_eq_sum_inner _ o, mul_sum, mul_sum, ← sum_sub_distrib]
   refine congrArg (· - _) (sum_congr rfl fun k _ => ?_)

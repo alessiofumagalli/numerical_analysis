@@ -97,7 +97,7 @@ theorem rt0Dof_simplexMeasure (hτ : ContinuousOn τ (convexHull ℝ (Set.range 
   have := FiniteDimensional.completeSpace ℝ X
   have h1 := hτ.mono (convexHull_mono (Set.range_comp_subset_range i.succAbove b))
   rw [rt0Dof, integral_simplexMeasure (f := fun y => (b.coord i).linear (τ y))
-    ((continuous_coord_linear b i).comp_continuousOn h1)]
+    (((b.coord i).linear.continuous_of_finiteDimensional).comp_continuousOn h1)]
   exact congrArg _ (simplexAverage_clm (b.coord i).linear.toContinuousLinearMap h1)
 
 /-- **The average of the interpolant in RT0**: only the average of the derivative is needed. -/

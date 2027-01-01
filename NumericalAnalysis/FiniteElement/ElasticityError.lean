@@ -152,7 +152,7 @@ theorem IsElasticSolution.weak (hu : IsElasticSolution b 𝓓 𝓝 o G l f u u' 
       (fun x => 2 * G * frob o (symPart (u' K x)) (symPart (fderiv ℝ (w K) x)) +
         l * (LinearMap.trace ℝ V (u' K x) * LinearMap.trace ℝ V (fderiv ℝ (w K) x)) -
           ⟪f K x, w K x⟫_ℝ) = 0 := by
-  rw [← hu.equilibrium.weak μ hb hw]
+  rw [← hu.equilibrium.weak μ hb hw.isDisplacement]
   refine sum_congr rfl fun K _ => congrArg _ (simplexAverage_congr fun x _ => ?_)
   rw [← frob_hooke]
   rfl

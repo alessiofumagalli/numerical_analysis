@@ -646,7 +646,7 @@ theorem simplexPoint_cons_one_sub (p : Fin (n + 2) → X) (y : Fin n → ℝ) :
     Function.comp_apply, Fin.succAbove_zero, Fin.succ_zero_eq_one]
   module
 
-theorem simplexAverage_fderiv_sub_aux [CompleteSpace E] {p : Fin (n + 2) → X} {f : X → E}
+private theorem simplexAverage_fderiv_sub_aux [CompleteSpace E] {p : Fin (n + 2) → X} {f : X → E}
     {f' : X → X →L[ℝ] E}
     (hf : ∀ x ∈ convexHull ℝ (Set.range p),
       HasFDerivWithinAt f (f' x) (convexHull ℝ (Set.range p)) x)

@@ -49,6 +49,7 @@ The jobs marked with a star run every night, the other ones also at every push.
 | Do the main theorems say what they should? | [`Challenge.lean`](Challenge.lean) has only statements and definitions and imports only mathlib: it is the file to read. `lake comparator --paranoid`* checks that [`Solution.lean`](Solution.lean) proves exactly those statements |
 | Can the hypotheses be satisfied? | `NumericalAnalysisTest` (`lake test`): meshes and exact solutions that satisfy them. In progress |
 | Does the LaTeX say what Lean proves? | `blueprint/check.py`: the same declarations, and every result used by a proof is cited |
+| Does a theorem repeat another one? | `scripts/redundant.lean`: no theorem follows in one step from another one of the library, unless its proof says so |
 | Is the code clean? | `lake lint` and the linters of mathlib |
 | Does it still work with today's mathlib? | a separate job* |
 

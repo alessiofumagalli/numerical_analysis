@@ -8,5 +8,6 @@ lake exe mk_all $root || lake exe mk_all --check $root  # the first one fails al
 lake build --wfail NumericalAnalysis NumericalAnalysisTest Solution 2>&1 | grep -vE "^trace|Replayed" | tail -40
 lake env lean scripts/audit.lean & a=$!
 python3 blueprint/check.py & b=$!
-wait $a; wait $b
+lake env lean scripts/redundant.lean & c=$!
+wait $a; wait $b; wait $c
 lake lint

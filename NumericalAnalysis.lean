@@ -53,6 +53,7 @@ public import NumericalAnalysis.FiniteElement.Simplex
 public import NumericalAnalysis.FiniteElement.StokesConvergence
 public import NumericalAnalysis.FiniteElement.StokesError
 public import NumericalAnalysis.FiniteElement.StokesStability
+public import NumericalAnalysis.FiniteElement.StressTrace
 public import NumericalAnalysis.FiniteElement.TaylorHood
 public import NumericalAnalysis.FiniteElement.TransportForm
 public import NumericalAnalysis.FiniteElement.WhitneyForms

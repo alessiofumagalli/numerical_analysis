@@ -2597,7 +2597,7 @@ From the volume of $S_n$.
 \uses{volume_real_cornerSimplex, isCompact_cornerSimplex, simplexPoint_mem, continuous_simplexPoint, integrableOn_comp_simplexPoint, simplexAverage, simplexMeasure}
 \mathlib{MeasureTheory.integral_map, ContinuousOn.aestronglyMeasurable_of_isCompact}
 \end{proof}
-\begin{theorem}[Fundamental theorem of calculus on a simplex]\lean{simplexPoint_cons, simplexPoint_cons_one_sub, simplexAverage_fderiv_sub_aux, exists_perm_comp_succAbove, simplexAverage_fderiv_sub}
+\begin{theorem}[Fundamental theorem of calculus on a simplex]\lean{simplexPoint_cons, simplexPoint_cons_one_sub, exists_perm_comp_succAbove, simplexAverage_fderiv_sub}
 Let $p$ have $n+2$ vertices and let $f$ be of class $C^1$ on the simplex, with values in a Banach space. Then for all $a,b$
 \[ \langle f'(\cdot)(p_a-p_b)\rangle_p=(n+1)\bigl(\langle f\rangle_{\partial_bp}-\langle f\rangle_{\partial_ap}\bigr). \]
 \end{theorem}
@@ -2764,20 +2764,20 @@ The derivative of $R_\sigma$ is $\sum_i\sigma_i$ times the identity. That of $B_
 A face measure $\mu_i$ is a probability on $T\cap F_i$ with $\int\lambda_j\lambda_k\,d\mu_i=\frac{1+\delta_{jk}}{d(d+1)}$ for $j,k\ne i$, as the normalized surface measure. The interpolants of $v$ are $\Pi_0v=R_\sigma$ and $\Pi_1v=B_\tau$ with
 \[ \sigma_i=\int\nu_i(v)\,d\mu_i,\qquad \tau_{ij}=\int\psi_{ij}\,\nu_i(v)\,d\mu_i,\qquad \psi_{ij}=d\bigl((d+1)\lambda_j-1\bigr). \]
 \end{definition}
-\begin{lemma}\lean{continuous_coord_linear, continuous_coord, IsFaceMeasure.integrable, IsFaceMeasure.integral_dual_mul}
+\begin{lemma}\lean{IsFaceMeasure.integrable, IsFaceMeasure.integral_dual_mul}
 Continuous functions on $T$ are integrable for $\mu_i$, and $\int\psi_{ij}\sum_k\lambda_kc_k\,d\mu_i=c_j$ for $j\ne i$.
 \end{lemma}
 \begin{proof}
 On $F_i$ $\sum_{l\ne i}\lambda_l=1$, so the integral is $\sum_{k\ne i}d\,c_k\bigl((d+1)\int\lambda_j\lambda_k-\sum_{l\ne i}\int\lambda_l\lambda_k\bigr)$, and $\sum_{l\ne i}\int\lambda_l\lambda_k=\frac1d$.
 \uses{IsFaceMeasure}
-\mathlib{Set.Finite.isCompact_convexHull, ContinuousOn.integrableOn_compact, LinearMap.continuous_of_finiteDimensional, AffineMap.continuous_of_finiteDimensional, AffineBasis.sum_coord_apply_eq_one}
+\mathlib{Set.Finite.isCompact_convexHull, ContinuousOn.integrableOn_compact, AffineBasis.sum_coord_apply_eq_one}
 \end{proof}
 \begin{lemma}\lean{isFaceMeasure_simplexMeasure}
 The uniform measure on $F_i$ is a face measure, for every $d\ge1$.
 \end{lemma}
 \begin{proof}
 On $F_i$ the coordinates $\lambda_j$, $j\ne i$, are the barycentric coordinates of the face: use the moments in dimension $d-1$.
-\uses{integral_bary_mul, integral_simplexMeasure, isProbabilityMeasure_simplexMeasure, ae_mem_simplexMeasure, affine_sum_smul, sum_bary, continuous_coord, IsFaceMeasure}
+\uses{integral_bary_mul, integral_simplexMeasure, isProbabilityMeasure_simplexMeasure, ae_mem_simplexMeasure, affine_sum_smul, sum_bary, IsFaceMeasure}
 \mathlib{AffineBasis.coord_apply, Fin.exists_succAbove_eq}
 \end{proof}
 \begin{theorem}[Projections]\lean{rt0Interp_eq_self, bdm1Interp_eq_self}
@@ -2793,7 +2793,7 @@ For $v$ continuous on $T$, $\operatorname{div}\Pi_1v=\operatorname{div}\Pi_0v=d\
 \end{theorem}
 \begin{proof}
 $\sum_{j\ne i}\psi_{ij}=d\bigl((d+1)-d\bigr)=d$ on $F_i$.
-\uses{trace_fderiv_rt0Field, trace_fderiv_bdm1Field, IsFaceMeasure.integrable, continuous_coord_linear, continuous_coord, rt0Interp, bdm1Interp}
+\uses{trace_fderiv_rt0Field, trace_fderiv_bdm1Field, IsFaceMeasure.integrable, rt0Interp, bdm1Interp}
 \mathlib{AffineBasis.card_eq_finrank_add_one, AffineBasis.sum_coord_apply_eq_one}
 \end{proof}
 \begin{theorem}[Commuting property]\lean{trace_fderiv_rt0Interp_eq_average, integral_trace_fderiv_interp}
@@ -2801,7 +2801,7 @@ With the uniform measures on the faces and $v$ of class $C^1$ on $T$, $\operator
 \end{theorem}
 \begin{proof}
 The divergence theorem in affine form gives the mean of $\operatorname{div}v$ as $d\sum_i\int\nu_i(v)\,d\mu_i$.
-\uses{trace_fderiv_rt0Interp, trace_fderiv_bdm1Interp, simplexAverage_trace_fderiv, isFaceMeasure_simplexMeasure, integral_simplexMeasure, setIntegral_convexHull_eq, simplexAverage_const, continuous_coord_linear, rt0Dof}
+\uses{trace_fderiv_rt0Interp, trace_fderiv_bdm1Interp, simplexAverage_trace_fderiv, isFaceMeasure_simplexMeasure, integral_simplexMeasure, setIntegral_convexHull_eq, simplexAverage_const, rt0Dof}
 \mathlib{AffineBasis.card_eq_finrank_add_one}
 \end{proof}
 \begin{theorem}[Interpolation error]\lean{norm_rt0Interp_sub_le, norm_bdm1Interp_le, norm_bdm1Interp_sub_le}
@@ -2812,7 +2812,7 @@ if $v'$ is Lipschitz of constant $M$, then $\norm{\Pi_1v-v}\le\frac{d^2M}2h^3\su
 \begin{proof}
 $\Pi_0v(x)-v(x)=\sum_i\int\nu_i(v(y)-v(x))\,d\mu_i(y)\,(x-b_i)$ by the first lemma. For the second bound $\abs{\psi_{ij}}\le d^2$ since $0\le\lambda_j\le1$. For the third let $t$ be the Taylor polynomial of $v$ at $x$: $\Pi_1t=t$ and $t(x)=v(x)$, so
 the error is $\Pi_1(v-t)(x)$, with $\norm{v-t}\le\frac M2h^2$.
-\uses{norm_sub_le_of_mem_convexHull, sum_coord_linear_smul_sub, continuous_coord_linear, continuous_coord, IsFaceMeasure.integrable, bdm1Interp_eq_self, norm_sub_sub_fderiv_le, rt0Interp, bdm1Interp}
+\uses{norm_sub_le_of_mem_convexHull, sum_coord_linear_smul_sub, IsFaceMeasure.integrable, bdm1Interp_eq_self, norm_sub_sub_fderiv_le, rt0Interp, bdm1Interp}
 \mathlib{MeasureTheory.norm_integral_le_of_norm_le_const, AffineBasis.convexHull_eq_nonneg_coord}
 \end{proof}
 \begin{remark}
@@ -3704,7 +3704,7 @@ With the uniform measures on the faces, the degrees of freedom of RT0 are $-\par
 \end{lemma}
 \begin{proof}
 Averages commute with linear maps, and $\partial_v\lambda_i=\partial_a\lambda_i+c(\lambda_i(x)-\lambda_i(0))$.
-\uses{rt0Dof, integral_simplexMeasure, continuous_coord_linear, simplexAverage_clm, coord_linear_sub, finrank_eq_of_affineBasis}
+\uses{rt0Dof, integral_simplexMeasure, simplexAverage_clm, coord_linear_sub, finrank_eq_of_affineBasis}
 \end{proof}
 \begin{theorem}[The average of the interpolant in RT0]\label{thm:rtaverage}\lean{norm_simplexAverage_rt0Interp_sub_le}
 Let $\tau$ be of class $C^1$ on $K$, with interpolant $\Pi\tau$ in RT0. Then
@@ -4051,15 +4051,15 @@ With $G=\sqrt\nu\,\nabla$ and no grad-div term the error of the velocity $\nabla
 \end{remark}
 
 \subsection*{Stresses in equilibrium}
-\begin{definition}\lean{IsVelocity, traceL, IsEquilibrated}
+\begin{definition}\lean{IsVelocity, IsDisplacement, traceL, IsEquilibrated}
 \begin{itemize}
-\item A \emph{conforming velocity} (or displacement) is a family $(v_K)$ of functions of class $C^1$, with $v_K=v_L$ on the common faces and $v_K=0$ on the faces in a set $\mathcal B$.
+\item A \emph{conforming velocity} (or displacement) is a family $(v_K)$ of functions of class $C^1$, with $v_K=v_L$ on the common faces and $v_K=0$ on the faces in a set $\mathcal B$. A \emph{piecewise smooth displacement} $(w_K)$ has the same conditions on the faces, but each $w_K$ is $C^1$ only on its simplex.
 \item The trace of a linear map is a continuous function of the map.
 \item The stress $S_K(x)$, a linear map at every point, is \emph{in equilibrium} with $f$, without traction on the faces in $\mathcal N$, if its rows $\sigma_i=S^To_i$ are piecewise $C^1$ with continuous normal components, zero on the faces in $\mathcal N$, and $-\operatorname{div}\sigma_i=f_i$.
 \end{itemize}
 \end{definition}
-\begin{theorem}[Principle of virtual work]\label{thm:virtualwork}\lean{IsEquilibrated.continuousOn_force, IsEquilibrated.weak}
-Let the mesh be conforming with boundary $\mathcal D\cup\mathcal N$ and $S$ in equilibrium with $f$. Then $f$ is continuous on each simplex, and for every conforming $w$ that is zero on the faces in $\mathcal D$
+\begin{theorem}[Principle of virtual work]\label{thm:virtualwork}\lean{IsVelocity.isDisplacement, IsPiecewiseC1.isDisplacement, IsEquilibrated.continuousOn_force, IsEquilibrated.weak}
+Let the mesh be conforming with boundary $\mathcal D\cup\mathcal N$ and $S$ in equilibrium with $f$. Then $f$ is continuous on each simplex, and for every piecewise smooth displacement $w$ that is zero on the faces in $\mathcal D$, for instance a conforming one,
 \[ \sum_K\omega_K\,\overline{S:\nabla w-f\cdot w}_K=0 . \]
 \end{theorem}
 \begin{proof}
@@ -4110,7 +4110,7 @@ The stress $\nu\nabla u-pI$ of the exact solution is in equilibrium with $f$. On
 \end{theorem}
 \begin{proof}
 Theorem~\ref{thm:virtualwork}, with $(\nu\nabla u-pI):\nabla w=\nu\nabla u:\nabla w-p\operatorname{div}w$.
-\uses{IsEquilibrated.weak, simplexAverage_congr}
+\uses{IsVelocity.isDisplacement, IsEquilibrated.weak, simplexAverage_congr}
 \mathlib{LinearMap.trace_eq_sum_inner}
 \end{proof}
 \begin{lemma}[Equations of the error]\lean{IsStokesFEM.momentum_error, IsStokesFEM.mass_error}
@@ -4437,7 +4437,7 @@ On a conforming mesh the exact solution satisfies the equation of the discrete p
 \end{theorem}
 \begin{proof}
 Theorem~\ref{thm:virtualwork} with $\sigma(\nabla u):\nabla w=2G\,\varepsilon(u):\varepsilon(w)+\lambda\operatorname{div}u\operatorname{div}w$.
-\uses{inner_strain, elasticForm_eq, simplexAverage_congr, IsEquilibrated.weak, IsEquilibrated.continuousOn_force, frob_hooke}
+\uses{IsVelocity.isDisplacement, inner_strain, elasticForm_eq, simplexAverage_congr, IsEquilibrated.weak, IsEquilibrated.continuousOn_force, frob_hooke}
 \end{proof}
 \begin{theorem}[Error estimates]\label{thm:elerr}\lean{elastic_fem_energy, elastic_fem_error, gradNorm_error_of_korn}
 Let $V_h$ be a space of conforming displacements, zero on $\mathcal D$. For every $w\in V_h$
@@ -5038,6 +5038,32 @@ Theorem~\ref{thm:stabex} without stabilization, with the pair of the multipliers
 \end{proof}
 \begin{remark}
 The variational principle is in \cite{Hellinger14} and \cite{Reissner50}. The weak symmetry with low order elements is in \cite{ABD84}, and for simplices of dimension three in \cite{AFW07}. The abstract theory is compared with \cite[Sections 9.1 and 9.3]{BBF}, where the bounds have unspecified constants. The bounds with constant one for the energy and for the deviatoric part follow from the Pythagorean theorem and have no second source.
+\end{remark}
+
+\subsection*{The trace of a stress on a mesh}
+The constant $C_0$ of the stability comes from the Stokes problem. $(o_k)$ is an orthonormal basis of $V$ and $S$ is a stress on a mesh, as in Theorem~\ref{thm:virtualwork}.
+\begin{lemma}\label{lem:stresscont}\lean{frob_self_le_card_mul_sq, IsEquilibrated.continuousOn_stress}
+$\abs A^2\le d\,\norm A^2$, with the operator norm on the right, and a stress in equilibrium is continuous on each simplex.
+\end{lemma}
+\begin{proof}
+$\norm{Ao_k}\le\norm A$. The stress is $Sw=\sum_i(\sigma_i\cdot w)\,o_i$.
+\uses{frob_self}
+\mathlib{ContinuousLinearMap.le_opNorm, OrthonormalBasis.sum_repr}
+\end{proof}
+\begin{theorem}[Trace and deviatoric part]\label{thm:stresstrace}\lean{IsEquilibrated.trace_le}
+Let the mesh be conforming, $S$ in equilibrium with $f=0$, and let $q=\operatorname{tr}S$ be affine on each simplex and in a space $\mathcal Q$ for which the velocity of the continuous inf-sup condition exists with constant $\beta>0$: there is a continuous $u$, piecewise $C^1$ and zero on the boundary, with $(q,\operatorname{div}u)=\norm q^2$ and $\beta\norm{\nabla u}\le\norm q$, where $\nabla u$ is measured with the operator norm. Then
+\[ \beta\,\norm{\operatorname{tr}S}\le d\sqrt d\,\norm{\operatorname{dev}S} . \]
+\end{theorem}
+\begin{proof}
+By the principle of virtual work and Lemma~\ref{lem:dev}
+\[ 0=\sum_K\omega_K\overline{S:\nabla u}_K=\sum_K\omega_K\overline{\operatorname{dev}S:\nabla u}_K+\frac1d\,(q,\operatorname{div}u) , \]
+so $\frac1d\norm q^2\le\norm{\operatorname{dev}S}\,\norm{\nabla u}_F\le\norm{\operatorname{dev}S}\,\frac{\sqrt d}\beta\norm q$, where the norm of Frobenius is bounded by Lemma~\ref{lem:stresscont}.
+\uses{gradNorm_sq, frob_self, finrank_eq_of_affineBasis, frob_eq_devPart, frob_devPart_left, IsPiecewiseC1.isDisplacement, simplexAverage_smul, simplexAverage_add, BrokenL2.inner_def, meshNorm_sq, frob_self_le_card_mul_sq, inner_gradL, norm_gradOp, IsEquilibrated.continuousOn_stress, simplexAverage_mono, simplexAverage_congr, IsEquilibrated.weak}
+\mathlib{abs_real_inner_le_norm}
+\end{proof}
+Hence $C_0=d\sqrt d/\beta$ and $k=1+d^2/\beta^2$ in Theorem~\ref{thm:stresswell}. The pressures of $\mathcal Q$ have mean zero, and the mean of the trace is fixed by the boundary condition on the displacement: $\tau=I$ in the first equation.
+\begin{remark}
+The theorem is \cite[Proposition 9.1.1]{BBF} for stresses without divergence, where the constant is not computed.
 \end{remark}
 
 \section{Hilbert complexes and the Hodge Laplacian}\label{sec:hilbertcomplex}

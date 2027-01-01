@@ -17,6 +17,7 @@ the Stokes problem and of linear elasticity.
 ## Main definitions
 
 * `IsVelocity`: velocities or displacements that are continuous, and zero on some faces.
+* `IsDisplacement`: piecewise smooth functions with the same conditions on the faces, more general.
 * `IsEquilibrated`: the stress is in equilibrium with `f`, without traction on some faces.
 
 ## Main results
@@ -41,6 +42,33 @@ structure IsVelocity (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓑 : Set 
   trace_eq : ∀ K L i j, meshFace b K i = meshFace b L j →
     ∀ x ∈ convexHull ℝ (meshFace b K i), v K x = v L x
   trace_eq_zero : ∀ K i, meshFace b K i ∈ 𝓑 → ∀ x ∈ convexHull ℝ (meshFace b K i), v K x = 0
+
+/-- **Piecewise smooth displacements**: of class `C¹` on each simplex, with derivatives `w'`, with
+one value on every face, and zero on the faces in `𝓓`. -/
+structure IsDisplacement (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓓 : Set (Set V))
+    (w : 𝒯 → V → V) (w' : 𝒯 → V → V →L[ℝ] V) : Prop where
+  hasFDerivWithinAt : ∀ K, ∀ x ∈ convexHull ℝ (Set.range (b K)),
+    HasFDerivWithinAt (w K) (w' K x) (convexHull ℝ (Set.range (b K))) x
+  continuousOn : ∀ K, ContinuousOn (w' K) (convexHull ℝ (Set.range (b K)))
+  trace_eq : ∀ K L i j, meshFace b K i = meshFace b L j →
+    ∀ x ∈ convexHull ℝ (meshFace b K i), w K x = w L x
+  trace_eq_zero : ∀ K i, meshFace b K i ∈ 𝓓 → ∀ x ∈ convexHull ℝ (meshFace b K i), w K x = 0
+
+theorem IsVelocity.isDisplacement {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓓 : Set (Set V)}
+    {w : 𝒯 → V → V} (h : IsVelocity b 𝓓 w) : IsDisplacement b 𝓓 w fun K => fderiv ℝ (w K) where
+  hasFDerivWithinAt K x _ :=
+    ((h.contDiff K).differentiable one_ne_zero x).hasFDerivAt.hasFDerivWithinAt
+  continuousOn K := ((h.contDiff K).continuous_fderiv one_ne_zero).continuousOn
+  trace_eq := h.trace_eq
+  trace_eq_zero := h.trace_eq_zero
+
+theorem IsPiecewiseC1.isDisplacement {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓓 : Set (Set V)}
+    {u : V → V} {u' : 𝒯 → V → V →L[ℝ] V} (h : IsPiecewiseC1 b u u')
+    (h0 : ∀ F ∈ 𝓓, ∀ x ∈ convexHull ℝ F, u x = 0) : IsDisplacement b 𝓓 (fun _ => u) u' where
+  hasFDerivWithinAt := h.hasFDerivWithinAt
+  continuousOn := h.continuousOn
+  trace_eq _ _ _ _ _ _ _ := rfl
+  trace_eq_zero _ _ hF := h0 _ hF
 
 variable [Fintype κ]
 
@@ -69,6 +97,7 @@ noncomputable def traceL (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
 variable [FiniteDimensional ℝ V] {o : OrthonormalBasis κ ℝ V}
   {b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V} {𝓓 𝓝 : Set (Set V)} {f : 𝒯 → V → V}
   {S : 𝒯 → V → V →L[ℝ] V} {s : κ → 𝒯 → V → V} {s' : κ → 𝒯 → V → V →L[ℝ] V} {w : 𝒯 → V → V}
+  {w' : 𝒯 → V → V →L[ℝ] V}
 
 /-- The force is continuous on each simplex. -/
 theorem IsEquilibrated.continuousOn_force (h : IsEquilibrated b 𝓝 o f S s s') (K : 𝒯) :
@@ -88,35 +117,34 @@ variable [Fintype 𝒯] [MeasurableSpace V] [BorelSpace V] (μ : Measure V) [μ.
 /-- **The principle of virtual work**: the work of the stress is the one of the force, for every
 displacement that is zero on the faces in `𝓓`, if there is no traction on the other ones. -/
 theorem IsEquilibrated.weak (h : IsEquilibrated b 𝓝 o f S s s') (hb : IsConformingMesh b (𝓓 ∪ 𝓝))
-    (hw : IsVelocity b 𝓓 w) :
+    (hw : IsDisplacement b 𝓓 w w') :
     ∑ K, μ.real (convexHull ℝ (Set.range (b K))) * simplexAverage (b K)
-      (fun x => ∑ k, ⟪S K x (o k), fderiv ℝ (w K) x (o k)⟫_ℝ - ⟪f K x, w K x⟫_ℝ) = 0 := by
-  have hwc : ∀ K, Continuous (w K) := fun K => (hw.contDiff K).continuous
-  have hwd : ∀ K, Continuous (fderiv ℝ (w K)) := fun K =>
-    (hw.contDiff K).continuous_fderiv one_ne_zero
+      (fun x => ∑ k, ⟪S K x (o k), w' K x (o k)⟫_ℝ - ⟪f K x, w K x⟫_ℝ) = 0 := by
+  have hwc : ∀ K, ContinuousOn (w K) (convexHull ℝ (Set.range (b K))) := fun K x hx =>
+    (hw.hasFDerivWithinAt K x hx).continuousWithinAt
   have h1 := fun i => sum_integral_divergence_smul μ hb (h.hasFDerivWithinAt i)
     (h.continuousOn i) (q := fun K x => ⟪o i, w K x⟫_ℝ)
-    (q' := fun K x => (innerSL ℝ (o i)).comp (fderiv ℝ (w K) x))
-    (fun K x _ => ((innerSL ℝ (o i)).hasFDerivAt.comp x
-      ((hw.contDiff K).differentiable one_ne_zero x).hasFDerivAt).hasFDerivWithinAt)
-    (fun K => (continuous_const.clm_comp (hwd K)).continuousOn)
+    (q' := fun K x => (innerSL ℝ (o i)).comp (w' K x))
+    (fun K x hx => (innerSL ℝ (o i)).hasFDerivAt.comp_hasFDerivWithinAt x
+      (hw.hasFDerivWithinAt K x hx))
+    (fun K => continuousOn_const.clm_comp (hw.continuousOn K))
     (fun K L k l e x hx => ⟨by rw [hw.trace_eq K L k l e x hx], h.normal i K L k l e x hx⟩)
     fun K k e x hx => e.elim
       (fun e => by rw [hw.trace_eq_zero K k e x hx, inner_zero_right, zero_mul])
       fun e => by rw [h.normal_eq_zero i K k e x hx, mul_zero]
   have hi : ∀ i K, ContinuousOn (fun x => ⟪o i, w K x⟫_ℝ * LinearMap.trace ℝ V (s' i K x) +
-      ((innerSL ℝ (o i)).comp (fderiv ℝ (w K) x)) (s i K x)) (convexHull ℝ (Set.range (b K))) :=
-    fun i K => (((continuous_const (y := o i)).inner (𝕜 := ℝ) (hwc K)).continuousOn.fun_mul
+      ((innerSL ℝ (o i)).comp (w' K x)) (s i K x)) (convexHull ℝ (Set.range (b K))) :=
+    fun i K => ((continuousOn_const (c := o i)).inner (𝕜 := ℝ) (hwc K) |>.fun_mul
       ((traceL V).continuous.comp_continuousOn (h.continuousOn i K))).fun_add
-        (((continuous_const (y := innerSL ℝ (o i))).clm_comp (hwd K)).continuousOn.clm_apply
+        (((continuousOn_const (c := innerSL ℝ (o i))).clm_comp (hw.continuousOn K)).clm_apply
           fun x hx => (h.hasFDerivWithinAt i K x hx).continuousWithinAt)
   rw [← sum_eq_zero (s := univ) fun i _ => h1 i, sum_comm]
   refine sum_congr rfl fun K _ => ?_
   rw [← mul_sum, ← simplexAverage_sum univ fun i _ => hi i K]
   refine congrArg _ (simplexAverage_congr fun x hx => ?_)
   change _ = ∑ i, (⟪o i, w K x⟫_ℝ * LinearMap.trace ℝ V (s' i K x) +
-    ⟪o i, fderiv ℝ (w K) x (s i K x)⟫_ℝ)
-  set A := fderiv ℝ (w K) x
+    ⟪o i, w' K x (s i K x)⟫_ℝ)
+  set A := w' K x
   have h3 : ∀ i, ⟪o i, A (s i K x)⟫_ℝ = ∑ k, ⟪S K x (o k), o i⟫_ℝ * ⟪o i, A (o k)⟫_ℝ := fun i => by
     conv_lhs => rw [← o.sum_repr (s i K x), map_sum, inner_sum]
     refine sum_congr rfl fun k _ => ?_

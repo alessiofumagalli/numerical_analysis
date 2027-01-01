@@ -232,15 +232,6 @@ noncomputable def bdm1Interp (b : AffineBasis ι ℝ X) (μ : ι → Measure X) 
 
 variable [DecidableEq ι] {μ : ι → Measure X} {v : X → X}
 
-omit [Fintype ι] [MeasurableSpace X] [BorelSpace X] [DecidableEq ι] in
-theorem continuous_coord_linear [FiniteDimensional ℝ X] (b : AffineBasis ι ℝ X) (i : ι) :
-    Continuous (b.coord i).linear := LinearMap.continuous_of_finiteDimensional _
-
-omit [Fintype ι] [MeasurableSpace X] [BorelSpace X] [DecidableEq ι] in
-theorem continuous_coord [FiniteDimensional ℝ X] (b : AffineBasis ι ℝ X) (i : ι) :
-    Continuous (b.coord i) :=
-  AffineMap.continuous_of_finiteDimensional _
-
 variable [FiniteDimensional ℝ X]
 
 /-- Continuous functions on the simplex are integrable on the faces. -/
@@ -283,7 +274,8 @@ theorem IsFaceMeasure.integral_dual_mul {i j : ι} {ν : Measure X} (hν : IsFac
   have hn0 : n ≠ 0 := by positivity
   have hd : n - 1 ≠ 0 := by linarith
   have hint : ∀ k l, Integrable (fun y => b.coord k y * b.coord l y) ν := fun k l =>
-    hν.integrable ((continuous_coord b k).mul (continuous_coord b l)).continuousOn
+    hν.integrable
+      ((continuous_barycentric_coord b k).mul (continuous_barycentric_coord b l)).continuousOn
   -- on the face the coordinates different from `i` have sum one
   have hae : ∀ᵐ y ∂ν, (n - 1) * (n * b.coord j y - 1) * (∑ k, b.coord k y * c k) =
       ∑ k ∈ univ.erase i, ((n - 1) * c k * (n * (b.coord j y * b.coord k y) -
@@ -359,10 +351,10 @@ theorem trace_fderiv_bdm1Interp (hμ : ∀ i, IsFaceMeasure b i (μ i))
   have hd : (Module.finrank ℝ X : ℝ) = Fintype.card ι - 1 := by
     rw [b.card_eq_finrank_add_one]; push_cast; ring
   have hcv : ContinuousOn (fun y => (b.coord i).linear (v y)) (convexHull ℝ (Set.range b)) :=
-    (continuous_coord_linear b i).comp_continuousOn hv
+    ((b.coord i).linear.continuous_of_finiteDimensional).comp_continuousOn hv
   have hint : ∀ j, Integrable (fun y => (Fintype.card ι - 1) * (Fintype.card ι * b.coord j y - 1) *
       (b.coord i).linear (v y)) (μ i) := fun j => (hμ i).integrable
-    (((continuous_const.mul ((continuous_const.mul (continuous_coord b j)).sub
+    (((continuous_const.mul ((continuous_const.mul (continuous_barycentric_coord b j)).sub
       continuous_const)).continuousOn).mul hcv)
   simp only [bdm1Dof, rt0Dof, sum_neg_distrib, mul_neg]
   rw [← integral_finsetSum _ fun j _ => hint j, ← integral_const_mul]
@@ -409,7 +401,8 @@ theorem norm_rt0Interp_sub_le (hμ : ∀ i, IsFaceMeasure b i (μ i)) (hh : ∀ 
         ∫ y, (b.coord i).linear (v x - v y) ∂μ i := by
       simp only [map_sub]
       have h6 : Integrable (fun y => (b.coord i).linear (v y)) (μ i) :=
-        (hμ i).integrable ((continuous_coord_linear b i).comp_continuousOn hvc)
+        (hμ i).integrable
+          ((b.coord i).linear.continuous_of_finiteDimensional.comp_continuousOn hvc)
       rw [integral_sub (integrable_const _) h6, integral_const, probReal_univ,
         one_smul, rt0Dof]
       ring
@@ -499,8 +492,8 @@ theorem norm_bdm1Interp_sub_le [Nontrivial ι] (hμ : ∀ i, IsFaceMeasure b i (
     have hint : ∀ {w : X → X}, ContinuousOn w (convexHull ℝ (Set.range b)) → Integrable (fun y =>
         (Fintype.card ι - 1) * (Fintype.card ι * b.coord j y - 1) * (b.coord i).linear (w y))
         (μ i) := fun hw => (hμ i).integrable (((continuous_const.mul ((continuous_const.mul
-      (continuous_coord b j)).sub continuous_const)).continuousOn).mul
-      ((continuous_coord_linear b i).comp_continuousOn hw))
+      (continuous_barycentric_coord b j)).sub continuous_const)).continuousOn).mul
+      (((b.coord i).linear.continuous_of_finiteDimensional).comp_continuousOn hw))
     simp only [bdm1Dof, map_sub, mul_sub]
     rw [integral_sub (by simpa only [mul_sub] using hint hvc)
       (by simpa only [mul_sub] using hint htc.continuousOn)]
@@ -540,7 +533,7 @@ theorem isFaceMeasure_simplexMeasure {n : ℕ} (b : AffineBasis (Fin (n + 2)) �
   obtain ⟨j, rfl⟩ := Fin.exists_succAbove_eq hj
   obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq hk
   have hc : Continuous fun y => b.coord (i.succAbove j) y * b.coord (i.succAbove k) y :=
-    (continuous_coord b _).mul (continuous_coord b _)
+    (continuous_barycentric_coord b _).mul (continuous_barycentric_coord b _)
   rw [integral_simplexMeasure hc.continuousOn, simplexAverage]
   simp only [hcoord, smul_eq_mul, integral_bary_mul, Fin.succAbove_right_inj, Fintype.card_fin]
   push_cast
@@ -563,7 +556,7 @@ theorem trace_fderiv_rt0Interp_eq_average {n : ℕ} (b : AffineBasis (Fin (n + 2
   congr 1
   refine sum_congr rfl fun i _ => ?_
   rw [rt0Dof, ← integral_neg, integral_simplexMeasure]
-  exact ((continuous_coord_linear b i).comp_continuousOn
+  exact (((b.coord i).linear.continuous_of_finiteDimensional).comp_continuousOn
     (hvc.mono (convexHull_mono (Set.range_comp_subset_range _ _)))).neg
 
 omit [DecidableEq ι] [Fintype ι] in
