@@ -926,6 +926,131 @@ With $\kappa=M/m$, $c=(\sqrt\kappa-1)/(\sqrt\kappa+1)$: this is the bound of The
 restriction on the dimension. In the energy norm the factor is at most $2c^n$, against $((\kappa-1)/(\kappa+1))^n$ for steepest descent.
 \end{remark}
 
+\section{Subspace corrections}\label{sec:subspace}
+Domain decomposition, multigrid and the block methods of Jacobi and Gauss--Seidel solve a symmetric and coercive problem through smaller ones. Let $V$ be a real inner product space, with the energy as inner product, and let $S_i$ be subspaces on which the orthogonal projection $P_i$ exists: $P_ie$ is the correction obtained by solving exactly in $S_i$ the problem for the residual of an approximation with error $e$.
+\subsection*{Additive methods}
+\begin{definition}[Additive operator]\label{def:addschwarz}\lean{additiveSchwarz}
+$P=\sum_{i\in s}P_i$, with $s$ a finite set.
+\end{definition}
+\begin{lemma}[Energy of the operator]\label{lem:addenergy}\lean{additiveSchwarz_apply, inner_additiveSchwarz, inner_additiveSchwarz_self}
+$Pv=\sum_iP_iv$, $(Pv,w)=\sum_i(P_iv,P_iw)$, and $(Pv,v)=\sum_i\norm{P_iv}^2$.
+\end{lemma}
+\begin{proof}
+$P_i$ is symmetric and $P_i^2=P_i$.
+\uses{additiveSchwarz_apply, inner_additiveSchwarz}
+\mathlib{Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff}
+\end{proof}
+\begin{theorem}[Lower bound]\label{thm:schwarzlow}\lean{schwarz_lower_iff}
+Let $V$ be complete and $C>0$. Then $\norm v^2\le C(Pv,v)$ for all $v\in V$ if and only if every $v\in V$ is a sum $v=\sum_{i\in s}x_i$ with $x_i\in S_i$ and $\sum_i\norm{x_i}^2\le C\norm v^2$.
+\end{theorem}
+\begin{proof}
+If $v=\sum_ix_i$, then $\norm v^2=\sum_i(x_i,P_iv)\le(\sum_i\norm{x_i}^2)^{1/2}(Pv,v)^{1/2}$. Conversely $P$ is coercive: let $Pu=v$, with $\norm u\le C\norm v$, and $x_i=P_iu$. Then $\sum_i\norm{x_i}^2=(Pu,u)=(v,u)\le C\norm v^2$.
+\uses{additiveSchwarz_apply, inner_additiveSchwarz_self, lax_milgram}
+\mathlib{Finset.sum_mul_sq_le_sq_mul_sq, real_inner_le_norm, ext_inner_right}
+\end{proof}
+\begin{theorem}[Upper bound]\label{thm:schwarzup}\lean{inner_additiveSchwarz_le}
+If for every $i\in s$ at most $N$ indices $j\in s$ have $S_j$ not orthogonal to $S_i$, then $(Pv,v)\le N\norm v^2$.
+\end{theorem}
+\begin{proof}
+$\norm{Pv}^2=\sum_{i,j}(P_iv,P_jv)\le\sum\frac12(\norm{P_iv}^2+\norm{P_jv}^2)$, over the pairs that are not orthogonal: at most $N\sum_i\norm{P_iv}^2=N(Pv,v)\le N\norm{Pv}\norm v$.
+\uses{additiveSchwarz_apply, inner_additiveSchwarz_self, mul_le_of_mul_sq_le}
+\mathlib{real_inner_le_norm, two_mul_le_add_sq, Submodule.isOrtho_iff_inner_eq}
+\end{proof}
+\begin{corollary}[Additive preconditioner]\label{cor:addrich}\lean{norm_additive_richardson_le}
+With the two hypotheses, $V\ne0$ and $\omega=2/(C^{-1}+N)$, $\norm{I-\omega P}\le\dfrac{NC-1}{NC+1}$.
+\end{corollary}
+\begin{proof}
+Optimal parameter in the method of Richardson, with $C^{-1}\le P\le N$.
+\uses{schwarz_lower_iff, inner_additiveSchwarz_le, inner_additiveSchwarz, norm_one_sub_optimal_smul_le}
+\end{proof}
+
+\subsection*{Successive corrections}
+\begin{definition}[Error]\label{def:correrr}\lean{correctionError}
+$E_0=I$ and $E_{k+1}=(I-P_k)E_k$: the error after the corrections in $S_0,\dots,S_k$, one after the other.
+\end{definition}
+\begin{lemma}[Energy of the corrections]\label{lem:correnergy}\lean{correctionError_succ, inner_sub_correctionError, sub_correctionError}
+$E_{k+1}v=E_kv-P_kE_kv$, $\;v-E_Jv=\sum_{j<J}P_jE_jv$, and $(v,w)-(E_Jv,E_Jw)=\sum_{j<J}(P_jE_jv,P_jE_jw)$.
+\end{lemma}
+\begin{proof}
+By induction, with $(x-Px,y-Py)=(x,y)-(Px,Py)$.
+\uses{correctionError_succ}
+\mathlib{Submodule.inner_starProjection_left_eq_right}
+\end{proof}
+\begin{lemma}[Product with a decomposition]\label{lem:corrprod}\lean{inner_sum_eq_sum_correction}
+If $x_i\in S_i$, then $\bigl(\sum_{i<J}x_i,v\bigr)=\sum_{j<J}\bigl(P_j\sum_{j\le i<J}x_i,P_jE_jv\bigr)$.
+\end{lemma}
+\begin{proof}
+By induction on $J$: with $x_J$ the left side grows by $(x_J,v)$, the right side by $(x_J,\sum_{j<J}P_jE_jv)+(x_J,P_JE_Jv)=(x_J,v-E_Jv)+(x_J,E_Jv)$.
+\uses{sub_correctionError}
+\mathlib{Submodule.inner_starProjection_left_eq_right, Submodule.starProjection_eq_self_iff}
+\end{proof}
+\begin{lemma}[Given partial sums]\label{lem:partial}\lean{exists_partial_sums}
+For $w_j\in S_j$ there are $x_i\in S_i$ with $P_j\sum_{j\le i<J}x_i=w_j$ for all $j<J$.
+\end{lemma}
+\begin{proof}
+From the last one: $x_j=w_j-P_j\sum_{j<i<J}x_i$.
+\mathlib{Submodule.starProjection_eq_self_iff}
+\end{proof}
+\begin{theorem}[Xu and Zikatanov]\label{thm:xz}\lean{successive_iff}
+Let $V$ be complete and $K>0$. Then $\norm{E_Jv}^2\le(1-\frac1K)\norm v^2$ for all $v\in V$ if and only if every $v\in V$ is a sum $v=\sum_{i<J}x_i$ with $x_i\in S_i$ and
+\begin{equation}\label{eq:xz} \sum_{j<J}\Bigl\lVert P_j\sum_{j\le i<J}x_i\Bigr\rVert^2\le K\norm v^2. \end{equation}
+\end{theorem}
+\begin{proof}
+Let $v=\sum_ix_i$ with \eqref{eq:xz}. By Lemma~\ref{lem:corrprod} with $v$ itself, and Lemma~\ref{lem:correnergy}, $\norm v^4\le K\norm v^2(\norm v^2-\norm{E_Jv}^2)$. Conversely $(u,w)-(E_Ju,E_Jw)$ is coercive with constant $1/K$: let $u$ be such that it is equal to $(v,w)$ for all $w$, with $\norm u\le K\norm v$. Take $x_i$ from Lemma~\ref{lem:partial} with $w_j=P_jE_ju$. By Lemmas \ref{lem:corrprod} and \ref{lem:correnergy} $(\sum_ix_i,w)=(u,w)-(E_Ju,E_Jw)=(v,w)$, so $\sum_ix_i=v$, and the left side of \eqref{eq:xz} is $\norm u^2-\norm{E_Ju}^2=(v,u)\le K\norm v^2$.
+\uses{inner_sub_correctionError, inner_sum_eq_sum_correction, exists_partial_sums, lax_milgram}
+\mathlib{Finset.sum_mul_sq_le_sq_mul_sq, real_inner_le_norm, ext_inner_right}
+\end{proof}
+\begin{theorem}[Rate with a stable decomposition]\label{thm:succrate}\lean{norm_sq_correctionError_le}
+Let $V$ be complete, and let every $v\in V$ be a sum $v=\sum_{i<J}x_i$ with $x_i\in S_i$, $\sum_i\norm{x_i}^2\le C\norm v^2$. If for every $i$ at most $N\ge1$ of the $J$ subspaces are not orthogonal to $S_i$, then
+\[ \norm{E_Jv}^2\le\Bigl(1-\frac1{N^2C}\Bigr)\norm v^2. \]
+\end{theorem}
+\begin{proof}
+In \eqref{eq:xz} $P_jx_i=0$ if $S_i$ and $S_j$ are orthogonal, so each term is at most $N$ times the sum of $\norm{x_i}^2$ over the at most $N$ other indices. Summing over $j$ each $i$ appears at most $N$ times.
+\uses{successive_iff}
+\mathlib{sq_sum_le_card_mul_sum_sq, Submodule.norm_starProjection_apply_le, Submodule.starProjection_apply_eq_zero_iff}
+\end{proof}
+\begin{remark}
+Theorem~\ref{thm:schwarzlow} is the lemma of Lions, with its converse. Theorem~\ref{thm:xz} is the identity of \cite{XZ02} for exact solvers: it says that $\norm{E_J}^2=1-1/K$ with the best $K$ in \eqref{eq:xz}. Estimates of the successive corrections with a stable decomposition are in \cite{BPWX91}, and \cite{Xu92} gives the common framework. With overlapping subdomains $S_i$ contains the functions that vanish outside the $i$-th one, and $N$ is the largest number of neighbours. With the spaces of dimension one of the nodal functions on all the grids, $E_J$ is a cycle of multigrid with the method of Gauss and Seidel as smoother. For two lines in the plane at an angle $\theta$ the best constant is $K=1/\sin^2\theta$.
+\end{remark}
+
+\subsection*{Two grids}
+Let $W\subseteq V$ be the coarse space, with orthogonal projection $P$, and $G$ the map of the errors of a smoother. Let $n_0,n_2:V\to\mathbb R$, $n_2\ge0$, with $(x,y)\le n_0(x)n_2(y)$. For a matrix $A$ with diagonal $D$, and the product of the energy, one can take $n_0(x)^2=x^TDx$ and $n_2(x)^2=(Ax)^TD^{-1}Ax$.
+\begin{lemma}[Approximation property]\label{lem:coarse}\lean{norm_sq_coarse_le}
+Let $\tau\ge0$, and for every $e$ let there be $c\in W$ with $n_0(e-c)\le\sqrt\tau\norm e$. Then $\norm e^2\le\tau\,n_2(e)^2$ for every $e$ orthogonal to $W$.
+\end{lemma}
+\begin{proof}
+$\norm e^2=(e-c,e)\le n_0(e-c)n_2(e)\le\sqrt\tau\norm e\,n_2(e)$.
+\uses{mul_le_of_mul_sq_le}
+\mathlib{Real.sq_sqrt}
+\end{proof}
+\begin{theorem}[Smoothing after the correction]\label{thm:twopost}\lean{two_grid_post}
+Let $\tau>0$ be as in Lemma~\ref{lem:coarse}, and $\norm{Ge}^2\le\norm e^2-\sigma n_2(e)^2$ with $\sigma\ge0$. Then $\norm{G(e-Pe)}^2\le(1-\frac\sigma\tau)\norm{e-Pe}^2$.
+\end{theorem}
+\begin{proof}
+$e-Pe$ is orthogonal to $W$.
+\uses{norm_sq_coarse_le}
+\mathlib{Submodule.sub_starProjection_mem_orthogonal}
+\end{proof}
+\begin{theorem}[Smoothing before the correction]\label{thm:twopre}\lean{two_grid_pre}
+Let $\tau>0$, $n_0(e)\le\sqrt\tau\norm e$ for $e$ orthogonal to $W$, and $\norm{Ge}^2\le\norm e^2-\sigma n_2(Ge)^2$ with $\sigma\ge0$. Then $\norm{Ge-PGe}^2\le\dfrac1{1+\sigma/\tau}\norm e^2$.
+\end{theorem}
+\begin{proof}
+Let $x=Ge$, $t=x-Px$. From $\norm t^2=(t,x)$ one has $\norm t\le\norm x$ and $\norm t^2\le\tau n_2(x)^2$. So $(1+\frac\sigma\tau)\norm t^2\le\norm x^2+\sigma n_2(x)^2\le\norm e^2$.
+\uses{mul_le_of_mul_sq_le}
+\mathlib{Submodule.sub_starProjection_mem_orthogonal, Submodule.mem_orthogonal', real_inner_le_norm}
+\end{proof}
+\begin{theorem}[Relaxation]\label{thm:relax}\lean{relaxation_smoothing}
+Let $R:V\to V$ be linear with $\norm{Re}^2\le\eta(Re,e)$. Then $\norm{e-\omega Re}^2\le\norm e^2-\omega(2-\omega\eta)(Re,e)$.
+\end{theorem}
+\begin{proof}
+Expand the square.
+\mathlib{norm_sub_sq_real}
+\end{proof}
+For $R=D^{-1}A$, the method of Jacobi, $(Re,e)=n_2(e)^2$, and the best $\sigma$ is $1/\eta$, with $\omega=1/\eta$.
+\begin{remark}
+The theory with the two properties is the one of algebraic multigrid \cite{Brandt86}; here it follows the presentation of \cite{Stuben01}.
+\end{remark}
+
 \section{Generalized minimal residual method}
 $H$ is a real inner product space, $A:H\to H$ is linear, $r_0=b-Ax_0$ and $K_n=K_n(A;r_0)$.
 \begin{definition}\lean{IsGMRESIterate}
@@ -7330,5 +7455,10 @@ Theorem 15.6.
 \bibitem{Neubauer88} A.~Neubauer, Tikhonov-regularization of ill-posed linear operator equations on closed convex sets, \emph{J. Approx. Theory} 53 (1988), no. 3, 304--320, doi:10.1016/0021-9045(88)90025-1.
 \bibitem{EHN96} H.~W.~Engl, M.~Hanke, A.~Neubauer, \emph{Regularization of Inverse Problems}, Kluwer, 1996, doi:10.1007/978-94-009-1740-8.
 \bibitem{Tarantola} A.~Tarantola, \emph{Inverse Problem Theory and Methods for Model Parameter Estimation}, SIAM, 2005, doi:10.1137/1.9780898717921.
+\bibitem{XZ02} J.~Xu, L.~Zikatanov, The method of alternating projections and the method of subspace corrections in Hilbert space, \emph{J. Amer. Math. Soc.} 15 (2002), no. 3, 573--597, doi:10.1090/S0894-0347-02-00398-3.
+\bibitem{Xu92} J.~Xu, Iterative methods by space decomposition and subspace correction, \emph{SIAM Rev.} 34 (1992), no. 4, 581--613, doi:10.1137/1034116.
+\bibitem{BPWX91} J.~H.~Bramble, J.~E.~Pasciak, J.~Wang, J.~Xu, Convergence estimates for product iterative methods with applications to domain decomposition, \emph{Math. Comp.} 57 (1991), no. 195, 1--21, doi:10.1090/S0025-5718-1991-1090464-8.
+\bibitem{Brandt86} A.~Brandt, Algebraic multigrid theory: the symmetric case, \emph{Appl. Math. Comput.} 19 (1986), 23--56, doi:10.1016/0096-3003(86)90095-0.
+\bibitem{Stuben01} K.~St\"uben, A review of algebraic multigrid, \emph{J. Comput. Appl. Math.} 128 (2001), no. 1--2, 281--309, doi:10.1016/S0377-0427(00)00516-1.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

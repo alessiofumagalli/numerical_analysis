@@ -98,6 +98,7 @@ public import NumericalAnalysis.LinearAlgebra.NeumannSeries
 public import NumericalAnalysis.LinearAlgebra.PowerMethod
 public import NumericalAnalysis.LinearAlgebra.Richardson
 public import NumericalAnalysis.LinearAlgebra.Strain
+public import NumericalAnalysis.LinearAlgebra.SubspaceCorrection
 public import NumericalAnalysis.LinearAlgebra.VelocityStress
 public import NumericalAnalysis.MeasureTheory.DivergenceSimplex
 public import NumericalAnalysis.MeasureTheory.Poincare

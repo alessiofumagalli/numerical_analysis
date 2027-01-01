@@ -477,4 +477,65 @@ for i, name in enumerate(("error_variational, control", "error_variational, stat
                           "IsOptimalitySystem.error_le", "IsOptimalitySystem.error_sq_le")):
     report(name, [r[i] for r in table])
 
+# --- subspace corrections ------------------------------------------------------------------------
+def corrections(n):
+    """Overlapping blocks for a matrix of diffusion on a line, with the product of the energy."""
+    k = rng.uniform(0.1, 3, n + 1)
+    a = np.diag(k[1:] + k[:-1]) - np.diag(k[1:-1], 1) - np.diag(k[1:-1], -1)
+    root = np.linalg.cholesky(a).T
+    start = np.arange(0, n - 1, 2)
+    blocks = [root[:, i : i + rng.integers(3, 5)] for i in start]
+    return root, [np.linalg.qr(b)[0] for b in blocks]
+
+
+def schwarz(n):
+    root, q = corrections(n)
+    one, proj, count = np.eye(n), [b @ b.T for b in q], len(q)
+    total = sum(proj)
+    near = max(sum(norm(b.T @ c) > 1e-9 for c in q) for b in q)
+    # the best stable decomposition: least squares with all the bases together
+    base = np.hstack(q)
+    stable = np.linalg.eigvalsh(np.linalg.inv(base @ base.T))[-1]
+    error = one
+    for p in proj:
+        error = (one - p) @ error
+    # the constant of the identity: minimum of a quadratic form with `base @ c = v`
+    where = np.repeat(np.arange(count), [b.shape[1] for b in q])
+    parts = [proj[j] @ base @ np.diag(where >= j) for j in range(count)]
+    form = sum(p.T @ p for p in parts)
+    best = np.linalg.eigvalsh(np.linalg.inv(base @ np.linalg.inv(form) @ base.T))[-1]
+    rate = norm(error, 2) ** 2
+    cond = near * stable
+    return (np.linalg.eigvalsh(total)[-1] / near,
+            norm(one - 2 / (1 / stable + near) * total, 2) / ((cond - 1) / (cond + 1)),
+            rate / (1 - 1 / (near**2 * stable)), rate / (1 - 1 / best), (1 - 1 / best) / rate)
+
+
+table = [schwarz(n) for n in range(5, 25)]
+for i, (name, sharp) in enumerate((
+        ("inner_additiveSchwarz_le", False), ("norm_additive_richardson_le", False),
+        ("norm_sq_correctionError_le", False), ("successive_iff", True),
+        ("successive_iff, other direction", True))):
+    report(name, [r[i] for r in table], sharp)
+
+
+def two_grid(n):
+    """Jacobi and the linear interpolation from the odd nodes, for diffusion on a line."""
+    k = rng.uniform(0.3, 3, n + 1)
+    a = np.diag(k[1:] + k[:-1]) - np.diag(k[1:-1], 1) - np.diag(k[1:-1], -1)
+    d, one = np.diag(np.diag(a)), np.eye(n)
+    w = np.array([np.maximum(0, 1 - abs(np.arange(n) - j) / 2) for j in range(1, n, 2)]).T
+    energy, inv = np.linalg.cholesky(a).T, np.linalg.inv
+    eta = np.linalg.eigvals(inv(d) @ a).real.max()
+    omega = rng.uniform(0.2, 1.8) / eta
+    sigma = omega * (2 - omega * eta)
+    smooth, coarse = one - omega * inv(d) @ a, one - w @ inv(w.T @ a @ w) @ w.T @ a
+    far = d - d @ w @ inv(w.T @ d @ w) @ w.T @ d
+    size = lambda m: norm(energy @ m @ inv(energy), 2) ** 2
+    largest = lambda m: np.linalg.eigvals(inv(a) @ m).real.max()
+    return size(smooth @ coarse) / (1 - sigma / largest(far))
+
+
+report("two_grid_post", [two_grid(n) for n in range(5, 25)])
+
 sys.exit(failed)
