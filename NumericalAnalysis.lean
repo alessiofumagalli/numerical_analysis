@@ -14,6 +14,7 @@ public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation
 public import NumericalAnalysis.FiniteDifference.EnergyIdentity
+public import NumericalAnalysis.FiniteDifference.ExponentialFitting
 public import NumericalAnalysis.FiniteDifference.Heat
 public import NumericalAnalysis.FiniteDifference.LaxWendroff
 public import NumericalAnalysis.FiniteDifference.Mimetic

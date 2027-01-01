@@ -153,6 +153,8 @@ SUPG with linear elements, advection dominated & $\frac52s^2+6+\frac58(1+\rho^2)
 Stabilized mixed method, quasi-optimality & $\frac94$; $C_2+\frac54(C_1+C_2)$ & velocity; pressure, with the weak inf-sup constants $C_1,C_2$, Thm.~\ref{thm:stabtotal}; with $C_1=0$ every stable pair \\
 Brezzi--Pitk\"aranta, weak inf-sup & $\frac{1}{\beta}\sqrt{\nu C_e/\alpha}$; $\frac1\beta\sqrt{\nu C_s}$ & $C_1$; $C_2$, if $\alpha\le\nu\delta_K\sum_i\abs{\nabla\lambda_i}^2$, constants $C_e,C_s$ of Thm.~\ref{thm:quasi} \\
 Brezzi--Pitk\"aranta, first order & $(1+\sqrt d(A_1+A_2))\frac{\sqrt d\,t}2$; $\sqrt d+\sqrt\alpha\,t$ & times $h_KM_K$; $h_KR_K$: $A_1=\frac1\beta\sqrt{\frac{C_e}{\alpha(d+1)}}$, $A_2=\frac{\sqrt{C_s}}\beta$, $t=\sqrt{(d+1)\gamma}$, not on $\nu$, Thm.~\ref{thm:bp} \\
+Centred scheme for advection and diffusion & $1$ & bound for $P=\frac{bh}{2m}$: monotone if $P<1$, oscillating if $P>1$ \\
+Fitted scheme, viscosity & $\mu P\coth P$ & $P=\frac{bh}{2\mu}$; the P\'eclet number of the scheme is $\tanh P<1$ \\
 \bottomrule
 \end{longtable}}}
 
@@ -1829,6 +1831,77 @@ The error satisfies the scheme with $\abs\delta\le k\bigl(T+\frac1{12}\sum_iM_ih
 \begin{remark}
 By the first lemma $T=\frac L2k$ for every $\theta$ and $T=\frac M{12}k^2$ for $\theta=\frac12$. For $\theta=1$ there is no condition on $k$. For $\theta=0$ and equal steps it is $k\le h^2/(2d)$. For $\theta=\frac12$ the condition $k\sum_ih_i^{-2}\le1$ is that of the maximum norm; in the
 $L^2$ norm there is none, see the Galerkin case. The existence of $U^{n+1}$ is a hypothesis here.
+\end{remark}
+
+\subsection*{Advection and diffusion: exponential fitting}\label{sec:expfit}
+For $-\mu u''+bu'=f$ with $\mu>0$ and $b\ne0$ constant, on a uniform grid of size $h>0$. Sources: \cite[Ch.~11]{QNM}, \cite{BB24}.
+\begin{definition}\lean{advectionScheme, advectionRatio}
+The centred scheme with viscosity $m$ is
+\[ L_m(l,c,r)=-m\,\frac{r-2c+l}{h^2}+b\,\frac{r-l}{2h},\qquad q_m=\frac{2m+bh}{2m-bh} . \]
+With the P\'eclet number of the scheme $P_m=\frac{bh}{2m}$, $q_m=\frac{1+P_m}{1-P_m}$.
+\end{definition}
+\begin{lemma}\lean{advectionScheme_eq_zero_iff, advectionScheme_eq, advectionScheme_upwind}
+Let $2m\ne bh$. Then $L_m(l,c,r)=0$ if and only if $r-c=q_m(c-l)$. If $L_m(u_i,u_{i+1},u_{i+2})=0$ for $i+1<M$, then $u_i=u_0+(u_1-u_0)\sum_{j<i}q_m^j$ for $i\le M$. The upwind scheme is $L_{m+bh/2}$: it is equal to $-m\frac{r-2c+l}{h^2}+b\frac{c-l}h$.
+\end{lemma}
+\begin{proof}
+$-2h^2L_m(l,c,r)=(2m-bh)(r-c)-(2m+bh)(c-l)$, thus the increments are in geometric progression.
+\uses{advectionScheme, advectionRatio}
+\end{proof}
+\begin{theorem}[Solution of the centred scheme]\lean{advectionScheme_solution, advectionScheme_monotone, advectionScheme_oscillates}
+Let $u_0=0$ and $u_M=1$.
+\begin{enumerate}
+\item If $2m\ne bh$ and $q_m^M\ne1$, then $L_m(u_i,u_{i+1},u_{i+2})=0$ for all $i+1<M$ if and only if $u_i=\frac{q_m^i-1}{q_m^M-1}$ for all $i\le M$.
+\item If $b>0$ and $P_m<1$, the solution is strictly increasing.
+\item If $m>0$ and $P_m>1$, then $(u_{i+2}-u_{i+1})(u_{i+1}-u_i)<0$ for all $i+1<M$: the solution oscillates at every node.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+The first claim is the sum of the geometric progression. If $0<P_m<1$ then $q_m>1$; if $P_m>1$ then $q_m<0$, and no increment is zero, because $u_M\ne u_0$.
+\uses{advectionScheme_eq_zero_iff, advectionScheme_eq, advectionRatio}
+\mathlib{geom_sum_eq, one_lt_pow₀}
+\end{proof}
+With $m=\mu$ the oscillations disappear only for $h<\frac{2\mu}b$. With a larger viscosity, such as $\mu+\frac{bh}2$ of the upwind scheme, they never appear, but the scheme is of first order. The following viscosity, of Allen and Southwell \cite{AS55} and of Scharfetter and Gummel \cite{SG69}, gives the exact solution at the nodes.
+\begin{definition}\lean{fittedViscosity, fittedWeight}
+With $P=\frac{bh}{2\mu}$ and $E=e^{-2P}=e^{-bh/\mu}$, the fitted viscosity is
+\[ \mu_h=\frac{bh}2\,\frac{1+E}{1-E}=\mu\,P\coth P, \]
+and the weight of the right-hand side is
+\[ w(t)=\frac{1-e^{-b(t+h)/\mu}}{1-E}\ \ (-h\le t\le0),\qquad w(t)=\frac{e^{-bt/\mu}-E}{1-E}\ \ (0<t\le h). \]
+It is continuous, $w(0)=1$, $w(\pm h)=0$ and $-\mu w''-bw'=0$ on the two sides of $0$.
+\end{definition}
+\begin{lemma}[P\'eclet number of the fitted scheme]\lean{one_sub_exp_ne_zero, fittedViscosity_peclet, advectionRatio_fittedViscosity}
+$E\ne1$, $\frac{bh}{2\mu_h}=\tanh P$, and $q_{\mu_h}=e^{bh/\mu}$.
+\end{lemma}
+\begin{proof}
+$\tanh P=\frac{1-e^{-2P}}{1+e^{-2P}}$, and $q_{\mu_h}=\frac{(1+E)+(1-E)}{(1+E)-(1-E)}=\frac1E$.
+\uses{fittedViscosity, advectionRatio}
+\mathlib{Real.exp_eq_one_iff, Real.tanh_eq_sinh_div_cosh, Real.exp_add}
+\end{proof}
+Thus $\abs{P_{\mu_h}}<1$ for every $h$, and the ratio of the increments is the one of the solution $e^{bx/\mu}$ of the equation with $f=0$.
+\begin{theorem}[The fitted scheme is exact at the nodes]\label{thm:fitted}\lean{hasDerivAt_exp_shift, fitted_exact}
+Let $u$ be twice differentiable on $[x-h,x+h]$, with $-\mu u''+bu'=f$ and $f$ continuous. Then
+\[ L_{\mu_h}\bigl(u(x-h),u(x),u(x+h)\bigr)=\frac1h\int_{x-h}^{x+h}w(t-x)\,f(t)\,dt . \]
+\end{theorem}
+\begin{proof}
+The product of the weight and of $f$ has an explicit primitive: on the left of $x$
+\[ w(t-x)f=\frac d{dt}\,\frac{bu-\mu u'\bigl(1-e^{-b(t-x+h)/\mu}\bigr)}{1-E}, \]
+and on the right
+\[ w(t-x)f=\frac d{dt}\,\frac{-bEu-\mu u'\bigl(e^{-b(t-x)/\mu}-E\bigr)}{1-E}, \]
+since $\mu\frac b\mu=b$. In the sum of the two integrals the terms with $u'(x)$ cancel, because $w$ is continuous at the node, and $w$ vanishes at $x\pm h$. What remains is
+\[ \frac{b}{1-E}\bigl(u(x)-u(x-h)\bigr)-\frac{bE}{1-E}\bigl(u(x+h)-u(x)\bigr)=h\,L_{\mu_h}\bigl(u(x-h),u(x),u(x+h)\bigr). \]
+\uses{one_sub_exp_ne_zero, advectionScheme, fittedViscosity, fittedWeight}
+\mathlib{intervalIntegral.integral_eq_sub_of_hasDerivAt, intervalIntegral.integral_congr}
+\end{proof}
+\begin{theorem}[Integral of the weight]\lean{integral_fittedWeight, fitted_exact_const}
+\[ \int_{-h}^0w=\frac h{1-E}-\frac\mu b=\frac h2\Bigl(1+\coth P-\frac1P\Bigr),\qquad \int_0^hw=\frac\mu b-\frac{hE}{1-E}=\frac h2\Bigl(1-\coth P+\frac1P\Bigr). \]
+The sum is $h$: if $f=c$ is constant on $[x-h,x+h]$, then $L_{\mu_h}(u(x-h),u(x),u(x+h))=c$.
+\end{theorem}
+\begin{proof}
+The primitives of the two branches are $\frac{t+\frac\mu be^{-b(t+h)/\mu}}{1-E}$ and $\frac{-\frac\mu be^{-bt/\mu}-Et}{1-E}$.
+\uses{hasDerivAt_exp_shift, one_sub_exp_ne_zero, fittedWeight, fitted_exact}
+\mathlib{intervalIntegral.integral_eq_sub_of_hasDerivAt, intervalIntegral.integral_comp_sub_right}
+\end{proof}
+\begin{remark}
+If $f$ has two different constant values $f_-$ and $f_+$ on the two sides of the node, the same proof on the two halves gives the exact right-hand side $\frac12(f_-+f_+)+\frac12\bigl(\coth P-\frac1P\bigr)(f_--f_+)$: with the plain average $\frac12(f_-+f_+)$, which is the one of linear elements, the scheme is not exact at the nodes. This is the reason of the weight, which is the test function of the Petrov--Galerkin method with exponential bubbles of \cite{BB24}. For $P\to+\infty$ the right-hand side tends to the value $f_-$ of the upwind side.
 \end{remark}
 
 \section{Finite volumes}
@@ -5339,4 +5412,7 @@ Theorem 15.6.
 \bibitem{BP84} F.~Brezzi, J.~Pitk\"aranta, On the stabilization of finite element approximations of the Stokes equations, in: W.~Hackbusch (ed.), \emph{Efficient solutions of elliptic systems}, Notes Numer. Fluid Mech. 10, Vieweg, Braunschweig, 1984, 11--19, doi:10.1007/978-3-663-14169-3\_2.
 \bibitem{HFB86} T.~J.~R.~Hughes, L.~P.~Franca, M.~Balestra, A new finite element formulation for computational fluid dynamics: V. Circumventing the Babu\v{s}ka--Brezzi condition: a stable Petrov--Galerkin formulation of the Stokes problem accommodating equal-order interpolations, \emph{Comput. Methods Appl. Mech. Engrg.} 59 (1986), 85--99, doi:10.1016/0045-7825(86)90025-3.
 \bibitem{OR04} M.~A.~Olshanskii, A.~Reusken, Grad-div stabilization for Stokes equations, \emph{Math. Comp.} 73 (2004), 1699--1718, doi:10.1090/S0025-5718-03-01629-6.
+\bibitem{AS55} D.~N.~de~G.~Allen, R.~V.~Southwell, Relaxation methods applied to determine the motion, in two dimensions, of a viscous fluid past a fixed cylinder, \emph{Quart. J. Mech. Appl. Math.} 8 (1955), 129--145.
+\bibitem{SG69} D.~L.~Scharfetter, H.~K.~Gummel, Large-signal analysis of a silicon Read diode oscillator, \emph{IEEE Trans. Electron Devices} 16 (1969), no. 1, 64--77, doi:10.1109/T-ED.1969.16566.
+\bibitem{BB24} C.~Bacuta, C.~Bacuta, Connections between finite difference and finite element approximations for a convection-diffusion problem, arXiv:2402.03574 (2024).
 \end{thebibliography}
