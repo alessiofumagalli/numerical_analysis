@@ -339,15 +339,15 @@ theorem existsUnique_elasticMixedFEM [FiniteDimensional ℝ 𝓥] [FiniteDimensi
         fun r => (h3 _ _ r).symm.trans (hz.mass r r.property)⟩
     exact Prod.ext (congrArg (fun z => z.1.val) h7) (congrArg (fun z => z.2.val) h7)
 
-/-! ### Continuous affine displacements and pressures -/
+/-! ### Continuous displacements of every degree -/
 
-/-- The norm of the strain is definite on the continuous and piecewise affine displacements that are
-zero on the boundary, if every simplex is connected to the boundary through the faces. -/
+/-- The norm of the strain is definite on the continuous displacements of every degree that are zero
+on the boundary, if every simplex is connected to the boundary through the faces. -/
 theorem eq_zero_of_strainNorm_eq_zero [BorelSpace V] [μ.IsAddHaarMeasure]
-    (hb : IsConformingMesh b 𝓓) (hv : v ∈ lagrangeVelocity b 𝓓 1)
+    (hb : IsConformingMesh b 𝓓) {k : ℕ} (hv : v ∈ lagrangeVelocity b 𝓓 k)
     (hc : ∀ K, ∃ L i, (faceGraph b).Reachable K L ∧ meshFace b L i ∈ 𝓓)
     (h : strainNorm μ b o (fun K => fderiv ℝ (v K)) = 0) : v = 0 := by
-  have h1 := korn (μ := μ) (o := o) hb (isVelocity_of_mem_lagrange hv) 
+  have h1 := korn (μ := μ) (o := o) hb (isVelocity_of_mem_lagrange hv)
     (contDiff_of_mem_lagrange hv)
   rw [h, mul_zero] at h1
   exact eq_zero_of_gradNorm_eq_zero hv hc (h1.antisymm (Real.sqrt_nonneg _))

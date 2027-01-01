@@ -4797,20 +4797,17 @@ If $V_h$ has finite dimension, $f$ is continuous on each simplex and $\norm{\var
 The form is positive definite on $V_h$.
 \uses{inner_strain, norm_strainOp, elasticForm_eq, simplexAverage_congr, existsUnique_of_forall_self_eq_zero, elasticForm_self}
 \end{proof}
-\begin{theorem}[A mesh with locking]\label{thm:lockmesh}\lean{exists_norm_le_mul_norm, gridNode, eq_zero_of_divergence_eq_zero}
-\begin{itemize}
-\item If $U$ has finite dimension and $\norm{Du}=0$ implies $\norm{Eu}=0$, there is $C$ with $\norm{Eu}\le C\norm{Du}$ for every $u$.
-\item Divide a square in $N\times N$ cells, and each cell in two triangles with the diagonal from the lower left to the upper right corner. A continuous and piecewise affine displacement with zero divergence on every triangle, and zero on the left and on the lower side, is zero.
-\end{itemize}
+\begin{theorem}[A mesh with locking]\label{thm:lockmesh}\lean{gridNode, eq_zero_of_divergence_eq_zero}
+Divide a square in $N\times N$ cells, and each cell in two triangles with the diagonal from the lower left to the upper right corner. A continuous and piecewise affine displacement with zero divergence on every triangle, and zero on the left and on the lower side, is zero.
 \end{theorem}
 \begin{proof}
-The map $Du\mapsto Eu$ is well defined and linear on a space of finite dimension, thus continuous. For the second claim let $w_{ij}$ be the values at the nodes. The divergence on the two triangles of a cell is zero when
+Let $w_{ij}$ be the values at the nodes. The divergence on the two triangles of a cell is zero when
 \[ (w_{i+1,j}-w_{ij})_1+(w_{i+1,j+1}-w_{i+1,j})_2=0,\qquad(w_{i+1,j+1}-w_{i,j+1})_1+(w_{i,j+1}-w_{ij})_2=0 . \]
 If $w_{ij}=w_{i+1,j}=w_{i,j+1}=0$ then the first equation gives $(w_{i+1,j+1})_2=0$ and the second one $(w_{i+1,j+1})_1=0$. Then induction on $j$ and $i$.
-\mathlib{LinearMap.trace_eq_sum_inner, LinearMap.quotKerEquivRange}
+\mathlib{LinearMap.trace_eq_sum_inner}
 \end{proof}
 \begin{remark}
-The two claims with Theorem~\ref{thm:locking} show that the linear elements lock on this mesh: for fixed $h$ and $\lambda\to\infty$ the discrete solution tends to zero. The example is in \cite[Section 11.3]{BS}; for the general theory of locking see \cite{BS92}.
+This theorem, the first claim of Lemma~\ref{lem:findiminfsup} and Theorem~\ref{thm:locking} show that the linear elements lock on this mesh: for fixed $h$ and $\lambda\to\infty$ the discrete solution tends to zero. The example is in \cite[Section 11.3]{BS}; for the general theory of locking see \cite{BS92}.
 \end{remark}
 
 \subsection*{Conforming elements for displacement and pressure}
@@ -4853,7 +4850,7 @@ The average of $p=-\lambda\operatorname{div}u$ is zero, because $u=0$ on the bou
 \end{proof}
 The only factor with $\lambda$ is $\sqrt{2G/\lambda}$, which is bounded when $\lambda$ is large: there is no locking. By Theorems~\ref{thm:bp} and~\ref{thm:pairs} with $\nu=2G$, the hypotheses hold for the method of Brezzi and Pitk\"aranta and for the elements MINI and Taylor--Hood.
 \begin{theorem}[Existence and uniqueness]\label{thm:elmixedfemex}\lean{existsUnique_elasticMixedFEM, eq_zero_of_strainNorm_eq_zero}
-If $V_h$ and $Q_h$ have finite dimension, the norms $\norm{\varepsilon(v)}$ and $\norm q$ are definite on them and $f$ is continuous on each simplex, the discrete problem has exactly one solution. The norm $\norm{\varepsilon(v)}$ is definite on the continuous linear displacements that are zero on the whole boundary, if every simplex is connected to it through the faces.
+If $V_h$ and $Q_h$ have finite dimension, the norms $\norm{\varepsilon(v)}$ and $\norm q$ are definite on them and $f$ is continuous on each simplex, the discrete problem has exactly one solution. The norm $\norm{\varepsilon(v)}$ is definite on the continuous displacements of every degree that are zero on the whole boundary, if every simplex is connected to it through the faces.
 \end{theorem}
 \begin{proof}
 Theorem~\ref{thm:elmixedex}, and Korn's inequality with Lemma~\ref{lem:p1spaces}.

@@ -17,8 +17,6 @@ zero divergence, zero on the left and lower sides, is zero.
 
 ## Main results
 
-* `exists_norm_le_mul_norm`: on a space of finite dimension, a linear map that vanishes only
-  where another one does controls it.
 * `eq_zero_of_divergence_eq_zero`: the displacement is zero at all the nodes.
 -/
 
@@ -27,32 +25,6 @@ zero divergence, zero on the left and lower sides, is zero.
 open scoped InnerProductSpace
 
 namespace NumericalAnalysis
-
-/-- **Control of a linear map with another one** on a space of finite dimension: if `E` vanishes
-where `D` does, then `‖E u‖ ≤ C ‖D u‖`. The constant is not explicit. -/
-theorem exists_norm_le_mul_norm {U X Y : Type*} [AddCommGroup U] [Module ℝ U]
-    [FiniteDimensional ℝ U] [SeminormedAddCommGroup X] [NormedSpace ℝ X]
-    [SeminormedAddCommGroup Y] [NormedSpace ℝ Y] (E : U →ₗ[ℝ] X) (D : U →ₗ[ℝ] Y)
-    (h : ∀ u, ‖D u‖ = 0 → ‖E u‖ = 0) : ∃ C, 0 ≤ C ∧ ∀ u, ‖E u‖ ≤ C * ‖D u‖ := by
-  let E' : U →ₗ[ℝ] SeparationQuotient X := (SeparationQuotient.mkCLM ℝ X).toLinearMap ∘ₗ E
-  let D' : U →ₗ[ℝ] SeparationQuotient Y := (SeparationQuotient.mkCLM ℝ Y).toLinearMap ∘ₗ D
-  have hE : ∀ u, ‖E' u‖ = ‖E u‖ := fun u => SeparationQuotient.norm_mk (E u)
-  have hD : ∀ u, ‖D' u‖ = ‖D u‖ := fun u => SeparationQuotient.norm_mk (D u)
-  have h1 : LinearMap.ker D' ≤ LinearMap.ker E' := fun u hu => by
-    rw [LinearMap.mem_ker, ← norm_eq_zero, hE]
-    exact h u (by rw [← hD, LinearMap.mem_ker.1 hu, norm_zero])
-  let T : LinearMap.range D' →L[ℝ] SeparationQuotient X := LinearMap.toContinuousLinearMap
-    ((LinearMap.ker D').liftQ E' h1 ∘ₗ D'.quotKerEquivRange.symm.toLinearMap)
-  refine ⟨‖T‖, norm_nonneg _, fun u => ?_⟩
-  have h2 : T ⟨D' u, u, rfl⟩ = E' u := by
-    change (LinearMap.ker D').liftQ E' h1 (D'.quotKerEquivRange.symm ⟨D' u, u, rfl⟩) = _
-    have h3 : D'.quotKerEquivRange.symm ⟨D' u, u, rfl⟩ = (LinearMap.ker D').mkQ u := by
-      rw [LinearEquiv.symm_apply_eq]
-      rfl
-    rw [h3]
-    rfl
-  rw [← hE, ← h2, ← hD]
-  exact T.le_opNorm _
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
