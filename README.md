@@ -44,7 +44,8 @@ The jobs marked with a star run every night, the other ones also at every push.
 | --- | --- |
 | Is every theorem proved? | `lake build --wfail`: no `sorry`, no warning |
 | From which axioms? | `scripts/audit.lean`: only `propext`, `Classical.choice`, `Quot.sound` |
-| Is the kernel of Lean right? | `scripts/recheck.sh`*: every declaration, with all that it uses in mathlib, is checked again by `lake check --paranoid` (the official kernel, its paranoid version, `con-leche`, `con-ron`). A false theorem, added without the kernel, has to be rejected. `nanoda` and `lean4lean` are [suspended in Lean 4.38](https://github.com/leanprover/lean4/pull/16903) |
+| Is the kernel of Lean right? | `scripts/recheck.sh`*: every declaration, with all that it uses in mathlib, is checked again by `lake check --paranoid` with six kernels: the official one, its paranoid version, `lean4lean`, `nanoda`, `con-leche`, `con-ron`. A false theorem, added without the kernel, has to be rejected. The library uses Lean 4.37.1 because `nanoda` and `lean4lean` are [suspended in Lean 4.38](https://github.com/leanprover/lean4/pull/16903) |
+| Does every proof prove its statement? | `scripts/statements.sh`*: `lake comparator` compares every theorem with the same sources compiled without the proofs |
 | Do the main theorems say what they should? | [`Challenge.lean`](Challenge.lean) has only statements and definitions and imports only mathlib: it is the file to read. `lake comparator --paranoid`* checks that [`Solution.lean`](Solution.lean) proves exactly those statements |
 | Can the hypotheses be satisfied? | `NumericalAnalysisTest` (`lake test`): meshes and exact solutions that satisfy them. In progress |
 | Does the LaTeX say what Lean proves? | `blueprint/check.py`: the same declarations, and every result used by a proof is cited |

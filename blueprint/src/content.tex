@@ -197,7 +197,7 @@ If $\rho(a)<r$ there is $C>0$ with $\norm{a^k}\le C\,r^k$ for all $k$.
 \begin{proof}
 By Gelfand's formula $\norm{a^k}^{1/k}\to\rho(a)$, so $\norm{a^k}\le r^k$ for $k\ge k_0$. Take $C$
 as $1+\sum_{k<k_0}\norm{a^k}/r^k$.
-\mathlib{pow_eNorm_pow_one_div_tendsto_nhds_spectralRadius, Finset.single_le_sum}
+\mathlib{spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius, Finset.single_le_sum}
 \end{proof}
 \begin{remark}
 $C$ is not a function of $\rho(a)$ and $r$: for
@@ -247,7 +247,7 @@ $\norm{G'(d)}\le K_{\mathrm{abs}}(d)$.
 If $K_{\mathrm{abs}}(d)=\infty$ there is nothing to prove. Otherwise $G$ is Lipschitz at $d$ with
 that constant on a neighbourhood, which bounds the norm of the derivative.
 \uses{condAbs_le_iff}
-\mathlib{HasFDerivAt.le_of_lip}
+\mathlib{HasFDerivAt.le_of_lip'}
 \end{proof}
 
 \section{Consistency, stability, convergence}\label{sec:conv}
@@ -4234,8 +4234,8 @@ $V$ is a Euclidean space of dimension $d$ with an orthonormal basis $(o_k)$, and
 \begin{definition}\lean{frob, symPart, hooke}
 $A:B=\sum_kAo_k\cdot Bo_k$ is the product of Frobenius, with $\abs A^2=A:A$. The \emph{strain} is $\varepsilon(A)=\frac12(A+A^T)$ and the \emph{stress} of an isotropic material is $\sigma(A)=2\mu\,\varepsilon(A)+\lambda\operatorname{tr}(A)\,I$, with the constants of Lam\'e $\mu$ and $\lambda$.
 \end{definition}
-\begin{lemma}\lean{frob_eq_trace, frob_comm, frob_add_left, frob_add_right, frob_smul_left, frob_smul_right, frob_id_left, frob_self, frob_adjoint_adjoint, frob_adjoint_left, trace_adjoint, trace_symPart, adjoint_hooke}
-$A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilinear and symmetric, $I:A=\operatorname{tr}A$, $A:A=\sum_k\abs{Ao_k}^2$, $A^T:B^T=A:B$ and $A^T:B=\operatorname{tr}(AB)$. Moreover $\operatorname{tr}A^T=\operatorname{tr}\varepsilon(A)=\operatorname{tr}A$, and the stress is symmetric.
+\begin{lemma}\lean{frob_eq_trace, frob_comm, frob_add_left, frob_add_right, frob_smul_left, frob_smul_right, frob_id_left, frob_self, frob_adjoint_adjoint, frob_adjoint_left, trace_adjoint, symPart_add, symPart_smul, trace_symPart, adjoint_hooke}
+$A:B=\operatorname{tr}(A^TB)$ does not depend on the basis. The product is bilinear and symmetric, $I:A=\operatorname{tr}A$, $A:A=\sum_k\abs{Ao_k}^2$, $A^T:B^T=A:B$ and $A^T:B=\operatorname{tr}(AB)$. Moreover $\operatorname{tr}A^T=\operatorname{tr}\varepsilon(A)=\operatorname{tr}A$, the strain is linear in $A$, and the stress is symmetric.
 \end{lemma}
 \begin{proof}
 The trace of $L$ is $\sum_ko_k\cdot Lo_k$, and $\operatorname{tr}(LM)=\operatorname{tr}(ML)$.
@@ -4398,6 +4398,7 @@ The \emph{exact solution} is a continuous $u$, piecewise $C^1$, zero on the face
 \end{definition}
 \begin{definition}\lean{symPartL, strainOp, IsElasticSolution.grad}
 The maps of the abstract theory are defined on the gradients: $E(A)=(\varepsilon(A)o_k)_k$ and $D(A)=\operatorname{tr}A$.
+\uses{symPart_add, symPart_smul}
 \end{definition}
 \begin{lemma}\lean{inner_strain, norm_strainOp, strainNorm_le, norm_divOp_le_strain, elasticForm_eq}
 $\langle E(A),E(B)\rangle$ is the integral of $\varepsilon(A):\varepsilon(B)$, $\norm{\varepsilon(v)}\le\norm{\nabla v}$ and $\norm{\operatorname{div}v}\le\sqrt d\,\norm{\varepsilon(v)}$.

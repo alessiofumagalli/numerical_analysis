@@ -66,12 +66,8 @@ noncomputable def symPartL (V : Type*) [NormedAddCommGroup V] [InnerProductSpace
     [FiniteDimensional ℝ V] : (V →L[ℝ] V) →L[ℝ] V →L[ℝ] V :=
   LinearMap.toContinuousLinearMap
     { toFun := symPart
-      map_add' := fun A B => by
-        simp only [symPart, map_add]
-        module
-      map_smul' := fun r A => by
-        rw [symPart, map_smulₛₗ, conj_trivial, symPart, RingHom.id_apply]
-        module }
+      map_add' := symPart_add
+      map_smul' := fun r A => symPart_smul A r }
 
 variable (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (o : OrthonormalBasis κ ℝ V)
 

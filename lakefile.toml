@@ -6,7 +6,7 @@ lintDriver = "batteries/runLinter"
 [[require]]
 name = "mathlib"
 scope = "leanprover-community"
-rev = "master"  # the exact commit is pinned in lake-manifest.json
+rev = "v4.37.1"  # with the same version of Lean, the last one that has all the external kernels
 
 [[lean_lib]]
 name = "NumericalAnalysis"

@@ -75,7 +75,7 @@ theorem abs_rayleigh_sub_le {T : H →ₗ[ℝ] H} (hT : T.IsSymmetric) {v w : H}
     rw [norm_add_sq_real, hw, map_add, inner_add_left, inner_add_right, inner_add_right, hTw, hv,
       inner_smul_left, inner_smul_left, hw, real_inner_self_eq_norm_sq, RCLike.conj_to_real]
     ring
-  rw [div_sub hpos.ne', mul_comm _ μ, h1, abs_div, abs_of_pos hpos]
+  rw [div_sub' hpos.ne', mul_comm _ μ, h1, abs_div, abs_of_pos hpos]
   gcongr
   calc |⟪T w, w⟫_ℝ - μ * ‖w‖ ^ 2| ≤ |⟪T w, w⟫_ℝ| + |μ * ‖w‖ ^ 2| := abs_sub _ _
     _ ≤ r * ‖w‖ * ‖w‖ + |μ| * ‖w‖ ^ 2 := by

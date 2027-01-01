@@ -109,6 +109,16 @@ theorem trace_adjoint :
   congr 1
   exact ContinuousLinearMap.adjoint_id.symm
 
+omit [Fintype κ] in
+theorem symPart_add : symPart (A + B) = symPart A + symPart B := by
+  simp only [symPart, map_add]
+  module
+
+omit [Fintype κ] in
+theorem symPart_smul (r : ℝ) : symPart (r • A) = r • symPart A := by
+  rw [symPart, map_smulₛₗ, conj_trivial, symPart]
+  module
+
 theorem trace_symPart : LinearMap.trace ℝ V (symPart A) = LinearMap.trace ℝ V A := by
   change LinearMap.trace ℝ V ((1 / 2 : ℝ) • ((A : V →ₗ[ℝ] V) +
     (ContinuousLinearMap.adjoint A : V →L[ℝ] V))) = _

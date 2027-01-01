@@ -78,17 +78,14 @@ theorem exists_norm_pow_le_of_spectralRadius_lt (a : R) {r : NNReal}
     exact_mod_cast this
   -- Gelfand: `‖a ^ k‖ ≤ r ^ k` from some index `N` on
   have hev : ∀ᶠ k : ℕ in atTop, ‖a ^ k‖ ≤ (r : ℝ) ^ k := by
-    filter_upwards [(pow_eNorm_pow_one_div_tendsto_nhds_spectralRadius a).eventually_lt_const hr,
-      eventually_gt_atTop 0] with k hk hk0
-    have h1 : ‖a ^ k‖ₑ ≤ (r : ENNReal) ^ k := calc
-      ‖a ^ k‖ₑ = (‖a ^ k‖ₑ ^ (1 / k : ℝ)) ^ k := by
-        rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
-          one_div_mul_cancel (by exact_mod_cast hk0.ne'), ENNReal.rpow_one]
-      _ ≤ (r : ENNReal) ^ k := by gcongr
-    have h2 : ‖a ^ k‖₊ ≤ r ^ k := by
-      rw [← ENNReal.coe_pow] at h1
-      exact eNorm_le_coe.mp h1
-    exact_mod_cast h2
+    have h := spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius a
+    filter_upwards [h.eventually_lt_const hr, eventually_gt_atTop 0] with k hk hk0
+    have h1 : ‖a ^ k‖ ^ (1 / k : ℝ) ≤ r :=
+      (ENNReal.ofReal_le_ofReal_iff hr0.le).mp (by simpa using hk.le)
+    calc ‖a ^ k‖ = (‖a ^ k‖ ^ (1 / k : ℝ)) ^ k := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul (norm_nonneg _),
+            one_div_mul_cancel (by exact_mod_cast hk0.ne'), Real.rpow_one]
+      _ ≤ (r : ℝ) ^ k := by gcongr
   obtain ⟨N, hN⟩ := eventually_atTop.mp hev
   have hS : 0 ≤ ∑ j ∈ Finset.range N, ‖a ^ j‖ / (r : ℝ) ^ j :=
     Finset.sum_nonneg fun _ _ => by positivity

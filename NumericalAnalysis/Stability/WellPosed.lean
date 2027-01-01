@@ -68,7 +68,7 @@ theorem enorm_fderiv_le_condAbs {D X : Type*} [NormedAddCommGroup D] [NormedSpac
   by_cases htop : condAbs G S d = ⊤
   · simp [htop]
   have hle := (condAbs_le_iff G S d ENNReal.toReal_nonneg).mp (ENNReal.ofReal_toReal htop).ge
-  have h := hG.le_of_lip ENNReal.toReal_nonneg (Filter.eventually_of_mem hS hle)
+  have h := hG.le_of_lip' ENNReal.toReal_nonneg (Filter.eventually_of_mem hS hle)
   rw [← ofReal_norm, ← ENNReal.ofReal_toReal htop]
   exact ENNReal.ofReal_le_ofReal h
 

@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Checks again every declaration of this library, and all that it uses in mathlib, with the kernels
-# that come with Lean: the official one, its paranoid version, con-leche and con-ron. Run it after
-# `lake build`. It needs bubblewrap. Lean 4.38 suspended nanoda and lean4lean until they follow its
-# new kernel; `lake check --paranoid` will run them again when they come back.
+# that come with Lean: the official one, its paranoid version, lean4lean, nanoda, con-leche and
+# con-ron. Run it after `lake build`. It needs bubblewrap.
 # See https://lean-lang.org/doc/reference/latest/ValidatingProofs/
 set -euo pipefail
 cd "$(dirname "$0")/.."; export PATH="$HOME/.elan/bin:$PATH"
@@ -37,5 +36,6 @@ echo "$(wc -l < "$tmp/names") declarations to check"
 mapfile -t names < "$tmp/names"
 lake env "$bin/leanexport" NumericalAnalysis -- "${names[@]}" > "$tmp/library.export"
 echo "exported with what they use: $(du -h "$tmp/library.export" | cut -f1)"
-lake check --from-export "$tmp/library.export" --paranoid
+lake check --from-export "$tmp/library.export" --paranoid | tee "$tmp/log"
+[ "$(grep -c "accepts the solution" "$tmp/log")" = 6 ]  # a version of Lean may have fewer kernels
 echo "ok every kernel accepts the library"

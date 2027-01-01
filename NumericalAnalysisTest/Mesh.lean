@@ -48,7 +48,7 @@ theorem fold_involutive : Function.Involutive (fold b) := fold_fold b
 /-- The simplex on the other side of the face opposite to the vertex `0`. -/
 noncomputable def mirror : AffineBasis (Fin (n + 2)) ℝ V where
   toFun := fold b ∘ b
-  ind' := b.ind.map (fold b) (fold_involutive b).injective
+  ind' := b.ind.map' (fold b) (fold_involutive b).injective
   tot' := by
     rw [range_comp]
     exact (fold b).span_eq_top_of_surjective (fold_involutive b).surjective b.tot

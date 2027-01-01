@@ -229,18 +229,15 @@ theorem exists_eigenvalue_sor [Nonempty n] {A B : Matrix n n ℂ} (hA : ∀ i, A
   by_contra! hlt
   have hlt' : ∀ s : Multiset ℂ, (∀ μ ∈ s, ‖μ‖ < ‖1 - ω‖) → ‖s.prod‖ ≤ ‖1 - ω‖ ^ s.card ∧
       (s ≠ 0 → ‖s.prod‖ < ‖1 - ω‖ ^ s.card) := fun s => by
-    induction s using Multiset.induction_on with
-    | zero => simp
-    | cons a s ih =>
-      intro h
-      have ha := h a (Multiset.mem_cons_self a s)
-      have hs := (ih fun μ hμ => h μ (Multiset.mem_cons_of_mem hμ)).1
-      have hc := (norm_nonneg a).trans_lt ha
-      have h3 : ‖(a ::ₘ s).prod‖ < ‖1 - ω‖ ^ (a ::ₘ s).card := by
-        rw [Multiset.prod_cons, norm_mul, Multiset.card_cons, pow_succ']
-        exact (mul_le_mul_of_nonneg_left hs (norm_nonneg a)).trans_lt
-          (mul_lt_mul_of_pos_right ha (pow_pos hc _))
-      exact ⟨h3.le, fun _ => h3⟩
+    refine Multiset.induction_on s (by simp) fun a s ih h => ?_
+    have ha := h a (Multiset.mem_cons_self a s)
+    have hs := (ih fun μ hμ => h μ (Multiset.mem_cons_of_mem hμ)).1
+    have hc := (norm_nonneg a).trans_lt ha
+    have h3 : ‖(a ::ₘ s).prod‖ < ‖1 - ω‖ ^ (a ::ₘ s).card := by
+      rw [Multiset.prod_cons, norm_mul, Multiset.card_cons, pow_succ']
+      exact (mul_le_mul_of_nonneg_left hs (norm_nonneg a)).trans_lt
+        (mul_lt_mul_of_pos_right ha (pow_pos hc _))
+    exact ⟨h3.le, fun _ => h3⟩
   have hroots : ∀ μ ∈ B.charpoly.roots, ‖μ‖ < ‖1 - ω‖ := fun μ hμ =>
     hlt μ (mem_spectrum_of_isRoot_charpoly (Polynomial.isRoot_of_mem_roots hμ))
   have hcard : B.charpoly.roots.card = Fintype.card n := by

@@ -67,7 +67,7 @@ theorem measureReal_convexHull_eq_of_face_eq {K L : 𝒯} {i j : Fin (n + 2)}
     constructor
     · rintro ⟨k, rfl⟩
       rcases eq_or_ne k i with rfl | hk
-      · exact Set.mem_insert_self _ _
+      · exact Or.inl rfl
       · obtain ⟨l, rfl⟩ := Fin.exists_succAbove_eq hk
         exact Set.mem_insert_of_mem _ ⟨l, rfl⟩
     · rintro (rfl | ⟨l, rfl⟩)
