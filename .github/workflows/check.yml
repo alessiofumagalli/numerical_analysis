@@ -20,11 +20,11 @@ jobs:
           test: true
           lint: true
           mk_all-check: true
-          mk_all-args: "--module"
-      - run: lake build --wfail NumericalAnalysisTest
+          mk_all-args: "--module --lib NumericalAnalysis"
+      - run: lake build --wfail NumericalAnalysisTest Solution
       - run: lake env lean scripts/audit.lean
       - run: python3 blueprint/check.py
-  # Every proof again, mathlib included, with the kernels that come with Lean and with nanoda.
+  # Every proof again, mathlib included, with the kernels that come with Lean.
   recheck:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
@@ -40,15 +40,25 @@ jobs:
           sudo apt-get install -y --no-install-recommends bubblewrap
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           bwrap --ro-bind / / --unshare-all --die-with-parent -- true
-      - name: Build nanoda, an independent kernel written in Rust
-        run: |
-          git clone https://github.com/ammkrn/nanoda_lib "$RUNNER_TEMP/nanoda"
-          cd "$RUNNER_TEMP/nanoda"
-          git checkout 7aa17cf6d5aca6a298db935f5a317076db2d1e25
-          cargo build --release
       - run: scripts/recheck.sh
-        env:
-          NANODA: ${{ runner.temp }}/nanoda/target/release/nanoda_bin
+  # The main statements, in a file that imports only mathlib, against the proofs of the library.
+  comparator:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v5
+      - uses: leanprover/lean-action@v1
+        with:
+          build: false
+          test: false
+          lint: false
+      - name: Allow the sandbox of lake comparator
+        run: |
+          sudo apt-get install -y --no-install-recommends bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          bwrap --ro-bind / / --unshare-all --die-with-parent -- true
+      - run: lake comparator --paranoid
   # Early warning: does the library still build with today's mathlib?
   latest-mathlib:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

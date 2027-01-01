@@ -16,6 +16,13 @@ name = "NumericalAnalysis"
 name = "NumericalAnalysisTest"
 globs = ["NumericalAnalysisTest.+"]
 
+# The main statements without proofs, and their proofs: `lake comparator --paranoid`.
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "Solution"
+
 [leanOptions]
 autoImplicit = false
 pp.unicode.fun = true

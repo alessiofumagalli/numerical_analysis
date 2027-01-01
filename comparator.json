@@ -1,0 +1,33 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "NumericalAnalysis.perturbed_inverse",
+    "NumericalAnalysis.bauer_fike_theorem",
+    "NumericalAnalysis.cholesky",
+    "NumericalAnalysis.conjugate_gradient",
+    "NumericalAnalysis.newton",
+    "NumericalAnalysis.lagrange_interpolation",
+    "NumericalAnalysis.composite_simpson",
+    "NumericalAnalysis.gauss_quadrature",
+    "NumericalAnalysis.lax_equivalence_theorem",
+    "NumericalAnalysis.one_step_methods",
+    "NumericalAnalysis.root_condition",
+    "NumericalAnalysis.poisson_finite_differences",
+    "NumericalAnalysis.lax_milgram_theorem",
+    "NumericalAnalysis.cea_lemma",
+    "NumericalAnalysis.aubin_nitsche_duality",
+    "NumericalAnalysis.babuska_theorem",
+    "NumericalAnalysis.brezzi_theorem",
+    "NumericalAnalysis.mixed_methods",
+    "NumericalAnalysis.strang_second_lemma",
+    "NumericalAnalysis.navier_stokes_small_data",
+    "NumericalAnalysis.korn_inequality",
+    "NumericalAnalysis.elasticity_error"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ]
+}

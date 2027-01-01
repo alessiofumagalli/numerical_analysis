@@ -3,9 +3,9 @@
 # The slow ones, with independent kernels, are in scripts/recheck.sh.
 set -euo pipefail
 cd "$(dirname "$0")"; export PATH="$HOME/.elan/bin:$PATH"
-{ printf 'module\n\n'; find NumericalAnalysis -name '*.lean' | LC_ALL=C sort |
-  sed 's/\.lean$//; s#/#.#g; s/^/public import /'; } > NumericalAnalysis.lean
-lake build --wfail NumericalAnalysis NumericalAnalysisTest 2>&1 | grep -vE "^trace|Replayed" | tail -40
+root="--module --lib NumericalAnalysis"
+lake exe mk_all $root || lake exe mk_all --check $root  # the first one fails also when it updates
+lake build --wfail NumericalAnalysis NumericalAnalysisTest Solution 2>&1 | grep -vE "^trace|Replayed" | tail -40
 lake env lean scripts/audit.lean & a=$!
 python3 blueprint/check.py & b=$!
 wait $a; wait $b

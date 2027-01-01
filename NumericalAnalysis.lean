@@ -1,4 +1,4 @@
-module
+module -- shake: keep-all -- deprecated_module: ignore
 
 public import NumericalAnalysis.Analysis.ConvexCombination
 public import NumericalAnalysis.Analysis.Inequalities
