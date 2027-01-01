@@ -15,10 +15,12 @@ public import NumericalAnalysisTest.HellingerReissner
 public import NumericalAnalysisTest.Interpolation
 public import NumericalAnalysisTest.Krylov
 public import NumericalAnalysisTest.LineMesh
+public import NumericalAnalysisTest.LinearElements
 public import NumericalAnalysisTest.LinearSystems
 public import NumericalAnalysisTest.Mesh
 public import NumericalAnalysisTest.MeshFixtures
 public import NumericalAnalysisTest.MeshInfSup
+public import NumericalAnalysisTest.Metrics
 public import NumericalAnalysisTest.Mimetic
 public import NumericalAnalysisTest.MixedGalerkin
 public import NumericalAnalysisTest.Multistep
@@ -32,6 +34,7 @@ public import NumericalAnalysisTest.Operators
 public import NumericalAnalysisTest.PechsteinSchoberl
 public import NumericalAnalysisTest.Penalty
 public import NumericalAnalysisTest.Plane
+public import NumericalAnalysisTest.PointValues
 public import NumericalAnalysisTest.PoissonMesh
 public import NumericalAnalysisTest.Quadrature
 public import NumericalAnalysisTest.Quadrilaterals
