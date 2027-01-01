@@ -14,7 +14,6 @@ name = "NumericalAnalysis"
 # Examples that satisfy the hypotheses of the theorems: `lake test`.
 [[lean_lib]]
 name = "NumericalAnalysisTest"
-globs = ["NumericalAnalysisTest.+"]
 
 # The main statements without proofs, and their proofs: `lake comparator --paranoid`.
 [[lean_lib]]

@@ -22,7 +22,10 @@ jobs:
           mk_all-check: true
           mk_all-args: "--module --lib NumericalAnalysis"
       - run: lake build --wfail NumericalAnalysisTest Solution
+      - run: lake exe mk_all --check --module --lib NumericalAnalysisTest
       - run: lake env lean scripts/audit.lean
+      - name: Everything has its tests
+        run: lake env lean scripts/coverage.lean
       - run: python3 blueprint/check.py
   # Every proof again, mathlib included, with the kernels that come with Lean.
   recheck:

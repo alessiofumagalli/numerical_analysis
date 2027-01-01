@@ -83,7 +83,7 @@ theorem isQR_two : IsQR !![3, 7; 4, 1] !![3 / 5, 4 / 5; 4 / 5, -3 / 5]
   mul_eq := by ext i j; fin_cases i <;> fin_cases j <;> norm_num
 
 /-- The factors of QR give those of Cholesky for the normal equations. -/
-example : IsCholesky (!![3, 7; 4, 1]ᴴ * !![3, 7; 4, 1])
+theorem isCholesky_of_isQR : IsCholesky (!![3, 7; 4, 1]ᴴ * !![3, 7; 4, 1])
     (!![5, 5; 0, 5] : Matrix (Fin 2) (Fin 2) ℝ) := isQR_two.isCholesky
 
 /-! ### Diagonal dominance -/
@@ -128,7 +128,7 @@ theorem isSORStep_two : IsSORStep !![4, -1; -2, 3] ![3, 1] (6 / 5) ![0, 0]
     ⟨by rw [sum_erase_zero]; norm_num, by rw [sum_erase_one]; norm_num⟩
 
 /-- The estimate of Jacobi's method on these numbers: the factor is `2 / 3`. -/
-example : ‖![3 / 4, 1 / 3] - (![1, 1] : Fin 2 → ℝ)‖ ≤
+theorem jacobi_error_le : ‖![3 / 4, 1 / 3] - (![1, 1] : Fin 2 → ℝ)‖ ≤
     2 / 3 * ‖![0, 0] - (![1, 1] : Fin 2 → ℝ)‖ := by
   refine isJacobiStep_two.norm_sub_le (by norm_num) (fun i => by fin_cases i <;> norm_num)
     (Fin.forall_fin_two.2 ⟨by rw [sum_erase_zero]; norm_num [abs_of_pos], by
@@ -136,7 +136,7 @@ example : ‖![3 / 4, 1 / 3] - (![1, 1] : Fin 2 → ℝ)‖ ≤
     (by ext i; fin_cases i <;> norm_num [Matrix.mulVec, dotProduct])
 
 /-- The bound is attained by the second component: the constant cannot be improved. -/
-example : ‖![3 / 4, 1 / 3] - (![1, 1] : Fin 2 → ℝ)‖ =
+theorem jacobi_error_eq : ‖![3 / 4, 1 / 3] - (![1, 1] : Fin 2 → ℝ)‖ =
     2 / 3 * ‖![0, 0] - (![1, 1] : Fin 2 → ℝ)‖ := by
   have h : ∀ x y : ℝ, ‖(![x, y] : Fin 2 → ℝ)‖ = max |x| |y| := fun x y => by
     refine le_antisymm ((pi_norm_le_iff_of_nonneg (by positivity)).2 fun i => ?_) (max_le ?_ ?_)
