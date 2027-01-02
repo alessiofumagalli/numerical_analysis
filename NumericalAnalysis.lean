@@ -129,6 +129,7 @@ public import NumericalAnalysis.Quadrature.Simpson
 public import NumericalAnalysis.Stability.Convergence
 public import NumericalAnalysis.Stability.WellPosed
 public import NumericalAnalysis.Variational.AubinNitsche
+public import NumericalAnalysis.Variational.AugmentedLagrangian
 public import NumericalAnalysis.Variational.Babuska
 public import NumericalAnalysis.Variational.Brezzi
 public import NumericalAnalysis.Variational.Cea

@@ -29,6 +29,7 @@ public import NumericalAnalysisTest.MeshOperators
 public import NumericalAnalysisTest.Metrics
 public import NumericalAnalysisTest.Mimetic
 public import NumericalAnalysisTest.MixedGalerkin
+public import NumericalAnalysisTest.Multipliers
 public import NumericalAnalysisTest.Multistep
 public import NumericalAnalysisTest.NavierStokes
 public import NumericalAnalysisTest.Nonconforming

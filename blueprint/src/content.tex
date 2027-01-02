@@ -2802,6 +2802,92 @@ The right-hand side is at most $\varepsilon\norm\lambda^2/4$, and it is not nega
 With $T$ the identity of a Hilbert space $V$, $C=K$ closed, $\lambda$ always exists by the theorem of Riesz. With $H=L^2$ the penalty is the usual one for the obstacle problem, and $\lambda\in L^2$ is a property of regularity of the solution. The constant $\sqrt{\varepsilon/(4\alpha)}$ is reached by one equation with $K=\{0\}$ and $\varepsilon=1/\alpha$. The existence theorem is due to \cite{LionsStampacchia} for bilinear forms, and \cite{Glowinski} remarks that its proof gives an algorithm; the error of the approximation is in \cite{Falk74}. Finite elements with penalty for the obstacle problem are studied in \cite{Scholz84}.
 \end{remark}
 
+\subsection*{Augmented Lagrangian and alternating directions}
+Let $B:V\to H$ be bounded and linear, with $V$ a normed space and $H$ an inner product space, $K\subseteq V$, $M\subseteq H$, $A:V\to V'$, $C:H\to H'$, $j:K\to\mathbb R$, $i:M\to\mathbb R$. The unknown $p=Bu$ is separated from $u$.
+\begin{definition}\label{def:separated}\lean{IsSplitSolution}
+$(u,\lambda)$ solves the separated problem if $u$ is the solution of the inequality on $K$ with $A$, $j$ and the datum $f-(\lambda,B\,\cdot)$, and $Bu$ is the one on $M$ with $C$, $i$ and the datum $(\lambda,\cdot)$.
+\end{definition}
+\begin{lemma}\lean{IsSplitSolution.primal}
+Then $f(v-u)+j(u)+i(Bu)\le Au(v-u)+C(Bu)(Bv-Bu)+j(v)+i(Bv)$ for every $v\in K$ with $Bv\in M$.
+\end{lemma}
+\begin{proof}
+Sum the two inequalities, the second one with $q=Bv$: the terms with $\lambda$ cancel.
+\uses{IsSplitSolution}
+\end{proof}
+\begin{definition}[Alternating directions]\label{def:admm}\lean{IsADMMStep}
+Let $r$ be the penalty and $\rho$ the parameter of the multiplier. A step from $(p_0,\lambda_0)$ gives $u$, then $p$, then $\lambda$:
+\begin{align*}
+&f(v-u)-(\lambda_0,B(v-u))+r(p_0,B(v-u))+j(u)\le Au(v-u)+r(Bu,B(v-u))+j(v)&&\forall v\in K,\\
+&(\lambda_0+rBu,q-p)+i(p)\le Cp(q-p)+r(p,q-p)+i(q)&&\forall q\in M,\\
+&\lambda=\lambda_0+\rho(Bu-p).
+\end{align*}
+With $p$ in place of $p_0$ the first two inequalities are coupled, and the method is the one of Uzawa for the augmented Lagrangian.
+\end{definition}
+In the following $(Av-Aw)(v-w)\ge\alpha\norm{v-w}^2$ and $(Cp-Cq)(p-q)\ge\gamma\norm{p-q}^2$. The step is from $(p_0,\lambda_0)$ to $(u_1,p_1,\lambda_1)$.
+\begin{theorem}[Existence of the step]\lean{exists_admmStep}
+Let $V$ and $H$ be Hilbert spaces, $\alpha,r>0$, $\gamma\ge0$, $A$ and $C$ Lipschitz, $K$ and $M$ not empty, $j$ and $i$ convex with closed epigraphs. Then the step exists for all $f$, $\rho$, $p_0$ and $\lambda_0$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:viex} for $A+rB^*B$, with the constants $\alpha$ and $L+r\norm B^2$, and for $C+r$, with $\gamma+r$ and $L'+r$.
+\uses{existsUnique_isVISolution, IsADMMStep}
+\mathlib{ContinuousLinearMap.opNorm_comp_le}
+\end{proof}
+\begin{lemma}[One step]\label{lem:admm}\lean{IsADMMStep.energy_le}
+For $\rho\ne0$, with $w=Bu_1-p_1$ and $d=p_1-p_0$,
+\begin{multline*} 2\alpha\norm{u_1-u}^2+2\gamma\norm{p_1-Bu}^2+\tfrac1\rho\norm{\lambda_1-\lambda}^2+r\norm{p_1-Bu}^2\\
++(2r-\rho)\norm w^2+2r(d,w)+r\norm d^2\le\tfrac1\rho\norm{\lambda_0-\lambda}^2+r\norm{p_0-Bu}^2. \end{multline*}
+\end{lemma}
+\begin{proof}
+Take $u$ and $u_1$, $Bu$ and $p_1$ as test functions, one in the inequalities of the other. With $e=u_1-u$ and $\pi=p_1-Bu$, so that $Be=w+\pi$, the sum is
+$\alpha\norm e^2+\gamma\norm\pi^2\le-(\lambda_0-\lambda,w)-r(w+d,w+\pi)+r(w,\pi)$. Then use $2(\lambda_0-\lambda,w)=\frac1\rho(\norm{\lambda_1-\lambda}^2-\norm{\lambda_0-\lambda}^2)-\rho\norm w^2$ and $2(d,\pi)=\norm\pi^2-\norm{p_0-Bu}^2+\norm d^2$.
+\uses{IsADMMStep, IsSplitSolution}
+\mathlib{norm_add_sq_real}
+\end{proof}
+\begin{corollary}[Method of multipliers]\label{cor:multipliers}\lean{IsADMMStep.multipliers_le}
+If $u_1$ and $p_1$ are found together, that is $p_0=p_1$, then
+\[2\alpha\norm{u_1-u}^2+2\gamma\norm{p_1-Bu}^2+(2r-\rho)\norm{Bu_1-p_1}^2+\tfrac1\rho\norm{\lambda_1-\lambda}^2\le\tfrac1\rho\norm{\lambda_0-\lambda}^2.\]
+For $0<\rho\le2r$ the distance of the multiplier does not increase.
+\end{corollary}
+\begin{proof}
+$d=0$ in Lemma~\ref{lem:admm}.
+\uses{IsADMMStep.energy_le}
+\end{proof}
+\begin{theorem}[Alternating directions]\label{thm:admm}\lean{IsADMMStep.golden_le}
+Let $r>0$, $\rho\ne0$, $\gamma\ge0$, and let $(u_0,p_0,\lambda_0)$ be the result of a step as well. With $E_k=\frac1\rho\norm{\lambda_k-\lambda}^2+r\norm{p_k-Bu}^2+\frac{(\rho-r)^2}r\norm{Bu_k-p_k}^2$,
+\[2\alpha\norm{u_1-u}^2+2\gamma\norm{p_1-Bu}^2+\Bigl(r+\rho-\frac{\rho^2}r\Bigr)\norm{Bu_1-p_1}^2+E_1\le E_0.\]
+The coefficient is positive for $0<\rho<\frac{1+\sqrt5}2r$.
+\end{theorem}
+\begin{proof}
+Take $p_0$ in the second inequality of the last step and $p_1$ in the one of the step before. As $\lambda_0=\lambda'+\rho w_0$ with $w_0=Bu_0-p_0$, the sum is $r(d,w)+(\rho-r)(d,w_0)\ge\gamma\norm d^2\ge0$. Hence
+$2r(d,w)+r\norm d^2\ge-2(\rho-r)(d,w_0)+r\norm d^2\ge-\frac{(\rho-r)^2}r\norm{w_0}^2$, in Lemma~\ref{lem:admm}.
+\uses{IsADMMStep.energy_le, IsADMMStep, IsSplitSolution}
+\mathlib{norm_sub_sq_real}
+\end{proof}
+\begin{theorem}[Convergence]\label{thm:admmconv}\lean{admm_sum_le, admm_tendsto}
+Let $(u_n,p_{n+1},\lambda_{n+1})$ be the result of the step from $(p_n,\lambda_n)$, with $r,\rho>0$ and $\gamma\ge0$. For every $n$
+\[\sum_{k=1}^n\Bigl(2\alpha\norm{u_k-u}^2+2\gamma\norm{p_{k+1}-Bu}^2+\Bigl(r+\rho-\frac{\rho^2}r\Bigr)\norm{Bu_k-p_{k+1}}^2\Bigr)\le\frac1\rho\norm{\lambda_1-\lambda}^2+r\norm{p_1-Bu}^2+\frac{(\rho-r)^2}r\norm{Bu_0-p_1}^2.\]
+If $\alpha>0$ and $\rho\le\frac{1+\sqrt5}2r$, then $u_n\to u$.
+\end{theorem}
+\begin{proof}
+Sum Theorem~\ref{thm:admm}. The terms of a series with bounded partial sums tend to zero.
+\uses{IsADMMStep.golden_le, admm_sum_le, IsADMMStep, IsSplitSolution}
+\mathlib{Finset.sum_range_sub', summable_of_sum_range_le, Summable.tendsto_atTop_zero}
+\end{proof}
+\begin{theorem}[Linear rate]\label{thm:admmlinear}\lean{IsADMMStep.linear_le}
+Let $\rho=r>0$, $M=H$, $i=0$, $\alpha,\gamma\ge0$ and $\norm{Cp-Cq}\le L\norm{p-q}$. Then
+\[\tfrac1r\norm{\lambda_1-\lambda}^2+r\norm{p_1-Bu}^2\le\frac{L^2/r+r}{L^2/r+r+2\gamma}\Bigl(\tfrac1r\norm{\lambda_0-\lambda}^2+r\norm{p_0-Bu}^2\Bigr).\]
+The least factor is $\frac L{L+\gamma}$, for $r=L$.
+\end{theorem}
+\begin{proof}
+In Lemma~\ref{lem:admm} the last terms are $r\norm{w+d}^2\ge0$. The second inequality is now the equation $Cp_1=\lambda_0+r(Bu_1-p_1)=\lambda_1$, and $C(Bu)=\lambda$: hence $\norm{\lambda_1-\lambda}\le L\norm{p_1-Bu}$, and the energy after the step is at most $(L^2/r+r)\norm{p_1-Bu}^2$.
+\uses{IsADMMStep.energy_le, isVISolution_univ_iff, IsADMMStep, IsSplitSolution}
+\mathlib{norm_add_sq_real, innerSL_apply_norm}
+\end{proof}
+\begin{remark}
+The method of multipliers is in \cite{Hes69}, the one of alternating directions in \cite{GM75, GabM76}. The convergence of both is in \cite[Sections VI.4 and VI.5]{Glowinski}, with the same bound for $\rho$; see \cite{LM79, EB92} for the relation with the splitting of Douglas and Rachford and
+\cite{BPCPE} for a survey. Two springs, $A=C=1$ with $r=1$, show that for $\rho=4>2r$ the method of multipliers does not converge.
+\end{remark}
+
 \section{Regularization and optimal control}\label{sec:control}
 \subsection*{Regularized least squares}
 Let $U$ be a Hilbert space, $Z$ an inner product space, $T:U\to Z$ bounded and linear, $d\in Z$, $u_0\in U$, $\beta\ge0$, and $K\subseteq U$ convex.
@@ -7724,5 +7810,11 @@ Theorem 15.6.
 \bibitem{CG73} J.~C\'ea, R.~Glowinski, Sur des m\'ethodes d'optimisation par relaxation, \emph{Rev. fran\c{c}aise autom. inform. rech. op\'er. Math.} 7 (1973), 5--31, doi:10.1051/m2an/197307R300051.
 \bibitem{LT92} Z.-Q.~Luo, P.~Tseng, On the linear convergence of descent methods for convex essentially smooth minimization, \emph{SIAM J. Control Optim.} 30 (1992), 408--425, doi:10.1137/0330025.
 \bibitem{LT93} Z.-Q.~Luo, P.~Tseng, Error bounds and convergence analysis of feasible descent methods: a general approach, \emph{Ann. Oper. Res.} 46--47 (1993), 157--178, doi:10.1007/BF02096261.
+\bibitem{Hes69} M.~R.~Hestenes, Multiplier and gradient methods, \emph{J. Optim. Theory Appl.} 4 (1969), 303--320, doi:10.1007/BF00927673.
+\bibitem{GM75} R.~Glowinski, A.~Marroco, Sur l'approximation, par \'el\'ements finis d'ordre un, et la r\'esolution, par p\'enalisation-dualit\'e d'une classe de probl\`emes de Dirichlet non lin\'eaires, \emph{Rev. fran\c{c}aise autom. inform. rech. op\'er. Anal. num\'er.} 9 (1975), 41--76, doi:10.1051/m2an/197509R200411.
+\bibitem{GabM76} D.~Gabay, B.~Mercier, A dual algorithm for the solution of nonlinear variational problems via finite element approximation, \emph{Comput. Math. Appl.} 2 (1976), 17--40, doi:10.1016/0898-1221(76)90003-1.
+\bibitem{LM79} P.-L.~Lions, B.~Mercier, Splitting algorithms for the sum of two nonlinear operators, \emph{SIAM J. Numer. Anal.} 16 (1979), 964--979, doi:10.1137/0716071.
+\bibitem{EB92} J.~Eckstein, D.~P.~Bertsekas, On the Douglas--Rachford splitting method and the proximal point algorithm for maximal monotone operators, \emph{Math. Program.} 55 (1992), 293--318, doi:10.1007/BF01581204.
+\bibitem{BPCPE} S.~Boyd, N.~Parikh, E.~Chu, B.~Peleato, J.~Eckstein, Distributed optimization and statistical learning via the alternating direction method of multipliers, \emph{Found. Trends Mach. Learn.} 3 (2011), 1--122, doi:10.1561/2200000016.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

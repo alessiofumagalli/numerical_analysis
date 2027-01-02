@@ -600,4 +600,44 @@ table = [projected_relaxation(n) for n in list(range(1, 9)) * 4]
 report("IsProjectedSORStep.energy_sub_le", [r[0] for r in table], sharp=True)
 report("splitting_mul_norm_sub_le", [r[1] for r in table], sharp=True)
 
+
+def alternating(n):
+    """Alternating directions for two linear operators in dimensions `n` and `n - 1`."""
+    def spd(k):
+        q = np.linalg.qr(rng.normal(size=(k, k)))[0]
+        return q @ np.diag(rng.uniform(0.3, 3, k)) @ q.T
+
+    a, c, b = spd(n), spd(n - 1), rng.normal(size=(n - 1, n))
+    f, r = rng.normal(size=n), rng.uniform(0.2, 4)
+    u = np.linalg.solve(a + b.T @ c @ b, f)
+    lam, one, sq = c @ b @ u, np.eye(n - 1), lambda v: v @ v
+    alpha, (gamma, *_, big) = np.linalg.eigvalsh(a)[0], np.linalg.eigvalsh(np.kron(np.eye(2), c))
+
+    def step(p, l, rho):
+        v = np.linalg.solve(a + r * b.T @ b, f - b.T @ l + r * b.T @ p)
+        q = np.linalg.solve(c + r * one, l + r * b @ v)
+        return v, q, l + rho * (b @ v - q)
+
+    # the sum of the errors, with the largest parameter
+    rho = (1 + np.sqrt(5)) / 2 * r * rng.uniform(0.3, 1)
+    v, p, l = step(rng.normal(size=n - 1), rng.normal(size=n - 1), rho)
+    bound = sq(l - lam) / rho + r * sq(p - b @ u) + (rho - r) ** 2 / r * sq(b @ v - p)
+    total = 0
+    for _ in range(300):
+        v, p, l = step(p, l, rho)
+        total += 2 * alpha * sq(v - u) + 2 * gamma * sq(p - b @ u)
+        total += (r + rho - rho**2 / r) * sq(b @ v - p)
+    # the linear rate
+    p, l = rng.normal(size=n - 1), rng.normal(size=n - 1)
+    energy = lambda p, l: sq(l - lam) / r + r * sq(p - b @ u)
+    first = energy(p, l)
+    _, p, l = step(p, l, r)
+    s = big**2 / r + r
+    return total / bound, energy(p, l) / (s / (s + 2 * gamma) * first)
+
+
+table = [alternating(n) for n in list(range(2, 8)) * 4]
+report("admm_sum_le", [r[0] for r in table])
+report("IsADMMStep.linear_le", [r[1] for r in table])
+
 sys.exit(failed)
