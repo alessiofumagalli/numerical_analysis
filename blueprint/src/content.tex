@@ -624,19 +624,100 @@ Both sides of the normal equations carry the invertible factor $R^*$.
 The QR statement is Theorem 2.1.14(b) of \cite{HJ}.
 \end{remark}
 
-\begin{theorem}[LU factorization with row exchanges]\lean{exists_perm_det_castLE_ne_zero, exists_perm_isLU}
-Let $A$ be an invertible matrix of order $n$ over a field. There is a permutation of the rows after which every leading principal minor is different from zero. In particular $PA=LU$ for a
-permutation matrix $P$.
+\begin{theorem}[LU factorization with partial pivoting]\lean{exists_perm_isLU}
+Let $A$ be a square matrix over a field with an absolute value $v$. There are a permutation matrix $P$, $L$ and $U$ with $PA=LU$ and $v(l_{ij})\le1$ for all $i$, $j$. $A$ can be singular.
 \end{theorem}
 \begin{proof}
-Induction on $n$. The expansion of $\det A$ along the last column has a nonzero term, hence there is a row $r$ such that the first $n-1$ columns without row $r$ form an invertible
-matrix. Permute its rows by induction and move row $r$ to the last place: the leading minors of order less than $n$ are those of the smaller matrix, and the last one is $\pm\det A$. The
-existence theorem gives the factorization.
-\uses{exists_perm_det_castLE_ne_zero, isLU_exists, IsLU}
-\mathlib{Matrix.det_succ_column, Matrix.det_permute, Matrix.det_submatrix_equiv_self}
+Induction on the order. Let $a_{r1}$ have the largest absolute value in the first column, and exchange the first row with the row $r$. The multipliers $m_i=a_{i1}/a_{r1}$ satisfy $v(m_i)\le1$ and
+$m_ia_{r1}=a_{i1}$, also if the whole column vanishes, with $m_i=0$. By induction the matrix of entries $a_{ij}-m_ia_{rj}$, $i,j\ge2$, has a factorization after a permutation of its rows. Permute the
+multipliers in the same way, and put them in the first column of $L$ and the row $r$ in the first row of $U$.
+\uses{IsLU}
+\mathlib{Finite.exists_max, Equiv.Perm.decomposeFin, Fin.sum_univ_succ, Matrix.mul_apply, div_le_one_of_le₀}
+\end{proof}
+\begin{corollary}\lean{exists_perm_det_toBlock_ne_zero}
+If $A$ is invertible, there is a permutation of the rows after which every leading principal minor is different from zero.
+\end{corollary}
+\begin{proof}
+The theorem holds for every field, with the absolute value which is one outside zero. The leading principal minors are products of pivots, and no pivot vanishes, since $\det(PA)=\pm\det A$.
+\uses{exists_perm_isLU, IsLU.det_toBlock, IsLU}
+\mathlib{AbsoluteValue.trivial, Matrix.det_permute, Matrix.det_of_isUpperTriangular, Finset.prod_ne_zero_iff}
 \end{proof}
 \begin{remark}
-\cite[Theorem 3.5.8]{HJ} includes singular matrices. The permutation here is not the one of partial pivoting, and no bound on $L$ is claimed.
+\cite[Theorem 3.5.8]{HJ} has the factorization for singular matrices, without the bound of $L$. With $v$ equal to a $p$-adic absolute value the pivot is the entry which is divided by the lowest power of $p$.
+\end{remark}
+
+\subsection{Growth of the entries}
+The bounds of the rounding errors of the elimination depend on the largest entry of the matrices that it computes, not only on the one of $A$ \cite{Wi61}, \cite[Chapter 9]{Hi02}.
+\begin{definition}\lean{activeMatrix}
+For $X$, $Y$ of order $n$ and $0\le k\le n$, $\displaystyle S^{(k)}_{ij}=\sum_{l>k}x_{il}y_{lj}$, with indices from $1$ to $n$. If $X=L$, $Y=U$ and $A=LU$, for $i,j>k$ it is the matrix left after $k$ steps of the
+elimination. The \emph{growth factor} is the ratio between the largest entry of all these matrices and the largest entry of $A$.
+\end{definition}
+\begin{theorem}\lean{activeMatrix_zero, activeMatrix_succ, activeMatrix_row, activeMatrix_col, activeMatrix_transpose}
+$S^{(0)}=XY$ and $S^{(k)}_{ij}=S^{(k-1)}_{ij}-x_{ik}y_{kj}$. If $X$ is lower triangular, $S^{(k-1)}_{kj}=x_{kk}y_{kj}$; if $Y$ is upper triangular, $S^{(k-1)}_{ik}=x_{ik}y_{kk}$. The matrices of the product $Y^TX^T$ are
+the transposes of those of $XY$.
+\end{theorem}
+\begin{proof}
+The first two formulas take away one term of the sum. In a triangular matrix only the term with $l=k$ is different from zero.
+\uses{activeMatrix}
+\mathlib{Finset.sum_insert, Finset.sum_eq_single}
+\end{proof}
+\begin{theorem}[Bounded multipliers]\lean{IsLU.norm_activeMatrix_le}
+Let $A=LU$ over a normed field, $|l_{ij}|\le g$ for $j<i$, and $|a_{ij}|\le M$ for all $i$ and a fixed $j$. Then $|S^{(k)}_{ij}|\le(1+g)^kM$ for $i>k$. In particular $|u_{ij}|\le(1+g)^{i-1}M$, and with partial
+pivoting, $g=1$, the growth factor is at most $2^{n-1}$.
+\end{theorem}
+\begin{proof}
+Induction on $k$: $|S^{(k)}_{ij}|\le|S^{(k-1)}_{ij}|+g|u_{kj}|$ and $u_{kj}=S^{(k-1)}_{kj}$.
+\uses{activeMatrix_zero, activeMatrix_succ, activeMatrix_row, activeMatrix, IsLU}
+\mathlib{norm_sub_le, norm_mul}
+\end{proof}
+\begin{theorem}[Matrix of Wilkinson]\lean{exists_isLU_growth}
+For every $n$ and $g\ge0$ there is $A=LU$ of order $n$ with $l_{ij}=-g$ for $j<i$, $|a_{ij}|\le\max(1,g)$, $a_{in}=1$ and $u_{in}=(1+g)^{i-1}$ for all $i$. The bounds of the previous theorem are attained.
+\end{theorem}
+\begin{proof}
+Let $U$ be the identity with the last column replaced by $(1+g)^{i-1}$. Then $a_{ij}=l_{ij}$ for $j<n$, and
+$a_{in}=(1+g)^{i-1}-g\sum_{l<i}(1+g)^{l-1}=1$.
+\uses{IsLU}
+\mathlib{Fin.sum_univ_eq_sum_range, Finset.sum_range_succ, Matrix.mul_apply}
+\end{proof}
+\begin{theorem}[Sums of the columns]\lean{sum_norm_activeMatrix_le}
+Let $X$ be lower triangular with $\sum_{i>k}|x_{ik}|\le|x_{kk}|$ for all $k$. Then, for every $j$ and $k$,
+$\displaystyle\sum_{i>k}|S^{(k)}_{ij}|\le\sum_i|(XY)_{ij}|$.
+\end{theorem}
+\begin{proof}
+$\sum_{i>k}|S^{(k)}_{ij}|\le\sum_{i>k}|S^{(k-1)}_{ij}|+|y_{kj}|\sum_{i>k}|x_{ik}|\le\sum_{i>k}|S^{(k-1)}_{ij}|+|x_{kk}y_{kj}|$, and the last term is the one with $i=k$.
+\uses{activeMatrix_zero, activeMatrix_succ, activeMatrix_row, activeMatrix}
+\mathlib{norm_sub_le, norm_mul, Finset.sum_insert, Finset.sum_mul}
+\end{proof}
+\begin{theorem}[Dominance is inherited]\lean{sum_norm_le_of_dominant}
+Let $A=XY$, with $X$ lower and $Y$ upper triangular, $y_{kk}\ne0$ for all $k$, and $\sum_{i\ne j}|a_{ij}|\le|a_{jj}|$ for all $j$. Then $\sum_{i>k}|x_{ik}|\le|x_{kk}|$ for all $k$.
+\end{theorem}
+\begin{proof}
+By induction all the matrices $S^{(k)}$, with rows and columns from $k+1$ on, are dominated by their diagonal by columns. In the column $k$ of $S^{(k-1)}$ this means $\sum_{i>k}|x_{ik}y_{kk}|\le|x_{kk}y_{kk}|$, which is the
+claim. For $j>k$, in the next matrix,
+\[\sum_{i>k,\,i\ne j}|S^{(k)}_{ij}|\le|S^{(k-1)}_{jj}|-|x_{kk}y_{kj}|+|y_{kj}|(|x_{kk}|-|x_{jk}|)\le|S^{(k)}_{jj}|.\]
+\uses{activeMatrix_zero, activeMatrix_succ, activeMatrix_row, activeMatrix_col, activeMatrix}
+\mathlib{norm_sub_le, norm_sub_norm_le, norm_mul, Finset.sum_insert, Finset.sum_mul}
+\end{proof}
+\begin{corollary}[Factor two]\lean{IsLU.norm_activeMatrix_le_of_col_dominant, IsLU.norm_activeMatrix_le_of_row_dominant}
+Let $A=LU$. If $A$ is dominated by its diagonal by columns and the pivots do not vanish, $|S^{(k)}_{ij}|\le2|a_{jj}|$ for $i>k$. If $A$ is dominated by its diagonal by rows, $|S^{(k)}_{ij}|\le2|a_{ii}|$ for $j>k$.
+\end{corollary}
+\begin{proof}
+By columns, $|S^{(k)}_{ij}|\le\sum_i|a_{ij}|\le2|a_{jj}|$. By rows, use the product $A^T=U^TL^T$, in which the second factor has unit diagonal.
+\uses{sum_norm_activeMatrix_le, sum_norm_le_of_dominant, activeMatrix_transpose, activeMatrix, IsLU}
+\mathlib{Finset.single_le_sum, Finset.add_sum_erase, Matrix.transpose_mul}
+\end{proof}
+\begin{theorem}[Positive definite matrices]\lean{IsLU.norm_activeMatrix_le_of_posDef}
+Let $A=LU$ be positive definite, real or complex. Then $|S^{(k)}_{ij}|\le\sqrt{a_{ii}}\sqrt{a_{jj}}$ for all $i$, $j$, $k$: the growth factor is one, without exchanges.
+\end{theorem}
+\begin{proof}
+If $A=H^*H$ is the factorization of Cholesky, $l_{ij}=\overline{h_{ji}}/h_{jj}$ and $u_{ij}=h_{ii}h_{ij}$ by uniqueness. Hence $S^{(k)}_{ij}=\sum_{l>k}\overline{h_{li}}h_{lj}$, and the inequality of Cauchy and Schwarz with
+$\sum_l|h_{li}|^2=a_{ii}$ gives the bound.
+\uses{exists_isCholesky, IsCholesky.sum_norm_sq, IsLU.unique, activeMatrix, IsCholesky, IsLU}
+\mathlib{Real.sum_mul_le_sqrt_mul_sqrt, Matrix.PosDef.det_pos, Matrix.PosDef.submatrix, norm_sum_le}
+\end{proof}
+\begin{remark}
+The matrix $\begin{pmatrix}1&1\\-1&1\end{pmatrix}$ attains the factor two. Without any of these hypotheses there is no bound: the second pivot of $\begin{pmatrix}\varepsilon&1\\1&0\end{pmatrix}$ is $-1/\varepsilon$. The
+factor $2^{n-1}$ is in \cite{Wi61}, the other bounds are in \cite[Chapters 9 and 10]{Hi02}.
 \end{remark}
 
 \section{Stationary iterative methods}
@@ -7816,5 +7897,7 @@ Theorem 15.6.
 \bibitem{LM79} P.-L.~Lions, B.~Mercier, Splitting algorithms for the sum of two nonlinear operators, \emph{SIAM J. Numer. Anal.} 16 (1979), 964--979, doi:10.1137/0716071.
 \bibitem{EB92} J.~Eckstein, D.~P.~Bertsekas, On the Douglas--Rachford splitting method and the proximal point algorithm for maximal monotone operators, \emph{Math. Program.} 55 (1992), 293--318, doi:10.1007/BF01581204.
 \bibitem{BPCPE} S.~Boyd, N.~Parikh, E.~Chu, B.~Peleato, J.~Eckstein, Distributed optimization and statistical learning via the alternating direction method of multipliers, \emph{Found. Trends Mach. Learn.} 3 (2011), 1--122, doi:10.1561/2200000016.
+\bibitem{Wi61} J. H. Wilkinson, \emph{Error analysis of direct methods of matrix inversion}, J. ACM 8 (1961), no. 3, 281--330, doi:10.1145/321075.321076.
+\bibitem{Hi02} N. J. Higham, \emph{Accuracy and Stability of Numerical Algorithms}, 2nd ed., SIAM, 2002, doi:10.1137/1.9780898718027.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

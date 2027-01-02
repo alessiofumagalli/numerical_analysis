@@ -7,6 +7,7 @@ public import NumericalAnalysis.Analysis.InnerProductSpace.FiniteDimensional
 public import NumericalAnalysis.Analysis.InnerProductSpace.GMRES
 public import NumericalAnalysis.Analysis.InnerProductSpace.Semidefinite
 public import NumericalAnalysis.Analysis.Matrix.Cholesky
+public import NumericalAnalysis.Analysis.Matrix.GrowthFactor
 public import NumericalAnalysis.Analysis.Matrix.QR
 public import NumericalAnalysis.Analysis.RichardsonExtrapolation
 public import NumericalAnalysis.Analysis.SymmetricDerivative

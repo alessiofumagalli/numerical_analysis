@@ -8,6 +8,7 @@ public import NumericalAnalysisTest.DivFree
 public import NumericalAnalysisTest.EdgeElements
 public import NumericalAnalysisTest.ElasticPairs
 public import NumericalAnalysisTest.Elasticity
+public import NumericalAnalysisTest.Elimination
 public import NumericalAnalysisTest.FaceElements
 public import NumericalAnalysisTest.FaceValues
 public import NumericalAnalysisTest.FiniteVolume

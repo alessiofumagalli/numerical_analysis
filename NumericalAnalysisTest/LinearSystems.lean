@@ -128,7 +128,7 @@ theorem isLU_iff (L U : Matrix (Fin 2) (Fin 2) ℝ) : IsLU !![4, -1; -2, 3] L U 
 necessary. -/
 theorem exists_perm_isLU_swap (t : ℝ) : ∃ L U : Matrix (Fin 2) (Fin 2) ℝ,
     IsLU ((!![0, 1; 1, t] : Matrix (Fin 2) (Fin 2) ℝ).submatrix (Equiv.swap 0 1) id) L U := by
-  obtain ⟨σ, L, U, h⟩ := exists_perm_isLU (A := !![0, 1; 1, t]) (by simp [Matrix.det_fin_two])
+  obtain ⟨σ, L, U, h, -⟩ := exists_perm_isLU .abs !![0, 1; 1, t]
   have h0 : ∀ σ : Equiv.Perm (Fin 2), σ = 1 ∨ σ = Equiv.swap 0 1 := by decide
   rcases h0 σ with rfl | rfl
   · have h1 := congrFun (congrFun h.mul_eq 0) 0
@@ -141,12 +141,12 @@ theorem exists_perm_isLU_swap (t : ℝ) : ∃ L U : Matrix (Fin 2) (Fin 2) ℝ,
     norm_num at h2
   · exact ⟨L, U, h⟩
 
-/-- Every invertible matrix of order three with rational entries has its factors after an exchange
+/-- Every matrix of order three with rational entries has its factors after an exchange
 of the rows, and the determinant is the product of the pivots up to the sign. -/
-theorem det_eq_pivots {A : Matrix (Fin 3) (Fin 3) ℚ} (hA : A.det ≠ 0) :
+theorem det_eq_pivots (A : Matrix (Fin 3) (Fin 3) ℚ) :
     ∃ (σ : Equiv.Perm (Fin 3)) (U : Matrix (Fin 3) (Fin 3) ℚ),
       Equiv.Perm.sign σ * A.det = U 0 0 * U 1 1 * U 2 2 := by
-  obtain ⟨σ, L, U, h⟩ := exists_perm_isLU hA
+  obtain ⟨σ, L, U, h, -⟩ := exists_perm_isLU (Rat.AbsoluteValue.padic 2) A
   refine ⟨σ, U, ?_⟩
   have h1 : (A.submatrix σ id).det = Equiv.Perm.sign σ * A.det := by
     simpa using Matrix.det_permute σ A

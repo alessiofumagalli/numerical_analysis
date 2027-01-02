@@ -640,4 +640,36 @@ table = [alternating(n) for n in list(range(2, 8)) * 4]
 report("admm_sum_le", [r[0] for r in table])
 report("IsADMMStep.linear_le", [r[1] for r in table])
 
+
+def elimination(n, kind):
+    """Growth of the entries: bounded multipliers, dominance by columns or by rows, or spd."""
+    a, g = rng.normal(size=(n, n)), rng.uniform(0.2, 2)
+    if kind == "pivots":  # the matrix of Wilkinson, with some smaller multipliers
+        a = np.eye(n) - np.tril(g * rng.choice([1, 1, 1, 1, 0.5], size=(n, n)), -1)
+        a[:, -1] = 1
+    elif kind == "columns":
+        np.fill_diagonal(a, 0)
+        np.fill_diagonal(a, np.abs(a).sum(0) * rng.choice([-1, 1], size=n))
+    elif kind == "rows":
+        np.fill_diagonal(a, 0)
+        np.fill_diagonal(a, np.abs(a).sum(1) * rng.choice([-1, 1], size=n))
+    else:
+        a = a @ a.T
+    s, ratio = a.copy(), 0
+    d, top = np.abs(np.diag(a)), np.abs(a).max(0)
+    for k in range(n):
+        if k:
+            s = s - np.outer(s[:, k - 1] / s[k - 1, k - 1], s[k - 1])
+        scale = {"pivots": (1 + g) ** k * top, "columns": 2 * d, "rows": 2 * d[:, None],
+                 "spd": np.sqrt(np.outer(d, d))}[kind] * np.ones((n, n))
+        ratio = max(ratio, (np.abs(s) / scale)[k:, k:].max())
+    return ratio
+
+
+for kind, name in (("pivots", "IsLU.norm_activeMatrix_le"),
+                   ("columns", "IsLU.norm_activeMatrix_le_of_col_dominant"),
+                   ("rows", "IsLU.norm_activeMatrix_le_of_row_dominant"),
+                   ("spd", "IsLU.norm_activeMatrix_le_of_posDef")):
+    report(name, [elimination(n, kind) for n in list(range(2, 9)) * 6])
+
 sys.exit(failed)
