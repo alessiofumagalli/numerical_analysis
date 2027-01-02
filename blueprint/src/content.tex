@@ -307,18 +307,55 @@ requires stability. This direction gives no explicit constant.
 \end{remark}
 
 \section{Rounding errors}\label{sec:float}
-Floating point numbers with $t$ digits in base $\beta$, without bounds on the exponent.
-\begin{definition}\lean{roundTo}
-For $x\ne0$ let $e=\lfloor\log_\beta\abs x\rfloor$. $\mathrm{fl}(x)$ is $x$ rounded to the nearest multiple of $\beta^{e+1-t}$.
+The exponents have no bounds, so there is no overflow and no underflow.
+\begin{definition}[Format]\lean{IsFloat, unitRoundoff, unitRoundoff_pos}
+Let $\beta\ge2$ and $t\ge1$ be integers. $\mathbb F$ is the set of the numbers $m\beta^e$ with $m,e$ integers and $\abs m<\beta^t$. The roundoff unit is $u=\frac12\beta^{1-t}$.
 \end{definition}
-\begin{theorem}[Roundoff unit]\lean{abs_roundTo_sub_le}
-$\abs{\mathrm{fl}(x)-x}\le\frac12\beta^{1-t}\abs x$, for every integer $\beta\ge2$.
+\begin{definition}[Rounding to nearest]\lean{IsNearest, roundTo}
+$s$ is a rounding of $x$ if $s\in\mathbb F$ and $\abs{s-x}\le\abs{y-x}$ for every $y\in\mathbb F$. If two numbers have the same distance from $x$, both are roundings of $x$.
+A function that gives one is $\mathrm{fl}(x)$: for $x\ne0$ let $e=\lfloor\log_\beta\abs x\rfloor$, and round $x$ to the nearest multiple of $\beta^{e+1-t}$.
+\uses{IsFloat}
+\end{definition}
+\begin{lemma}\lean{isFloat_zero, isFloat_zpow, isFloat_of_abs_le, IsFloat.neg, IsNearest.neg, IsNearest.eq_of_isFloat, IsNearest.le_of_le, IsNearest.ge_of_ge}
+$0$, $\beta^e$ and $m\beta^e$ with $\abs m\le\beta^t$ are in $\mathbb F$. If $s$ is a rounding of $x$, then $-s$ is a rounding of $-x$. If $x\in\mathbb F$, then $s=x$. If $y\in\mathbb F$ and $y\le x$, then $y\le s$; the same holds for $\ge$.
+\end{lemma}
+\begin{proof}
+$\beta^t\beta^e=1\cdot\beta^{t+e}$. If $s<y\le x$, then $y$ is closer to $x$ than $s$.
+\uses{IsFloat, IsNearest, IsFloat.neg, IsNearest.neg, IsNearest.le_of_le}
+\mathlib{zpow_add₀, one_lt_pow₀}
+\end{proof}
+\begin{theorem}[Absolute error]\lean{abs_round_le, IsNearest.abs_sub_le_zpow, IsNearest.exists_zpow_le}
+Let $s$ be a rounding of $x$.
+\begin{itemize}
+\item If $\abs x\le\beta^t\beta^e$, then $\abs{s-x}\le\frac12\beta^e$.
+\item If $x\ne0$, there is an integer $e$ such that $\beta^e\le\abs x$, $\beta^e\le\abs s$, $\abs{s-x}\le u\beta^e$ and $\abs{s-x}\le\abs x-\beta^e$.
+\end{itemize}
 \end{theorem}
 \begin{proof}
-The absolute error is at most $\frac12\beta^{e+1-t}$, and $\beta^e\le\abs x$.
-\uses{roundTo}
-\mathlib{abs_sub_round, Int.zpow_log_le_self}
+The multiple of $\beta^e$ nearest to $x$ is $m\beta^e$ with $\abs m\le\beta^t$, so it is in $\mathbb F$. For the second part let $\beta^e\le\abs x<\beta^{e+1}$. The error is at most $\frac12\beta^{e+1-t}=u\beta^e$, and the other two inequalities hold because $\pm\beta^e\in\mathbb F$.
+\uses{abs_round_le, isFloat_of_abs_le, IsNearest.abs_sub_le_zpow, IsNearest.le_of_le, IsNearest.ge_of_ge, isFloat_zpow, IsFloat.neg, IsFloat, IsNearest, unitRoundoff}
+\mathlib{round_eq, Int.le_floor, Int.floor_le_iff, abs_sub_round, Int.zpow_log_le_self, Int.lt_zpow_succ_log_self}
 \end{proof}
+\begin{theorem}[Roundoff unit]\lean{IsNearest.abs_sub_le, IsNearest.abs_sub_le_mul_abs, IsNearest.exists_eq_mul}
+If $s$ is a rounding of $x$, then
+\[\abs{s-x}\le\frac u{1+u}\abs x,\qquad\abs{s-x}\le u\abs s.\]
+In particular $s=x(1+\delta)$ with $\abs\delta\le u$.
+\end{theorem}
+\begin{proof}
+With the exponent $e$ of the theorem above, $\abs{s-x}\le u\beta^e\le u\abs s$. The inequality $\abs{s-x}\le\abs x-\beta^e$ times $u$, plus $\abs{s-x}\le u\beta^e$, is $(1+u)\abs{s-x}\le u\abs x$.
+\uses{IsNearest.exists_zpow_le, IsNearest.abs_sub_le, IsNearest.eq_of_isFloat, isFloat_zero, IsNearest, unitRoundoff, unitRoundoff_pos}
+\end{proof}
+\begin{theorem}\lean{isNearest_roundTo}
+$\mathrm{fl}(x)$ is a rounding of $x$.
+\end{theorem}
+\begin{proof}
+It is not worse than the other multiples of $\beta^{e+1-t}$, and $\pm\beta^e$ is one of them. The numbers of $\mathbb F$ that are not multiples have absolute value at most $\beta^e\le\abs x$, so they are not closer to $x$ than $\pm\beta^e$.
+\uses{isFloat_zero, isFloat_of_abs_le, abs_round_le, IsFloat, IsNearest, roundTo}
+\mathlib{round_le, Int.zpow_log_le_self, Int.lt_zpow_succ_log_self}
+\end{proof}
+\begin{remark}
+Both the bounds are optimal: for $\beta=2$ the number $x=1+u$ has the same distance $u$ from $1$ and from the next number, so $s=1$ is allowed, and both are equalities. They are discussed in \cite{JR18}. The formats with $\beta=2$ and $t=53$, $24$, $11$, $8$ are double, single and half precision and bfloat16. In what follows only $s=x(1+\delta)$ is used, except in Section~\ref{sec:errorfree}.
+\end{remark}
 \begin{theorem}[Accumulation]\lean{abs_prod_sub_one_le}
 Let $nu<1$, $u\ge0$, and let each of $c_1,\dots,c_n$ be $1+\delta$ or $(1+\delta)^{-1}$ with $\abs\delta\le u$. Then
 $\bigl|\prod_ic_i-1\bigr|\le\gamma_n=\frac{nu}{1-nu}$.
@@ -457,7 +494,7 @@ It is a sum from left to right: the leaves are $c$, exact, and the products, wit
 \mathlib{Finset.sum_range_succ'}
 \end{proof}
 \begin{remark}
-The principle that the error depends on the height of the tree is in \cite{Hi93}; see also \cite[Chapter 4]{Hi02}. Blocks in two precisions: \cite{BHM20}. With $v=u^2$ the number of blocks is not in the part of the first order. The precision chosen from the size of the terms is used for matrix--vector products in \cite{GJMM24}. The compensated sum is in \cite{ORO05}, and a similar one in \cite{Ne74}; $q_k$ is a floating point number when the additions are rounded to the nearest.
+The principle that the error depends on the height of the tree is in \cite{Hi93}; see also \cite[Chapter 4]{Hi02}. Blocks in two precisions: \cite{BHM20}. With $v=u^2$ the number of blocks is not in the part of the first order. The precision chosen from the size of the terms is used for matrix--vector products in \cite{GJMM24}. The compensated sum is in \cite{ORO05}, and a similar one in \cite{Ne74}; the errors $q_k$ can be computed exactly in the same precision, see Section~\ref{sec:errorfree}.
 \end{remark}
 \begin{definition}[Kahan's sum]\lean{kahanSum}
 The state $(s,c)$ starts from $(0,0)$. For each $x_k$: $y=\mathrm{fl}(x_k-c)$, $s'=\mathrm{fl}(s+y)$, $c'=\mathrm{fl}(\mathrm{fl}(s'-s)-y)$. Each of the four operations has an arbitrary relative error.
@@ -488,6 +525,89 @@ $s-S=\sigma S+(1+\sigma)\bigl(E+\eta(x-c)\bigr)$, where $E$ is the error of $s-c
 \end{proof}
 \begin{remark}
 The method is in \cite{Ka65}, and in the same year in \cite{Mol65}. The analysis by errors of each operation follows \cite{Go91}. There the constant of $s$ is $2u$: with arbitrary relative errors this is the one of $s-c$, and the last addition gives $u\abs S$ more. For the data $1,0$ and suitable errors $s-c=(1+u)^2$ and $s=(1+u)^3$, so $2$ and $3$ cannot be improved.
+\end{remark}
+
+\subsection{Error-free transformations}\label{sec:errorfree}
+The data are in $\mathbb F$ and all the operations are rounded to nearest, with any choice when there is a tie.
+\begin{lemma}[Multiples of a power of the base]\lean{zmultiples_zpow_anti, isFloat_of_mem_zmultiples, IsFloat.mem_zmultiples_or, IsNearest.eq_or, IsNearest.isFloat_sub, IsFloat.exists_zmultiples}
+Let $Z_g$ be the set of the multiples of $\beta^g$ and $U_g=\beta^t\beta^g$.
+\begin{itemize}
+\item $Z_e\subset Z_g$ if $g\le e$. If $x\in Z_g$ and $\abs x\le U_g$, then $x\in\mathbb F$.
+\item If $x\in\mathbb F$, then $x\in Z_{g+1}$ or $\abs x<U_g$.
+\item Let $s$ be a rounding of $x\in Z_g$. Then $s=x$, or $\abs x>U_g$, $\abs s\ge U_g$ and $s\in Z_{g+1}$. If $\abs{x-s}\le U_g$, then $x-s\in\mathbb F$.
+\item If $a,b\in\mathbb F$, there is $g$ such that $a,b\in Z_g$, and $\abs a<U_g$ or $\abs b<U_g$.
+\end{itemize}
+\end{lemma}
+\begin{proof}
+Let $x=m\beta^e$ with $\abs m<\beta^t$: if $e\le g$ then $\abs x<U_g$. In the third one, if $\abs x\le U_g$ then $x\in\mathbb F$; otherwise $\abs s\ge U_g$, because $\pm U_g\in\mathbb F$. In the last one $g$ is the smallest of the two exponents.
+\uses{isFloat_of_mem_zmultiples, zmultiples_zpow_anti, IsFloat.mem_zmultiples_or, IsNearest.eq_or, isFloat_of_abs_le, isFloat_zero, isFloat_zpow, IsFloat.neg, IsNearest.eq_of_isFloat, IsNearest.le_of_le, IsNearest.ge_of_ge, IsFloat, IsNearest}
+\mathlib{AddSubgroup.mem_zmultiples_iff, AddSubgroup.zmultiples_le, sub_mem}
+\end{proof}
+\begin{theorem}[Sterbenz]\lean{IsFloat.sub_of_le}
+If $x,y\in\mathbb F$, $x\le2y$ and $y\le2x$, then $x-y\in\mathbb F$.
+\end{theorem}
+\begin{proof}
+$\abs{x-y}\le\min(x,y)\le U_g$.
+\uses{IsFloat.exists_zmultiples, isFloat_of_mem_zmultiples, IsFloat}
+\mathlib{sub_mem}
+\end{proof}
+\begin{theorem}[Errors of the operations]\lean{IsNearest.isFloat_add_sub, IsNearest.isFloat_mul_sub, IsNearest.isFloat_sub_mul}
+Let $a,b\in\mathbb F$, and let $s$, $p$, $q$ be roundings of $a+b$, $ab$, $a/b$ ($b\ne0$ in the last one). Then $a+b-s$, $ab-p$ and $a-qb$ are in $\mathbb F$.
+\end{theorem}
+\begin{proof}
+Sum: $\abs{s-(a+b)}\le\min(\abs a,\abs b)\le U_g$, since $a$ and $b$ are in $\mathbb F$.
+
+Product of $a\in Z_e$ and $b\in Z_f$: $\abs{ab}\le\beta^t\beta^{t+e+f}$, so $\abs{ab-p}\le\frac12\beta^{t+e+f}\le U_{e+f}$.
+
+Quotient: let $a=m\beta^i$, $b=n\beta^f$ and $\beta^l\le\abs q$ with $\abs{a/b-q}\le u\beta^l$. Then $q\in Z_{l+1-t}$ and $qb\in Z_k$ with $k=l+1-t+f$. If $k\le i$, then $a-qb\in Z_k$ and $\abs{a-qb}\le u\beta^l\abs b\le\frac12U_k$. If $i\le k$, then $a-qb\in Z_i$, and $\abs{a-qb}\le\abs a\le U_i$ because $q$ is not farther than $0$ from $a/b$.
+\uses{IsFloat.exists_zmultiples, IsNearest.isFloat_sub, IsNearest.abs_sub_le_zpow, IsNearest.exists_zpow_le, IsFloat.mem_zmultiples_or, isFloat_of_mem_zmultiples, zmultiples_zpow_anti, isFloat_zero, IsNearest.eq_of_isFloat, IsFloat, IsNearest, unitRoundoff}
+\mathlib{AddMemClass.add_mem, sub_mem}
+\end{proof}
+\begin{theorem}[Dekker]\lean{IsNearest.isFloat_sub_left, IsFloat.exists_zmultiples_of_abs_le, fastTwoSum_eq}
+Let $\beta\le3$, $a,b\in\mathbb F$ and $\abs b\le\abs a$. With $s=\mathrm{fl}(a+b)$, $z=\mathrm{fl}(s-a)$ and $e=\mathrm{fl}(b-z)$, $s+e=a+b$.
+More generally $s-a\in\mathbb F$ if $a,b\in Z_g$ and $\abs b<U_g$.
+\end{theorem}
+\begin{proof}
+If $\abs b\le\abs a$ there is such a $g$. Let $s\ne a+b$, so that $s\in Z_{g+1}$.
+If $a\in Z_{g+1}$, then $s-a\in Z_{g+1}$ and $\abs{s-a}\le2\abs b\le2U_g\le U_{g+1}$.
+Otherwise $\abs a<U_g$, so $\abs{a+b}\le U_{g+1}$ and $\abs{s-(a+b)}\le\frac12\beta^{g+1}\le\frac32\beta^g$. As $s-a$ and $b$ are multiples of $\beta^g$, their difference is at most $\beta^g$, and $\abs{s-a}\le\abs b+\beta^g\le U_g$.
+So $z=s-a$, and $b-z=a+b-s\in\mathbb F$.
+\uses{IsFloat.exists_zmultiples, IsFloat.exists_zmultiples_of_abs_le, IsNearest.isFloat_sub_left, IsNearest.eq_or, IsFloat.mem_zmultiples_or, isFloat_of_mem_zmultiples, isFloat_of_abs_le, zmultiples_zpow_anti, IsNearest.abs_sub_le_zpow, IsNearest.isFloat_add_sub, IsNearest.eq_of_isFloat, IsFloat, IsNearest}
+\mathlib{AddMemClass.add_mem, sub_mem}
+\end{proof}
+\begin{theorem}[Møller, Knuth]\lean{IsNearest.isFloat_sub_and, twoSum_eq, twoSumError, twoSumError_eq}
+In any base and for any $a,b\in\mathbb F$, let
+\[s=\mathrm{fl}(a+b),\quad a'=\mathrm{fl}(s-b),\quad b'=\mathrm{fl}(s-a'),\quad e=\mathrm{fl}\bigl(\mathrm{fl}(a-a')+\mathrm{fl}(b-b')\bigr).\]
+Then $s+e=a+b$.
+\end{theorem}
+\begin{proof}
+We show that $a'-a$ and $s-a'$ are in $\mathbb F$. Then $b'=s-a'$, and $b-b'=a'-(s-b)\in\mathbb F$ is the error of the sum $s+(-b)$; the operations that follow are exact, and give $e=a+b-s$.
+
+Let $a,b\in Z_g$ with $\abs a<U_g$ or $\abs b<U_g$, and let $\rho=s-(a+b)=(s-b)-a$. Then $\abs\rho\le\min(\abs a,\abs b)$ and $\abs{a'-(s-b)}\le\abs\rho$, because $a$ and $b$ are in $\mathbb F$.
+If $a'=s-b$, then $a'-a=\rho\in\mathbb F$ and $s-a'=b$. This holds if $s=a+b$. Otherwise $s\in Z_{g+1}$, and let $a'\ne s-b$, so that $a'\in Z_{g+1}$ and $\abs{s-b}>U_g$.
+\begin{itemize}
+\item If $a\in Z_{g+1}$ and $\abs b<U_g$, then $a'-a$ and $s-a'$ are in $Z_{g+1}$, and their absolute values are at most $2\abs b\le2U_g\le U_{g+1}$.
+\item If $b\in Z_{g+1}$ and $\abs a<U_g$, then $s-b\in Z_{g+1}$ and $\abs{s-b}\le2\abs a\le U_{g+1}$, so $s-b\in\mathbb F$: this is excluded.
+\item Let $\abs a,\abs b<U_g$, and $a+b>0$. Since $a+b>U_g$, $a$ and $b$ are positive, $s\ge U_g$ and $s-b>U_g$. From $U_g\in\mathbb F$ follows $\abs{a'-(s-b)}\le s-b-U_g$, hence $\abs{a'-U_g}\le2(s-b-U_g)<2(s-b-a)=2\rho\le\beta^{g+1}$. As $a'$ and $U_g$ are in $Z_{g+1}$, $a'=U_g$. Then $0<a'-a+a\le U_g$ gives $\abs{a'-a}\le U_g$, and $0\le s-a'\le U_g$ because $s\le2U_g\in\mathbb F$.
+\end{itemize}
+\uses{IsFloat.exists_zmultiples, IsNearest.isFloat_sub_and, twoSum_eq, twoSumError, IsNearest.eq_or, IsFloat.mem_zmultiples_or, isFloat_of_mem_zmultiples, zmultiples_zpow_anti, IsNearest.abs_sub_le_zpow, IsNearest.isFloat_add_sub, IsNearest.eq_of_isFloat, IsNearest.le_of_le, IsNearest.ge_of_ge, IsFloat.neg, IsNearest.neg, isFloat_zero, isFloat_zpow, IsFloat, IsNearest}
+\mathlib{AddMemClass.add_mem, sub_mem, Int.abs_lt_one_iff}
+\end{proof}
+\begin{definition}\lean{compensatedSum}
+For a rounding function $\mathrm{fl}$ and the data $x_0,x_1,\dots$: $(p_0,r_0)=(x_0,0)$, $p_{k+1}=\mathrm{fl}(p_k+x_{k+1})$ and $r_{k+1}=\mathrm{fl}(r_k+q_k)$, where $q_k$ is the error of $p_k+x_{k+1}$ computed with the six operations of the theorem above.
+\uses{twoSumError}
+\end{definition}
+\begin{theorem}[Compensated sum in one precision]\lean{abs_compensatedSum_sub_le}
+Let $x_i\in\mathbb F$ and $s=\sum_{i<n+2}x_i$. With $u=\frac12\beta^{1-t}$,
+\[\abs{\mathrm{fl}(p_{n+1}+r_{n+1})-s}\le u\,\abs s+(1+u)\bigl((1+u)^n-1\bigr)\bigl((1+u)^{n+1}-1\bigr)\sum\abs{x_i}.\]
+\end{theorem}
+\begin{proof}
+The $q_k$ are exact, $r_1=q_0$ because $q_0\in\mathbb F$, and the other operations have relative errors at most $u$: it is the algorithm of Ogita, Rump and Oishi.
+\uses{abs_compensated_sequential_sub_le, twoSumError_eq, twoSumError, IsNearest.isFloat_add_sub, IsNearest.exists_eq_mul, IsNearest.eq_of_isFloat, compensatedSum, unitRoundoff, IsFloat, IsNearest, SumTree, SumTree.eval, SumTree.sequential}
+\end{proof}
+\begin{remark}
+The theorem of Sterbenz is in \cite{St74}. The two algorithms are in \cite{De71} and \cite{Mol65}; for the second one in any base see \cite[Section 4.2.2]{Kn97}, for both \cite[Chapter 4]{MBDJ18} and \cite{BGM17}. In base ten with two digits, $99+99$ is rounded to $200$: the first algorithm gives $e=-1$, the second one $e=-2$. So the hypothesis $\beta\le3$ is necessary in the theorem of Dekker. Also $\abs b\le\abs a$ is: with two bits, $1+6$ can be rounded to $8$, and then $z=8$ and $e=-2$ are allowed.
+If the error of a product is computed as $\mathrm{fl}(ab-p)$ with only one rounding (fused multiply-add), it is exact. Libraries on floating point arithmetic with bounded exponents and all the IEEE formats are \cite{BM11} for Coq and \cite{GAA26} for Lean; here only mathlib is used.
 \end{remark}
 
 \section{Conditioning of linear problems}\label{sec:cond}
@@ -9129,5 +9249,13 @@ Theorem 15.6.
 \bibitem{Ka65} W. Kahan, \emph{Pracniques: further remarks on reducing truncation errors}, Comm. ACM 8 (1965), no. 1, 40, doi:10.1145/363707.363723.
 \bibitem{Mol65} O. M\o ller, \emph{Quasi double-precision in floating point addition}, BIT 5 (1965), no. 1, 37--50, doi:10.1007/BF01975722.
 \bibitem{Go91} D. Goldberg, \emph{What every computer scientist should know about floating-point arithmetic}, ACM Comput. Surv. 23 (1991), no. 1, 5--48, doi:10.1145/103162.103163.
+\bibitem{St74} P. H. Sterbenz, \emph{Floating-Point Computation}, Prentice-Hall, 1974.
+\bibitem{De71} T. J. Dekker, \emph{A floating-point technique for extending the available precision}, Numer. Math. 18 (1971), no. 3, 224--242, doi:10.1007/BF01397083.
+\bibitem{Kn97} D. E. Knuth, \emph{The Art of Computer Programming, Volume 2: Seminumerical Algorithms}, 3rd ed., Addison-Wesley, 1997.
+\bibitem{MBDJ18} J.-M. Muller, N. Brunie, F. de Dinechin, C.-P. Jeannerod, M. Joldes, V. Lef\`evre, G. Melquiond, N. Revol, S. Torres, \emph{Handbook of Floating-Point Arithmetic}, 2nd ed., Birkh\"auser, 2018, doi:10.1007/978-3-319-76526-6.
+\bibitem{BGM17} S. Boldo, S. Graillat, J.-M. Muller, \emph{On the robustness of the 2Sum and Fast2Sum algorithms}, ACM Trans. Math. Software 44 (2017), no. 1, 1--14, doi:10.1145/3054947.
+\bibitem{JR18} C.-P. Jeannerod, S. M. Rump, \emph{On relative errors of floating-point operations: optimal bounds and applications}, Math. Comp. 87 (2018), no. 310, 803--819, doi:10.1090/mcom/3234.
+\bibitem{BM11} S. Boldo, G. Melquiond, \emph{Flocq: a unified library for proving floating-point algorithms in Coq}, 20th IEEE Symposium on Computer Arithmetic (2011), 243--252, doi:10.1109/ARITH.2011.40.
+\bibitem{GAA26} R. J. George, W. Adkisson, A. Anandkumar, \emph{FloatLib: verified floating-point arithmetic and numerical computation in Lean}, 2026, arXiv:2609.19352.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

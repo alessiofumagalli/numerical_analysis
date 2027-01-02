@@ -93,6 +93,8 @@ public import NumericalAnalysis.FiniteElement.WhitneyInterpolation
 public import NumericalAnalysis.FiniteVolume.FluxLimiter
 public import NumericalAnalysis.FiniteVolume.Monotone
 public import NumericalAnalysis.FiniteVolume.TwoPointFlux
+public import NumericalAnalysis.FloatingPoint.ErrorFree
+public import NumericalAnalysis.FloatingPoint.Format
 public import NumericalAnalysis.FloatingPoint.IterativeRefinement
 public import NumericalAnalysis.FloatingPoint.KahanSummation
 public import NumericalAnalysis.FloatingPoint.LinearSystem

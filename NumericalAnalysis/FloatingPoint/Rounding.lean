@@ -10,12 +10,12 @@ public import Mathlib
 /-!
 # Rounding errors
 
-The standard model of floating point arithmetic, without overflow and underflow.
+The standard model of floating point arithmetic, without overflow and underflow: the result of each
+operation is multiplied by `1 + δ`, where `|δ|` is at most the roundoff unit `u`. The rounding to a
+nearest number with a given number of digits satisfies it: see `IsNearest.exists_eq_mul`.
 
 ## Main results
 
-* `abs_roundTo_sub_le`: rounding to `t` digits in base `β` has relative error at most
-  `β ^ (1 - t) / 2`, the roundoff unit.
 * `abs_prod_sub_one_le`: a product of `n` factors `(1 + δ) ^ (± 1)`, `|δ| ≤ u`, differs from one by
   at most `n u / (1 - n u)`.
 * `exists_floatDot_eq`: backward stability of the inner product computed from left to right.
@@ -27,29 +27,6 @@ The standard model of floating point arithmetic, without overflow and underflow.
 open Finset
 
 namespace NumericalAnalysis
-
-/-- Rounding to the nearest number with `t` significant digits in base `β`, unbounded exponent. -/
-noncomputable def roundTo (β t : ℕ) (x : ℝ) : ℝ :=
-  round (x / (β : ℝ) ^ (Int.log β |x| + 1 - t)) * (β : ℝ) ^ (Int.log β |x| + 1 - t)
-
-/-- The relative error of rounding is at most the roundoff unit `β ^ (1 - t) / 2`. -/
-theorem abs_roundTo_sub_le {β : ℕ} (hβ : 1 < β) (t : ℕ) (x : ℝ) :
-    |roundTo β t x - x| ≤ (β : ℝ) ^ (1 - t : ℤ) / 2 * |x| := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [roundTo]
-  have hβ0 : (0 : ℝ) < β := by exact_mod_cast (by omega : 0 < β)
-  set e := Int.log β |x|
-  have hs : 0 < (β : ℝ) ^ (e + 1 - t) := zpow_pos hβ0 _
-  have h1 : (β : ℝ) ^ e ≤ |x| := Int.zpow_log_le_self hβ (abs_pos.mpr hx)
-  have h2 : roundTo β t x - x =
-      -((x / (β : ℝ) ^ (e + 1 - t) - round (x / (β : ℝ) ^ (e + 1 - t))) *
-        (β : ℝ) ^ (e + 1 - t)) := by
-    rw [roundTo, sub_mul, div_mul_cancel₀ _ hs.ne']; ring
-  rw [h2, abs_neg, abs_mul, abs_of_pos hs]
-  calc _ ≤ 1 / 2 * (β : ℝ) ^ (e + 1 - t) := by gcongr; exact abs_sub_round _
-    _ = (β : ℝ) ^ (1 - t : ℤ) / 2 * (β : ℝ) ^ e := by
-        rw [show e + 1 - (t : ℤ) = (1 - t) + e by ring, zpow_add₀ hβ0.ne']; ring
-    _ ≤ _ := by gcongr
 
 /-- Accumulation of `n` rounding errors: each factor is `1 + δ` or `(1 + δ)⁻¹` with `|δ| ≤ u`. -/
 theorem abs_prod_sub_one_le {ι : Type*} (s : Finset ι) {c : ι → ℝ} {u : ℝ} (hu : 0 ≤ u)

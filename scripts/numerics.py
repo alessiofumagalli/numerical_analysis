@@ -6,9 +6,11 @@ cases: simplices, polynomials, matrices, a mesh of the unit square. For every th
 ratio between the two sides is printed: above one the statement, or its constant, is wrong; `sharp`
 marks the ones that must reach one.
 """
+import functools
 import itertools
 import math
 import sys
+from fractions import Fraction
 
 import numpy as np
 
@@ -1037,6 +1039,7 @@ for digits in (53, 24):
            [q for n in list(range(1, 7)) * 4 for q in refinement(n, digits)])
 report("refinement_residual_le", [reduced_residual(n) for n in list(range(1, 9)) * 6])
 
+
 def float_sum(x, t):
     """From left to right with `t` digits: result and exact errors of the additions."""
     s, errors = x[0], []
@@ -1104,5 +1107,81 @@ def worst_kahan(n, u):
 table = [worst_kahan(n, 1e-6) for n in range(2, 7) for _ in range(1000)]
 report("abs_kahanSum_sub_le, worst", [r[0] for r in table])
 report("abs_kahanSum_fst_sub_le, worst", [r[1] for r in table])
+
+
+# --- few digits: all the numbers, all the choices for the ties ---------------------------------
+def nearest(x, beta, t):
+    """All the numbers with `t` digits nearest to `x`, a fraction or an integer."""
+    if x == 0:
+        return [0]
+    unit = Fraction(1)
+    while beta**t * unit <= abs(x):
+        unit *= beta
+    while beta ** (t - 1) * unit > abs(x):
+        unit /= beta
+    low = x // unit * unit
+    below, above = x - low, low + unit - x
+    return [low] * (below <= above) + [low + unit] * (above <= below and below > 0)
+
+
+def two_sum(a, b, fl):
+    for s in fl(a + b):
+        for a1 in fl(s - b):
+            for b1 in fl(s - a1):
+                for c, d in itertools.product(fl(a - a1), fl(b - b1)):
+                    yield from ((s, e) for e in fl(c + d))
+
+
+def fast_two_sum(a, b, fl):
+    return ((s, e) for s in fl(a + b) for z in fl(s - a) for e in fl(b - z))
+
+
+def few_digits(beta, t, exponents):
+    """Largest error of the two algorithms; products and quotients with a remainder that is not
+    exact; rounding error over the two bounds."""
+    fl = functools.lru_cache(None)(lambda x: nearest(x, beta, t))
+    low = {m * beta**e for m in range(beta**t) for e in range(exponents)}
+    numbers = sorted(low | {-x for x in low})
+    pairs = [(a, b) for a in low for b in numbers]
+    slow = max(abs(s + e - a - b) for a, b in pairs for s, e in two_sum(a, b, fl))
+    fast = max(abs(s + e - a - b) for a, b in pairs if abs(b) <= a for s, e in fast_two_sum(a, b, fl))
+    exact = lambda x: fl(x) == [x]
+    lost = [(a, b) for a, b in pairs if not all(exact(a * b - p) for p in fl(a * b))
+            or b and not all(exact(a - q * b) for q in fl(Fraction(a, b)))]
+    u = Fraction(1, 2 * beta ** (t - 1))
+    errors = [(abs(s - x), x, s) for x in range(1, beta ** (t + 2)) for s in fl(x)]
+    return slow, fast, len(lost), max(e / (u / (1 + u) * x) for e, x, _ in errors), \
+        max(e / (u * s) for e, _, s in errors)
+
+
+table = {(beta, t): few_digits(beta, t, e) for beta, t, e in (
+    (2, 1, 7), (2, 2, 6), (2, 3, 6), (3, 1, 5), (3, 2, 4), (4, 2, 3), (5, 2, 2), (10, 1, 3))}
+report("IsNearest.abs_sub_le", [float(r[3]) for r in table.values()], sharp=True)
+report("IsNearest.abs_sub_le_mul_abs", [float(r[4]) for r in table.values()], sharp=True)
+report("isFloat_mul_sub, isFloat_sub_mul", [2.0 * r[2] for r in table.values()])
+report("twoSum_eq", [2.0 * float(r[0]) for r in table.values()])
+report("fastTwoSum_eq", [2.0 * float(r[1]) for (beta, _), r in table.items() if beta <= 3])
+report("fastTwoSum_eq, false from base four",
+       [2.0 * (r[1] == 0) for (beta, t), r in table.items() if beta > 3 and t > 1])
+
+
+def compensated(x, t):
+    """All the operations with `t` digits."""
+    p, r, fl = x[0], 0.0, lambda v: [chop(v, t)]
+    for v in x[1:]:
+        (p, e), = two_sum(p, v, fl)
+        r = chop(r + e, t)
+    return chop(p + r, t)
+
+
+def one_precision(n, sign, t=11):
+    u, x = 2.0**-t, chop(rng.uniform(sign, 1, n), t)
+    exact, size = x.sum(), np.abs(x).sum()
+    return abs(compensated(x, t) - exact) / (
+        u * abs(exact) + (1 + u) * ((1 + u) ** (n - 2) - 1) * ((1 + u) ** (n - 1) - 1) * size)
+
+
+report("abs_compensatedSum_sub_le",
+       [one_precision(n, sign) for n in (2, 3, 10, 50, 200) for sign in (-1, 0) for _ in range(10)])
 
 sys.exit(failed)

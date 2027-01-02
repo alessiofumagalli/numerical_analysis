@@ -5,6 +5,7 @@ Authors: Alessio Fumagalli
 -/
 module
 
+public import NumericalAnalysis.FloatingPoint.Format
 public import NumericalAnalysis.FloatingPoint.Rounding
 public import NumericalAnalysis.Stability.Convergence
 public import NumericalAnalysis.Stability.WellPosed
@@ -34,15 +35,30 @@ theorem roundTo_ten : roundTo 10 2 (127 / 10) = 13 := by
 /-- Zero is rounded to zero, with any base. -/
 theorem roundTo_zero (β t : ℕ) : roundTo β t 0 = 0 := by simp [roundTo]
 
-/-- **Double precision**: the relative error is at most `2 ^ (-53)`. -/
-theorem roundTo_double (x : ℝ) : |roundTo 2 53 x - x| ≤ 2⁻¹ ^ 53 * |x| :=
-  (abs_roundTo_sub_le one_lt_two 53 x).trans_eq (by norm_num)
+/-- **Double precision**: the relative error is at most `1 / (2 ^ 53 + 1)`, a bit less than the
+roundoff unit, and at most `2 ^ (-53)` if it is referred to the rounded number. -/
+theorem roundTo_double (x : ℝ) : |roundTo 2 53 x - x| ≤ |x| / (2 ^ 53 + 1) ∧
+    |roundTo 2 53 x - x| ≤ 2⁻¹ ^ 53 * |roundTo 2 53 x| := by
+  have h := isNearest_roundTo one_lt_two (t := 53) (by norm_num) x
+  refine ⟨(h.abs_sub_le one_lt_two (by norm_num)).trans_eq ?_,
+    (h.abs_sub_le_mul_abs one_lt_two (by norm_num)).trans_eq ?_⟩
+  · norm_num [unitRoundoff]
+    ring
+  · norm_num [unitRoundoff]
 
-/-- Single precision, and the error `3 / 10` of `roundTo_ten` with the bound `127 / 200`. -/
-theorem roundTo_single (x : ℝ) : |roundTo 2 24 x - x| ≤ 2⁻¹ ^ 24 * |x| ∧
-    |roundTo 10 2 (127 / 10) - 127 / 10| ≤ 127 / 200 :=
-  ⟨(abs_roundTo_sub_le one_lt_two 24 x).trans_eq (by norm_num),
-    (abs_roundTo_sub_le (by norm_num) 2 _).trans_eq (by norm_num [abs_of_pos])⟩
+/-- Single precision, and the error `3 / 10` of `roundTo_ten` with the bounds `127 / 210` and
+`13 / 20`. -/
+theorem roundTo_single (x : ℝ) : (∃ δ, |δ| ≤ 2⁻¹ ^ 24 ∧ roundTo 2 24 x = x * (1 + δ)) ∧
+    |(13 : ℝ) - 127 / 10| ≤ 127 / 210 ∧ |(13 : ℝ) - 127 / 10| ≤ 13 / 20 := by
+  have h := isNearest_roundTo (β := 10) (t := 2) (by norm_num) (by norm_num) (127 / 10)
+  rw [roundTo_ten] at h
+  refine ⟨?_, (h.abs_sub_le (by norm_num) (by norm_num)).trans_eq ?_,
+    (h.abs_sub_le_mul_abs (by norm_num) (by norm_num)).trans_eq ?_⟩
+  · obtain ⟨δ, h1, h2⟩ := (isNearest_roundTo one_lt_two (t := 24) (by norm_num) x).exists_eq_mul
+      one_lt_two (by norm_num)
+    exact ⟨δ, h1.trans_eq (by norm_num [unitRoundoff]), h2⟩
+  · norm_num [unitRoundoff, abs_of_pos]
+  · norm_num [unitRoundoff]
 
 /-- Without errors the algorithm gives the scalar product, here `1 * 3 + 2 * 4`. -/
 theorem floatDot_exact (x y : ℕ → ℝ) (n : ℕ) :
