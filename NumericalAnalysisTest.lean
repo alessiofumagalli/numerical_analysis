@@ -35,6 +35,7 @@ public import NumericalAnalysisTest.Nonconforming
 public import NumericalAnalysisTest.Nonlinear
 public import NumericalAnalysisTest.NormalNormal
 public import NumericalAnalysisTest.NormalStressPairs
+public import NumericalAnalysisTest.Obstacle
 public import NumericalAnalysisTest.OneStepMethods
 public import NumericalAnalysisTest.Operators
 public import NumericalAnalysisTest.PechsteinSchoberl

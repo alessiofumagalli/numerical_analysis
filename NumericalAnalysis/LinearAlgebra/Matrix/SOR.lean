@@ -15,7 +15,6 @@ public import NumericalAnalysis.LinearAlgebra.EnergyMethods
 * `splitting_energy_le`: for a splitting `A = P - (P - A)` with `P + Pᵀ - A` positive definite, an
   explicit contraction factor in the energy norm.
 * `IsSORStep.energy_eq`: exact decrease of the energy in one step of SOR.
-* `exists_sor_energy_le`: SOR converges for every positive definite matrix if `0 < ω < 2`.
 * `exists_eigenvalue_sor`: the iteration matrix has an eigenvalue of modulus at least `|1 - ω|`, so
   that `|1 - ω| < 1` is necessary.
 -/
@@ -33,7 +32,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- One step of the iteration of a splitting, with correction `z` given by `P z = A e`. If
 `P + Pᵀ - A ≥ δ`, `A ≥ m` and `‖P‖ ≤ Γ`, the energy of the error is multiplied by at most
-`1 - δ m / Γ²`. -/
+`1 - δ m / Γ²`. See `IsVISolution.splitting_energy_sub_le` for the factor with `‖P - A‖`. -/
 theorem splitting_energy_le {A P : H →ₗ[ℝ] H} (hA : A.IsSymmetric) {m δ Γ : ℝ} (hm0 : 0 < m)
     (hδ0 : 0 ≤ δ) (hΓ0 : 0 < Γ) (hm : ∀ x, m * ‖x‖ ^ 2 ≤ ⟪A x, x⟫_ℝ)
     (hδ : ∀ z, δ * ‖z‖ ^ 2 ≤ 2 * ⟪P z, z⟫_ℝ - ⟪A z, z⟫_ℝ) (hΓ : ∀ z, ‖P z‖ ≤ Γ * ‖z‖) {e z : H}
@@ -154,59 +153,6 @@ theorem IsSORStep.energy_eq {A : Matrix n n ℝ} (hA : A.IsSymm) {b s x y : n �
     sum_congr rfl fun i _ => by rw [Pi.sub_apply]; ring
   rw [h5, ← h2, h3, mulVec_sub, sub_dotProduct, dotProduct_sub, dotProduct_sub, h4]
   ring
-
-/-- **Ostrowski-Reich**: for a symmetric positive definite matrix and `0 < ω < 2`, SOR reduces the
-energy of the error by a factor `q < 1` that depends only on `A` and `ω`. -/
-theorem exists_sor_energy_le {A : Matrix n n ℝ} (hA : A.PosDef) {ω : ℝ} (h0 : 0 < ω) (h2 : ω < 2) :
-    ∃ q < 1, 0 ≤ q ∧ ∀ b s x y, A *ᵥ s = b → IsSORStep A b ω x y →
-      (y - s) ⬝ᵥ A *ᵥ (y - s) ≤ q * ((x - s) ⬝ᵥ A *ᵥ (x - s)) := by
-  let op (M : Matrix n n ℝ) : EuclideanSpace ℝ n →ₗ[ℝ] EuclideanSpace ℝ n := toEuclideanLin M
-  have hop : ∀ M (u v : n → ℝ), ⟪op M (WithLp.toLp 2 u), WithLp.toLp 2 v⟫_ℝ = v ⬝ᵥ M *ᵥ u :=
-    fun M u v => by simp [op, EuclideanSpace.inner_toLp_toLp]
-  have hsymm : A.IsSymm := by simpa using hA.isHermitian
-  have hAs : (op A).IsSymmetric := isSymmetric_toEuclideanLin_iff.mpr hA.isHermitian
-  have hpos : ∀ v ≠ 0, 0 < ⟪op A v, v⟫_ℝ := fun v hv => by
-    have h1 := hA.dotProduct_mulVec_pos (x := v.ofLp) (by simpa using hv)
-    have h3 := hop A v.ofLp v.ofLp
-    simp only [star_trivial] at h1
-    exact h3 ▸ h1
-  obtain ⟨m, hm0, hm⟩ := exists_pos_mul_norm_sq_le hpos
-  -- lower bound of the diagonal
-  obtain ⟨d, hd0, hd⟩ : ∃ d > 0, ∀ i, d ≤ A i i := by
-    rcases isEmpty_or_nonempty n with h | h
-    · exact ⟨1, one_pos, fun i => h.elim i⟩
-    · obtain ⟨i, hi⟩ := Finite.exists_min fun i => A i i
-      exact ⟨A i i, hA.diag_pos, hi⟩
-  let P := op (sorSplitting A ω)
-  let Γ := ‖LinearMap.toContinuousLinearMap P‖ + 1
-  have hΓ : ∀ z, ‖P z‖ ≤ Γ * ‖z‖ := fun z =>
-    ((LinearMap.toContinuousLinearMap P).le_opNorm z).trans (by gcongr; simp [Γ])
-  have hω' : 0 < 2 / ω - 1 := by rw [sub_pos, one_lt_div h0]; exact h2
-  have hδ : ∀ z, (2 / ω - 1) * d * ‖z‖ ^ 2 ≤ 2 * ⟪P z, z⟫_ℝ - ⟪op A z, z⟫_ℝ := fun z => by
-    have h3 := two_mul_dotProduct_sorSplitting hsymm (ω := ω) z.ofLp
-    have h4 := hop (sorSplitting A ω) z.ofLp z.ofLp
-    have h5 := hop A z.ofLp z.ofLp
-    simp only [WithLp.toLp_ofLp] at h4 h5
-    rw [h4, h5, h3, mul_assoc, EuclideanSpace.real_norm_sq_eq, mul_sum]
-    gcongr with i
-    exact hd i
-  have hΓ0 : 0 < Γ := by positivity
-  let q := 1 - (2 / ω - 1) * d * m / Γ ^ 2
-  have hq : q < 1 := sub_lt_self _ (by positivity)
-  have hstep : ∀ b s x y, A *ᵥ s = b → IsSORStep A b ω x y →
-      (y - s) ⬝ᵥ A *ᵥ (y - s) ≤ q * ((x - s) ⬝ᵥ A *ᵥ (x - s)) := fun b s x y hs h => by
-    have h3 := splitting_energy_le hAs hm0 (by positivity) hΓ0 hm hδ hΓ
-      (e := WithLp.toLp 2 (x - s)) (z := WithLp.toLp 2 (x - y)) (by
-        change WithLp.toLp 2 (sorSplitting A ω *ᵥ (x - y)) = WithLp.toLp 2 (A *ᵥ (x - s))
-        rw [h.correction_eq h0.ne' hs])
-    rw [← WithLp.toLp_sub, hop, hop, show x - s - (x - y) = y - s by abel] at h3
-    exact h3
-  refine ⟨max q 0, max_lt hq one_pos, le_max_right _ _, fun b s x y hs h => ?_⟩
-  refine (hstep b s x y hs h).trans ?_
-  gcongr
-  · have h3 := hA.posSemidef.dotProduct_mulVec_nonneg (x - s)
-    simpa using h3
-  · exact le_max_left _ _
 
 /-- **Kahan**: the iteration matrix of SOR has an eigenvalue of modulus at least `|1 - ω|`. -/
 theorem exists_eigenvalue_sor [Nonempty n] {A B : Matrix n n ℂ} (hA : ∀ i, A i i ≠ 0) {ω : ℂ}

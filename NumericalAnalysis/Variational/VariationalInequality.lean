@@ -6,6 +6,7 @@ Authors: Alessio Fumagalli
 module
 
 public import NumericalAnalysis.Analysis.Inequalities
+public import NumericalAnalysis.Variational.Energy
 public import Mathlib.Analysis.InnerProductSpace.Dual
 public import Mathlib.Topology.MetricSpace.Contracting
 
@@ -66,10 +67,22 @@ theorem isVISolution_univ_iff : IsVISolution A f Set.univ 0 u ↔ ∀ v, A u v =
   · simpa using h.le (u - v) trivial
   · simpa using h.le (u + v) trivial
 
+/-- A solution is a fixed point of every iteration with an operator `P` in place of `A` and a
+corrected datum, as the gradient method with `P v = c (v, ·)`. -/
+theorem isVISolution_step_iff {P : V → V →L[ℝ] ℝ} :
+    IsVISolution P (P u - A u + f) K j u ↔ IsVISolution A f K j u := by
+  refine ⟨fun h => ⟨h.mem, fun v hv => ?_⟩, fun h => ⟨h.mem, fun v hv => ?_⟩⟩
+  · have := h.le v hv
+    simp only [add_apply, sub_apply] at this
+    linarith
+  · have := h.le v hv
+    simp only [add_apply, sub_apply]
+    linarith
+
 /-- For a symmetric and nonnegative form the solutions are the minima of the energy on `K`. -/
 theorem isVISolution_iff_isMinOn (a : V →L[ℝ] V →L[ℝ] ℝ) (hsymm : ∀ v w, a v w = a w v)
     (hpos : ∀ v, 0 ≤ a v v) (hj : ConvexOn ℝ K j) (hu : u ∈ K) :
-    IsVISolution (fun v => a v) f K j u ↔ IsMinOn (fun v => a v v / 2 - f v + j v) K u := by
+    IsVISolution (fun v => a v) f K j u ↔ IsMinOn (fun v => energy a f v + j v) K u := by
   have key : ∀ v, a v v = a u u + 2 * a u (v - u) + a (v - u) (v - u) := fun v => by
     simp only [map_sub, sub_apply, hsymm v u]; ring
   refine ⟨fun h v hv => ?_, fun h => ⟨hu, fun v hv => ?_⟩⟩
@@ -97,7 +110,7 @@ theorem isVISolution_iff_isMinOn (a : V →L[ℝ] V →L[ℝ] ℝ) (hsymm : ∀ 
     have h3 : (1 - t) • u + t • v - u = t • (v - u) := by module
     have h4 := key ((1 - t) • u + t • v)
     rw [h3] at h4
-    simp only [map_add, map_sub, map_smul, smul_apply, smul_eq_mul] at h1 h2 h4 hX hY
+    simp only [energy, map_add, map_sub, map_smul, smul_apply, smul_eq_mul] at h1 h2 h4 hX hY
     have h5 : 0 ≤ t * X + t * (t * Y) / 2 := by rw [hX, hY]; linarith
     nlinarith
 
@@ -244,17 +257,6 @@ theorem exists_isVISolution_inner [CompleteSpace V] (hc : 0 < c) (w : V) (hK : K
     simp only [J, h3] at h1 h2
     change c * ⟪z, z⟫_ℝ / 2 - c * ⟪w, z⟫_ℝ + j z ≤ c * ⟪v, v⟫_ℝ / 2 - c * ⟪w, v⟫_ℝ + j v
     rw [real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq]
-    linarith
-
-/-- A solution is a fixed point of a step of the gradient method. -/
-theorem isVISolution_step_iff : IsVISolution (fun v => c • innerSL ℝ v)
-    (c • innerSL ℝ u - A u + f) K j u ↔ IsVISolution A f K j u := by
-  refine ⟨fun h => ⟨h.mem, fun v hv => ?_⟩, fun h => ⟨h.mem, fun v hv => ?_⟩⟩
-  · have := h.le v hv
-    simp only [add_apply, sub_apply] at this
-    linarith
-  · have := h.le v hv
-    simp only [add_apply, sub_apply]
     linarith
 
 /-- Two steps of the gradient method, of length `1 / c`, from different points. -/

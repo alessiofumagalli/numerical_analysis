@@ -571,4 +571,33 @@ for name, limiter in limiters.items():
     report(f"sum_abs_limitedStep_le, {name}", [r[0] for r in table])
     report(f"abs_limitedStep_sub_laxWendroff_le, {name}", [r[1] for r in table])
 
+
+def projected_relaxation(n):
+    """One step of SOR with projection on random intervals against the factor for the energy."""
+    q, b = np.linalg.qr(rng.normal(size=(n, n)))[0], 3 * rng.normal(size=n)
+    a, omega = q @ np.diag(rng.uniform(0.5, 4, n)) @ q.T, rng.uniform(0.1, 1.9)
+    low = rng.normal(size=n)
+    up = low + rng.exponential(size=n)
+
+    def sweep(x, omega):
+        y = x.copy()
+        for i in range(n):
+            y[i] = np.clip(y[i] - omega / a[i, i] * (a[i] @ y - b[i]), low[i], up[i])
+        return y
+
+    s = x = rng.uniform(low, up)
+    for _ in range(200):
+        s = sweep(s, 1)
+    y, p = sweep(x, omega), np.tril(a, -1) + np.diag(np.diag(a)) / omega
+    m, d, gamma = np.linalg.eigvalsh(a)[0], np.diag(a).min(), norm(a - p, 2)
+    energy = lambda v: v @ a @ v / 2 - b @ v
+    factor = gamma**2 / (gamma**2 + (2 / omega - 1) * d * m)
+    return ((energy(y) - energy(s)) / (factor * (energy(x) - energy(s))),
+            m * norm(y - s) / (gamma * norm(y - x)))
+
+
+table = [projected_relaxation(n) for n in list(range(1, 9)) * 4]
+report("IsProjectedSORStep.energy_sub_le", [r[0] for r in table], sharp=True)
+report("splitting_mul_norm_sub_le", [r[1] for r in table], sharp=True)
+
 sys.exit(failed)

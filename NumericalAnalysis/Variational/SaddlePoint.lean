@@ -6,6 +6,7 @@ Authors: Alessio Fumagalli
 module
 
 public import NumericalAnalysis.Variational.Babuska
+public import NumericalAnalysis.Variational.Energy
 
 /-!
 # Saddle point problems: necessary and sufficient conditions, minimization
@@ -182,19 +183,10 @@ section Minimization
 variable {V Q : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup Q]
   [NormedSpace ℝ Q]
 
-/-- The energy `a (v, v) / 2 - f v`. -/
-noncomputable def energy (a : V →L[ℝ] V →L[ℝ] ℝ) (f : V →L[ℝ] ℝ) (v : V) : ℝ :=
-  a v v / 2 - f v
-
 /-- The Lagrangian `a (v, v) / 2 - f v + b (v, q) - g q`. -/
 noncomputable def lagrangian (a : V →L[ℝ] V →L[ℝ] ℝ) (b : V →L[ℝ] Q →L[ℝ] ℝ) (f : V →L[ℝ] ℝ)
     (g : Q →L[ℝ] ℝ) (v : V) (q : Q) : ℝ :=
   energy a f v + (b v q - g q)
-
-theorem energy_add (a : V →L[ℝ] V →L[ℝ] ℝ) (hsymm : ∀ v w, a v w = a w v) (f : V →L[ℝ] ℝ)
-    (u w : V) : energy a f (u + w) = energy a f u + (a u w - f w) + a w w / 2 := by
-  simp only [energy, map_add, add_apply, hsymm w u]
-  ring
 
 /-- A nonnegative parabola through the origin has zero slope there. -/
 theorem eq_zero_of_forall_le_sq {r s : ℝ} (h : ∀ t : ℝ, 0 ≤ t * r + t ^ 2 * s) : r = 0 := by

@@ -40,6 +40,23 @@ theorem IsMMatrix.nonpos_of_mulVec_nonpos {A : Matrix ι ι ℝ} (hA : IsMMatrix
   rw [h]
   exact Finset.sum_nonpos fun j _ => mul_nonpos_of_nonneg_of_nonpos (hA.inv_nonneg i j) (hx j)
 
+/-- The maximum principle where the sign of `A x` is known only at the points with `x i > 0`. -/
+theorem IsMMatrix.nonpos_of_forall_pos {A : Matrix ι ι ℝ} (hA : IsMMatrix A) {x : ι → ℝ}
+    (hx : ∀ i, 0 < x i → (A *ᵥ x) i ≤ 0) : x ≤ 0 := by
+  have h1 : (fun i => max (x i) 0) ≤ 0 := hA.nonpos_of_mulVec_nonpos fun i => by
+    rcases lt_or_ge 0 (x i) with hi | hi
+    · refine (Finset.sum_le_sum fun j _ => ?_).trans (hx i hi)
+      change A i j * max (x j) 0 ≤ A i j * x j
+      rcases eq_or_ne i j with rfl | hij
+      · rw [max_eq_left hi.le]
+      · exact mul_le_mul_of_nonpos_left (le_max_left _ _) (hA.offDiag_nonpos i j hij)
+    · refine Finset.sum_nonpos fun j _ => ?_
+      change A i j * max (x j) 0 ≤ 0
+      rcases eq_or_ne i j with rfl | hij
+      · rw [max_eq_right hi, mul_zero]
+      · exact mul_nonpos_of_nonpos_of_nonneg (hA.offDiag_nonpos i j hij) (le_max_right _ _)
+  exact fun i => (le_max_left _ _).trans (h1 i)
+
 /-- Strict row dominance with margin `δ` gives stability in the maximum norm, constant `1 / δ`. -/
 theorem norm_le_of_diagDominant {A : Matrix ι ι ℝ} {δ : ℝ} (hδ : 0 < δ)
     (hA : ∀ i, δ + ∑ j ∈ Finset.univ.erase i, |A i j| ≤ |A i i|) (x : ι → ℝ) :

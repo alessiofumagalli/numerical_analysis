@@ -52,9 +52,10 @@ theorem isTikhonov_iff (hβ : 0 ≤ β) (hK : Convex ℝ K) : IsTikhonov T d β 
   let f : U →L[ℝ] ℝ := (innerSL ℝ d).comp T + β • innerSL ℝ u₀
   have hf : ∀ v, f v = ⟪d, T v⟫_ℝ + β * ⟪u₀, v⟫_ℝ := fun v => rfl
   have hE : ∀ v, ‖T v - d‖ ^ 2 / 2 + β / 2 * ‖v - u₀‖ ^ 2 =
-      tikhonovForm T β v v / 2 - f v + 0 + (‖d‖ ^ 2 / 2 + β / 2 * ‖u₀‖ ^ 2) := fun v => by
-    rw [norm_sub_sq_real, norm_sub_sq_real, tikhonovForm_apply, hf, real_inner_self_eq_norm_sq,
-      real_inner_self_eq_norm_sq, real_inner_comm d, real_inner_comm u₀]
+      energy (tikhonovForm T β) f v + 0 + (‖d‖ ^ 2 / 2 + β / 2 * ‖u₀‖ ^ 2) := by
+    intro v
+    rw [energy, norm_sub_sq_real, norm_sub_sq_real, tikhonovForm_apply, hf,
+      real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, real_inner_comm d, real_inner_comm u₀]
     ring
   have key : ∀ hu : u ∈ K, (∀ v ∈ K, 0 ≤ ⟪T u - d, T (v - u)⟫_ℝ + β * ⟪u - u₀, v - u⟫_ℝ) ↔
       IsMinOn (fun v => ‖T v - d‖ ^ 2 / 2 + β / 2 * ‖v - u₀‖ ^ 2) K u := fun hu => by

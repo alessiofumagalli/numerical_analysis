@@ -84,6 +84,7 @@ public import NumericalAnalysis.FiniteVolume.Monotone
 public import NumericalAnalysis.FiniteVolume.TwoPointFlux
 public import NumericalAnalysis.FloatingPoint.Rounding
 public import NumericalAnalysis.LinearAlgebra.AffineBasis
+public import NumericalAnalysis.LinearAlgebra.Complementarity
 public import NumericalAnalysis.LinearAlgebra.Compliance
 public import NumericalAnalysis.LinearAlgebra.Conditioning
 public import NumericalAnalysis.LinearAlgebra.DiagonalDominance
@@ -94,6 +95,7 @@ public import NumericalAnalysis.LinearAlgebra.IterativeMethods
 public import NumericalAnalysis.LinearAlgebra.JacobiGaussSeidel
 public import NumericalAnalysis.LinearAlgebra.Matrix.LU
 public import NumericalAnalysis.LinearAlgebra.Matrix.Pivoting
+public import NumericalAnalysis.LinearAlgebra.Matrix.ProjectedSOR
 public import NumericalAnalysis.LinearAlgebra.Matrix.SOR
 public import NumericalAnalysis.LinearAlgebra.MimeticInnerProduct
 public import NumericalAnalysis.LinearAlgebra.NeumannSeries
@@ -131,6 +133,7 @@ public import NumericalAnalysis.Variational.Babuska
 public import NumericalAnalysis.Variational.Brezzi
 public import NumericalAnalysis.Variational.Cea
 public import NumericalAnalysis.Variational.Elasticity
+public import NumericalAnalysis.Variational.Energy
 public import NumericalAnalysis.Variational.Fortin
 public import NumericalAnalysis.Variational.HeatGalerkin
 public import NumericalAnalysis.Variational.HellingerReissner
@@ -144,6 +147,7 @@ public import NumericalAnalysis.Variational.MixedApproximation
 public import NumericalAnalysis.Variational.NavierStokes
 public import NumericalAnalysis.Variational.OptimalControl
 public import NumericalAnalysis.Variational.PerturbedSaddlePoint
+public import NumericalAnalysis.Variational.ProjectedSplitting
 public import NumericalAnalysis.Variational.ResidualStabilization
 public import NumericalAnalysis.Variational.SaddlePoint
 public import NumericalAnalysis.Variational.StabilizedMixed

@@ -432,6 +432,13 @@ $x_i=\sum_j(A\inv)_{ij}(Ax)_j$ is a sum of nonpositive terms.
 \uses{IsMMatrix}
 \mathlib{Matrix.nonsing_inv_mul, Finset.sum_nonpos}
 \end{proof}
+\begin{corollary}\label{cor:mmpositive}\lean{IsMMatrix.nonpos_of_forall_pos}
+If $A$ is an M-matrix and $(Ax)_i\le0$ at every $i$ with $x_i>0$, then $x\le0$.
+\end{corollary}
+\begin{proof}
+Let $x^+_i=\max(x_i,0)$. If $x_i>0$, $(Ax^+)_i\le(Ax)_i\le0$, because $a_{ij}x_j^+\le a_{ij}x_j$ for $j\ne i$. If $x_i\le0$, $(Ax^+)_i=\sum_{j\ne i}a_{ij}x_j^+\le0$. Hence $Ax^+\le0$ and $x^+\le0$.
+\uses{IsMMatrix.nonpos_of_mulVec_nonpos, IsMMatrix}
+\end{proof}
 \begin{theorem}\lean{norm_le_of_diagDominant}
 If $\delta>0$ and $\delta+\sum_{j\ne i}\abs{a_{ij}}\le\abs{a_{ii}}$ for all $i$, then
 $\norm x_\infty\le\frac1\delta\norm{Ax}_\infty$.
@@ -795,15 +802,14 @@ Expand $y-s=(x-s)-(x-y)$ and use the lemma.
 \uses{IsSORStep.correction_eq, two_mul_dotProduct_sorSplitting}
 \mathlib{Matrix.mulVec_sub, Matrix.dotProduct_mulVec}
 \end{proof}
-\begin{theorem}[Ostrowski--Reich]\lean{exists_sor_energy_le}
+\begin{theorem}[Ostrowski--Reich]\label{thm:ostrowski}\lean{exists_sor_energy_le}
 Let $A$ be symmetric positive definite and $0<\omega<2$. There is $q<1$, dependent on $A$ and $\omega$ only, with
 $\norm{y-s}_A^2\le q\norm{x-s}_A^2$ at every step.
 \end{theorem}
 \begin{proof}
-The first theorem of this part, with $\delta=(\frac2\omega-1)\min_ia_{ii}$, $m$ from the lemma on positive operators and
-$\Gamma=\norm P+1$: $q=\max(1-\delta m/\Gamma^2,0)$.
-\uses{splitting_energy_le, exists_pos_mul_norm_sq_le, two_mul_dotProduct_sorSplitting, IsSORStep.correction_eq}
-\mathlib{Matrix.PosDef.diag_pos, Finite.exists_min, ContinuousLinearMap.le_opNorm}
+It is Theorem~\ref{thm:psor} without constraints: the distance of the energy from the minimum is $\frac12\norm{x-s}_A^2$.
+\uses{exists_projectedSOR_energy_le, isProjectedSORStep_univ_iff, matrixEnergy}
+\mathlib{Matrix.dotProduct_mulVec}
 \end{proof}
 \begin{theorem}[Kahan]\lean{exists_eigenvalue_sor}
 Let $A$ be complex with $a_{ii}\ne0$ and $(D+\omega L)B=(1-\omega)D-\omega U$. Then $B$ has an eigenvalue $\mu$ with
@@ -2594,7 +2600,7 @@ $J(v)=\frac c2\norm{v-w}^2+j(v)$ is bounded from below on $K$, by Lemma~\ref{lem
 For $j=0$, $z$ is the projection of $w$ on $K$. A step of the gradient method from $x\in V$, of length $1/c$, gives the solution $z$ of
 \begin{equation}\label{eq:vistep} c(x,v-z)-(Ax-f)(v-z)+j(z)\le c(z,v-z)+j(v)\qquad\forall v\in K. \end{equation}
 \begin{lemma}[Fixed points]\label{lem:vifixed}\lean{isVISolution_step_iff}
-$z=x$ solves \eqref{eq:vistep} if and only if $x$ is a solution of the inequality with $A$ and $f$.
+$z=x$ solves \eqref{eq:vistep} if and only if $x$ is a solution of the inequality with $A$ and $f$. The same holds with any operator $P:V\to V'$ in place of $c(u,\cdot)$.
 \end{lemma}
 \begin{proof}
 The terms with $c$ are equal.
@@ -2639,6 +2645,114 @@ Theorem~\ref{thm:viex} with $K=V$, $j=0$, and Lemma~\ref{lem:viuniv}.
 \uses{existsUnique_isVISolution, isVISolution_univ_iff}
 \mathlib{convexOn_const}
 \end{proof}
+
+\subsection*{Splittings}
+Let $a$ and $p$ be bounded bilinear forms on a normed space $V$, $a$ symmetric, $K\subseteq V$ and $j:K\to\mathbb R$ without other assumptions. Let $s$ be a solution of the inequality with $a$ and $f$, and $J(v)=\frac12a(v,v)-f(v)+j(v)$. One step from $x$ gives $y\in K$ with
+\begin{equation}\label{eq:visplit} p(x,v-y)-a(x,v-y)+f(v-y)+j(y)\le p(y,v-y)+j(v)\qquad\forall v\in K. \end{equation}
+For $p=c(\cdot,\cdot)$ it is \eqref{eq:vistep}. Let $m,\delta>0$ and $\Gamma\ge0$ with
+\begin{equation}\label{eq:visplitconst} a(z,z)\ge m\norm z^2,\qquad 2p(z,z)-a(z,z)\ge\delta\norm z^2,\qquad a(z,w)-p(z,w)\le\Gamma\norm z\norm w. \end{equation}
+\begin{lemma}\label{lem:visplit}\lean{IsVISolution.energy_add_le, IsVISolution.splitting_energy_le, IsVISolution.splitting_energy_sub_le_norm}
+\begin{enumerate}
+\item $J(s)+\frac12a(v-s,v-s)\le J(v)$ for every $v\in K$;
+\item if $x\in K$, $J(y)+\frac\delta2\norm{y-x}^2\le J(x)$;
+\item $J(y)-J(s)\le\frac{\Gamma^2}{2m}\norm{y-x}^2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) is the inequality for $s$, as $J(v)-J(s)=a(s,v-s)-f(v-s)+j(v)-j(s)+\frac12a(v-s,v-s)$. For (2) take $v=x$ in \eqref{eq:visplit}: with $z=y-x$, $J(y)-J(x)=a(x,z)-f(z)+j(y)-j(x)+\frac12a(z,z)\le-p(z,z)+\frac12a(z,z)$. For (3) take $v=s$: with $e=y-s$,
+$J(y)-J(s)=a(y,e)-f(e)+j(y)-j(s)-\frac12a(e,e)\le a(z,e)-p(z,e)-\frac m2\norm e^2\le\Gamma\norm z\norm e-\frac m2\norm e^2\le\frac{\Gamma^2}{2m}\norm z^2$.
+\uses{IsVISolution, energy}
+\end{proof}
+\begin{theorem}[A posteriori bound]\label{thm:visplitpost}\lean{IsVISolution.splitting_mul_norm_sub_le}
+$m\norm{y-s}\le\Gamma\norm{y-x}$.
+\end{theorem}
+\begin{proof}
+Sum \eqref{eq:visplit} with $v=s$ and the inequality for $s$ with $v=y$: $a(e,e)\le a(z,e)-p(z,e)$.
+\uses{IsVISolution}
+\end{proof}
+\begin{theorem}[Convergence]\label{thm:visplit}\lean{IsVISolution.splitting_energy_sub_le, IsVISolution.splitting_iterate}
+If $x\in K$, $J(y)-J(s)\le q\,(J(x)-J(s))$ with $q=\dfrac{\Gamma^2}{\Gamma^2+\delta m}<1$. After $n$ steps from $x_0\in K$, $\frac m2\norm{x_n-s}^2\le q^n(J(x_0)-J(s))$.
+\end{theorem}
+\begin{proof}
+By (3) and (2) of Lemma~\ref{lem:visplit}, $\delta m(J(y)-J(s))\le\frac{\delta\Gamma^2}2\norm{y-x}^2\le\Gamma^2(J(x)-J(y))$. The norm is bounded with (1).
+\uses{IsVISolution.splitting_energy_le, IsVISolution.splitting_energy_sub_le_norm, IsVISolution.splitting_energy_sub_le, IsVISolution.energy_add_le, IsVISolution, energy}
+\end{proof}
+\begin{remark}
+On the line, for $K=V$ and $j=0$, the error is multiplied by $1-a/p$ and $q=(1-a/p)^2$ is the exact factor. The method contains the gradient method with projection and, for $j\ne0$, the one with proximal points. The argument, a bound of the error with the last correction and a
+sufficient decrease, is the one of \cite{LT93} for descent methods.
+\end{remark}
+
+\subsection*{The obstacle problem for matrices}
+\begin{definition}\lean{IsComplementary}
+Let $A$ be a matrix, $b$ the load and $\psi$ the obstacle. $u$ solves the complementarity problem if $u\ge\psi$, $Au\ge b$ and at every $i$ one has $(Au)_i=b_i$ or $u_i=\psi_i$.
+\end{definition}
+\begin{theorem}[Complementarity]\label{thm:complementarity}\lean{isComplementary_iff}
+$u$ solves the complementarity problem if and only if $u\ge\psi$ and $(Au-b)\cdot(v-u)\ge0$ for all $v\ge\psi$.
+\end{theorem}
+\begin{proof}
+If $u$ solves the problem, all the terms of the sum are nonnegative. Conversely $v=u+e_i$ gives $(Au)_i\ge b_i$, and $v=u+(\psi_i-u_i)e_i$ gives $((Au)_i-b_i)(\psi_i-u_i)\ge0$: both factors cannot be different from zero.
+\uses{IsComplementary}
+\mathlib{Function.update, dotProduct_single}
+\end{proof}
+\begin{theorem}[Comparison]\label{thm:obstaclecomparison}\lean{IsComplementary.le_of_supersolution, IsComplementary.eq}
+Let $A$ be an M-matrix and $u$ a solution. If $w\ge\psi$ and $Aw\ge b$, then $u\le w$. In particular the solution is unique, and it grows with $b$ and $\psi$.
+\end{theorem}
+\begin{proof}
+If $u_i>w_i$, then $u_i>\psi_i$ and $(Au)_i=b_i\le(Aw)_i$. Corollary~\ref{cor:mmpositive} for $u-w$ gives the result.
+\uses{IsMMatrix.nonpos_of_forall_pos, IsComplementary.le_of_supersolution, IsComplementary, IsMMatrix}
+\mathlib{Matrix.mulVec_sub}
+\end{proof}
+\begin{theorem}[Stability in the maximum norm]\label{thm:obstaclestability}\lean{IsComplementary.abs_sub_le}
+Let $A$ be an M-matrix with nonnegative row sums and $e$ with $(Ae)_i\ge1$ for all $i$. If $u$ and $u'$ are the solutions for $(b,\psi)$ and $(b',\psi')$, then
+$\abs{u_i-u'_i}\le\norm{\psi-\psi'}_\infty+\norm{b-b'}_\infty e_i$.
+\end{theorem}
+\begin{proof}
+$e\ge0$ by the maximum principle. The vector $w_i=u'_i+\norm{\psi-\psi'}_\infty+\norm{b-b'}_\infty e_i$ is above $\psi$ and $Aw\ge b'+\norm{b-b'}_\infty\ge b$: Theorem~\ref{thm:obstaclecomparison} gives $u\le w$. Exchange $u$ and $u'$.
+\uses{IsComplementary.le_of_supersolution, IsMMatrix.nonpos_of_mulVec_nonpos, IsComplementary, IsMMatrix}
+\mathlib{norm_le_pi_norm}
+\end{proof}
+\begin{definition}\lean{matrixForm, matrixForm_apply, matrixEnergy}
+$a_M(u,v)=v\cdot Mu$ on the Euclidean space, and $J(v)=\frac12v\cdot Av-b\cdot v$.
+\end{definition}
+\begin{theorem}[Existence]\label{thm:obstacleexists}\lean{existsUnique_isComplementary}
+If $A$ is symmetric positive definite, the complementarity problem has exactly one solution for all $b$ and $\psi$.
+\end{theorem}
+\begin{proof}
+Corollary~\ref{cor:lionsstamp} on the closed convex set $\{v\ge\psi\}$ and Theorem~\ref{thm:complementarity}.
+\uses{lions_stampacchia, isComplementary_iff, exists_pos_mul_norm_sq_le, matrixForm, matrixForm_apply}
+\mathlib{convex_Ici, isClosed_Ici}
+\end{proof}
+\begin{definition}[SOR with projection]\lean{IsProjectedSORStep}
+Let $K_i\subseteq\mathbb R$ for every $i$. The step $x\mapsto y$ has $y_i\in K_i$ and, for all $t\in K_i$,
+\[\Bigl(\frac{a_{ii}}\omega(y_i-x_i)+\sum_{j<i}a_{ij}y_j+\sum_{j\ge i}a_{ij}x_j-b_i\Bigr)(t-y_i)\ge0.\]
+\end{definition}
+\begin{lemma}\label{lem:psor}\lean{isProjectedSORStep_univ_iff, isProjectedSORStep_Ici_iff, exists_projectedSORStep}
+\begin{enumerate}
+\item If $K_i=\mathbb R$ for all $i$ and $\omega\ne0$, the step is the one of SOR;
+\item if $K_i=[\psi_i,\infty)$, $a_{ii}>0$ and $\omega>0$, then
+$y_i=\max\bigl(\psi_i,\,x_i-\frac\omega{a_{ii}}(\sum_{j<i}a_{ij}y_j+\sum_{j\ge i}a_{ij}x_j-b_i)\bigr)$;
+\item if the sets $K_i$ are closed, convex, not empty, $a_{ii}>0$ and $\omega>0$, the step exists for every $x$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+The inequality says that $y_i$ is the projection on $K_i$ of the value in the maximum. In (1) the first factor is zero. In (3) the components are found in order, each one with the previous ones.
+\uses{IsProjectedSORStep, IsSORStep}
+\mathlib{exists_norm_eq_iInf_of_complete_convex, norm_eq_iInf_iff_real_inner_le_zero, WellFounded.fix_eq}
+\end{proof}
+\begin{theorem}[Convergence of SOR with projection]\label{thm:psor}\lean{IsProjectedSORStep.energy_sub_le, exists_projectedSOR_energy_le}
+Let $A$ be symmetric, $v\cdot Av\ge m\abs v^2$, $a_{ii}\ge d$, with $m,d>0$, $0<\omega<2$ and $\abs{(A-P)z}\le\Gamma\abs z$, where $P=D/\omega+L$. Let $x_i,s_i\in K_i$ and let $s$ solve the inequality $(As-b)\cdot(v-s)\ge0$ for all $v\in\prod_iK_i$. Then
+\[J(y)-J(s)\le\frac{\Gamma^2}{\Gamma^2+(\frac2\omega-1)dm}\,\bigl(J(x)-J(s)\bigr).\]
+For $A$ symmetric positive definite there is a factor $q<1$ which depends on $A$ and $\omega$, and not on the load nor on the sets.
+\end{theorem}
+\begin{proof}
+The sum on $i$ of the inequalities of the step is \eqref{eq:visplit} for $p=a_P$ on $K=\prod_iK_i$ with $j=0$. As $2z\cdot Pz-z\cdot Az=(\frac2\omega-1)\sum_ia_{ii}z_i^2$, \eqref{eq:visplitconst} holds with $\delta=(\frac2\omega-1)d$: apply Theorem~\ref{thm:visplit}. For the second part $m$ is the minimum on the unit sphere, $d=\min_ia_{ii}$ and $\Gamma=\norm{A-P}$.
+\uses{IsVISolution.splitting_energy_sub_le, two_mul_dotProduct_sorSplitting, IsProjectedSORStep.energy_sub_le, exists_pos_mul_norm_sq_le, matrixForm, matrixForm_apply, matrixEnergy, IsProjectedSORStep, sorSplitting, strictLower}
+\mathlib{real_inner_le_norm, Matrix.PosDef.diag_pos, Finite.exists_min, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{remark}
+For $A=\begin{psmallmatrix}2&-1\\-1&2\end{psmallmatrix}$ and $\omega=1$ the factor is $\frac13$. The method is in \cite{Cry71}; convergence for quadratic functionals on products of Hilbert spaces is in \cite{CG73} and \cite[Section V.5]{Glowinski}, without a rate. A linear rate for
+descent methods is in \cite{LT92}.
+\end{remark}
 
 \subsection*{Approximation}
 Let $u_h\in K_h$ be the solution on another convex set $K_h$, with another term $j_h$. Usually $K_h$ is in a subspace $V_h$, and the constraint holds only in the nodes: $K_h\not\subseteq K$.
@@ -5551,7 +5665,7 @@ The theory with multipliers starts with \cite{Babuska73} and \cite{Brezzi74}. Th
 
 \subsection*{Lagrangian and constrained minimization}
 Let $a$ be symmetric with $a(v,v)\ge0$ on the whole $V$.
-\begin{definition}\lean{energy, lagrangian}
+\begin{definition}\label{def:energy}\lean{energy, lagrangian}
 $J(v)=\frac12a(v,v)-f(v)$ and $\mathcal L(v,q)=J(v)+b(v,q)-g(q)$.
 \end{definition}
 \begin{lemma}\lean{energy_add, eq_zero_of_forall_le_sq, energy_le_iff}
@@ -7606,5 +7720,9 @@ Theorem 15.6.
 \bibitem{vL74} B.~van Leer, Towards the ultimate conservative difference scheme. II. Monotonicity and conservation combined in a second-order scheme, \emph{J. Comput. Phys.} 14 (1974), 361--370, doi:10.1016/0021-9991(74)90019-9.
 \bibitem{vL77} B.~van Leer, Towards the ultimate conservative difference scheme. IV. A new approach to numerical convection, \emph{J. Comput. Phys.} 23 (1977), 276--299, doi:10.1016/0021-9991(77)90095-X.
 \bibitem{Roe85} P.~L.~Roe, Some contributions to the modeling of discontinuous flows, \emph{Lect. Notes Appl. Math.} 22 (1985), 163--193.
+\bibitem{Cry71} C.~W.~Cryer, The solution of a quadratic programming problem using systematic overrelaxation, \emph{SIAM J. Control} 9 (1971), 385--392, doi:10.1137/0309028.
+\bibitem{CG73} J.~C\'ea, R.~Glowinski, Sur des m\'ethodes d'optimisation par relaxation, \emph{Rev. fran\c{c}aise autom. inform. rech. op\'er. Math.} 7 (1973), 5--31, doi:10.1051/m2an/197307R300051.
+\bibitem{LT92} Z.-Q.~Luo, P.~Tseng, On the linear convergence of descent methods for convex essentially smooth minimization, \emph{SIAM J. Control Optim.} 30 (1992), 408--425, doi:10.1137/0330025.
+\bibitem{LT93} Z.-Q.~Luo, P.~Tseng, Error bounds and convergence analysis of feasible descent methods: a general approach, \emph{Ann. Oper. Res.} 46--47 (1993), 157--178, doi:10.1007/BF02096261.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}
