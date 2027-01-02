@@ -44,11 +44,15 @@ structure IsHermiteInterpolant (z : Multiset K) (c : K → ℕ → K) (p : K[X])
 
 variable {z : Multiset K} {c : K → ℕ → K} {p q : K[X]}
 
-/-- The derivatives of order less than the multiplicity are zero at the nodes. -/
-theorem eval_iterate_derivative_prod_X_sub_C {y : K} {j : ℕ} (hj : j < z.count y) :
-    (derivative^[j] (z.map fun a => X - C a).prod).eval y = 0 := by
-  refine isRoot_iterate_derivative_of_lt_rootMultiplicity ?_
-  rwa [← count_roots, roots_multiset_prod_X_sub_C]
+/-- The derivatives of order less than the multiplicity of the nodes are zero for the multiples of
+the nodal polynomial. -/
+theorem eval_iterate_derivative_eq_zero_of_dvd (h : (z.map fun a => X - C a).prod ∣ p) {y : K}
+    {j : ℕ} (hj : j < z.count y) : (derivative^[j] p).eval y = 0 := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  refine isRoot_iterate_derivative_of_lt_rootMultiplicity (hj.trans_le ?_)
+  have h1 := Multiset.count_le_of_le y (roots.le_of_dvd hp h)
+  rwa [roots_multiset_prod_X_sub_C, count_roots] at h1
 
 variable [CharZero K]
 
@@ -110,6 +114,18 @@ theorem isHermiteInterpolant_hermiteInterpolant (z : Multiset K) (c : K → ℕ 
     IsHermiteInterpolant z c (hermiteInterpolant z c) :=
   (exists_isHermiteInterpolant z c).choose_spec
 
+/-- The interpolant depends only on the data at the nodes. -/
+theorem hermiteInterpolant_congr {d : K → ℕ → K} (h : ∀ y, ∀ j < z.count y, c y j = d y j) :
+    hermiteInterpolant z c = hermiteInterpolant z d :=
+  have h1 := isHermiteInterpolant_hermiteInterpolant z c
+  IsHermiteInterpolant.unique ⟨h1.degree_lt, fun y j hj => (h1.eval_eq y j hj).trans (h y j hj)⟩
+    (isHermiteInterpolant_hermiteInterpolant z d)
+
+/-- A polynomial of degree less than the number of the nodes is its own interpolant. -/
+theorem hermiteInterpolant_eval (h : p.degree < Multiset.card z) :
+    hermiteInterpolant z (fun y j => (derivative^[j] p).eval y) = p :=
+  (isHermiteInterpolant_hermiteInterpolant z _).unique ⟨h, fun _ _ _ => rfl⟩
+
 /-! ### Divided differences -/
 
 /-- **Divided difference**: the last coefficient of the interpolant. -/
@@ -142,7 +158,7 @@ theorem hermiteInterpolant_cons (y : K) (z : Multiset K) (c : K → ℕ → K) :
         exact_mod_cast hm))
       rw [h1, coeff_eq_zero_of_natDegree_lt (hω.trans_lt hm), mul_zero, sub_zero]
   · rw [iterate_derivative_sub, iterate_derivative_C_mul, eval_sub, eval_mul, eval_C,
-      eval_iterate_derivative_prod_X_sub_C hj, mul_zero, sub_zero]
+      eval_iterate_derivative_eq_zero_of_dvd dvd_rfl hj, mul_zero, sub_zero]
     exact hp.eval_eq a j (hj.trans_le (Multiset.count_le_count_cons a y z))
 
 theorem hermiteInterpolant_zero (c : K → ℕ → K) : hermiteInterpolant 0 c = 0 :=
@@ -314,11 +330,11 @@ theorem exists_divDiff_eq {n : ℕ} {f : ℝ → ℝ} (hf : ContDiff ℝ n f) {a
   -- the derivative of order `n` of `p` is constant
   have h1 : derivative^[n] p = C (n.factorial * p.coeff n) := by
     ext k
-    rw [coeff_iterate_derivative, coeff_C]
-    split_ifs with hk
-    · rw [hk, zero_add, Nat.descFactorial_self, nsmul_eq_mul]
-    · rw [coeff_eq_zero_of_degree_lt (hp.degree_lt.trans_le (by rw [hn]; norm_cast; omega)),
-        smul_zero]
+    rw [coeff_iterate_derivative]
+    rcases eq_or_ne k 0 with rfl | hk
+    · rw [coeff_C_zero, zero_add, Nat.descFactorial_self, nsmul_eq_mul]
+    · rw [coeff_C_of_ne_zero hk, coeff_eq_zero_of_degree_lt
+        (hp.degree_lt.trans_le (by rw [hn]; norm_cast; omega)), smul_zero]
   rw [hg n le_rfl, h1, eval_C, sub_eq_zero] at h
   have hfac : (n.factorial : ℝ) ≠ 0 := by positivity
   rw [h, mul_div_cancel_left₀ _ hfac, divDiff, hn, Nat.add_sub_cancel]

@@ -53,17 +53,17 @@ theorem eq_of_edges {p : κ → X} {g g' : X →L[ℝ] X →L[ℝ] ℝ} (hg : �
     have s4' := hg' (p j) (p l)
     simp only [map_sub, _root_.sub_apply] at e1 e2 e3 e4 ⊢
     linarith
-  induction hu, hv using Submodule.span_induction₂ with
-  | mem_mem u v hu hv =>
+  induction hu, hv using Submodule.span_induction₂
+  · next u v hu hv =>
     obtain ⟨_, ⟨i, rfl⟩, _, ⟨j, rfl⟩, rfl⟩ := hu
     obtain ⟨_, ⟨k, rfl⟩, _, ⟨l, rfl⟩, rfl⟩ := hv
     exact h1 i j k l
-  | zero_left v _ => simp
-  | zero_right u _ => simp
-  | add_left u v w _ _ _ h h' => simp only [map_add, _root_.add_apply, h, h']
-  | add_right u v w _ _ _ h h' => simp only [map_add, h, h']
-  | smul_left r u v _ _ h => simp only [map_smul, _root_.smul_apply, h]
-  | smul_right r u v _ _ h => simp only [map_smul, h]
+  · simp
+  · simp
+  · next h h' => simp only [map_add, _root_.add_apply, h, h']
+  · next h h' => simp only [map_add, h, h']
+  · next h => simp only [map_smul, _root_.smul_apply, h]
+  · next h => simp only [map_smul, h]
 
 variable [FiniteDimensional ℝ X] [Fintype ι]
 

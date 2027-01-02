@@ -114,9 +114,12 @@ theorem quadExact_of_pow {ι : Type*} {L : ℝ[X] →ₗ[ℝ] ℝ} {s : Finset �
     (h : ∀ n < N, L (X ^ n) = ∑ i ∈ s, w i * v i ^ n) : QuadExact L s v w N := fun p hp => by
   by_cases h0 : p = 0
   · simp [h0]
-  have h1 (x : ℝ) := eval_eq_sum_range' ((natDegree_lt_iff_degree_lt h0).2 hp) x
-  simp only [h1]
-  conv_lhs => rw [p.as_sum_range_C_mul_X_pow' ((natDegree_lt_iff_degree_lt h0).2 hp)]
+  have h1 := p.as_sum_range_C_mul_X_pow' ((natDegree_lt_iff_degree_lt h0).2 hp)
+  have h2 (x : ℝ) : p.eval x = ∑ n ∈ range N, p.coeff n * x ^ n := by
+    conv_lhs => rw [h1]
+    simp [eval_finsetSum]
+  simp only [h2]
+  conv_lhs => rw [h1]
   simp only [map_sum, ← smul_eq_C_mul, map_smul, smul_eq_mul, mul_sum]
   rw [sum_comm]
   refine sum_congr rfl fun n hn => ?_

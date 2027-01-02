@@ -1918,8 +1918,8 @@ repeated factors. The data are numbers $c_{y,j}$; the data of a function $f$ are
 Let $K$ be a field. The polynomial $p\in K[x]$ \emph{interpolates} the data $c$ at the nodes $z$ if $\deg p<N$ and $p^{(j)}(y)=c_{y,j}$ for
 every $y\in z$ and $j<m_y$.
 \end{definition}
-\begin{lemma}\lean{eval_iterate_derivative_prod_X_sub_C}
-$\omega_z^{(j)}(y)=0$ for $j<m_y$.
+\begin{lemma}\lean{eval_iterate_derivative_eq_zero_of_dvd}
+If $\omega_z$ divides $p$, then $p^{(j)}(y)=0$ for $j<m_y$.
 \end{lemma}
 \begin{proof}
 The multiplicity of the root $y$ of $\omega_z$ is $m_y$.
@@ -1945,8 +1945,9 @@ Let $K$ have characteristic zero.
 $H_z$ is the polynomial that interpolates $c$ at $z$. The \emph{divided difference} $c[z]$ is its coefficient of degree $N-1$.
 \uses{exists_isHermiteInterpolant}
 \end{definition}
-\begin{lemma}\lean{isHermiteInterpolant_hermiteInterpolant, hermiteInterpolant_zero}
-$H_z$ interpolates $c$ at $z$. Without nodes it is zero.
+\begin{lemma}\lean{isHermiteInterpolant_hermiteInterpolant, hermiteInterpolant_zero, hermiteInterpolant_congr, hermiteInterpolant_eval}
+$H_z$ interpolates $c$ at $z$. Without nodes it is zero. It depends only on $c_{y,j}$ for $j<m_y$, and for the data of a polynomial $p$
+with $\deg p<N$ it is $p$.
 \end{lemma}
 \begin{proof}
 By definition, and by uniqueness.
@@ -1961,7 +1962,7 @@ Hence, for nodes $x_0,\dots,x_{n-1}$, equal or not,
 \begin{proof}
 $\omega_z$ is monic of degree $N$, so $H_{z,y}-c[z,y]\,\omega_z$ has degree less than $N$. Its data at $z$ are $c$, because the ones of
 $\omega_z$ are zero: by uniqueness it is $H_z$. Then induction on $n$.
-\uses{hermiteInterpolant, divDiff, isHermiteInterpolant_hermiteInterpolant, IsHermiteInterpolant.unique, eval_iterate_derivative_prod_X_sub_C, hermiteInterpolant_cons, hermiteInterpolant_zero}
+\uses{hermiteInterpolant, divDiff, isHermiteInterpolant_hermiteInterpolant, IsHermiteInterpolant.unique, eval_iterate_derivative_eq_zero_of_dvd, hermiteInterpolant_cons, hermiteInterpolant_zero}
 \mathlib{Polynomial.monic_multisetProd_X_sub_C, Polynomial.natDegree_multiset_prod_X_sub_C_eq_card}
 \end{proof}
 \begin{theorem}[Recursion]\lean{sub_mul_divDiff_cons_cons, divDiff_singleton, divDiff_finset}
@@ -1984,6 +1985,23 @@ For every $x$, also if it is a node, $c_{x,0}-H_z(x)=c[z,x]\,\omega_z(x)$.
 Newton's form with the new node $x$, evaluated in $x$.
 \uses{hermiteInterpolant, divDiff, hermiteInterpolant_cons, isHermiteInterpolant_hermiteInterpolant}
 \mathlib{Polynomial.eval_multiset_prod}
+\end{proof}
+\begin{definition}\lean{mulData}
+The product of the data $c$ and $d$ has the values $(cd)_{y,j}=\sum_{i\le j}\binom jic_{y,j-i}\,d_{y,i}$.
+\end{definition}
+\begin{theorem}[Leibniz's formula]\lean{hermiteInterpolant_range_last, divDiff_mulData, divDiff_mulData_X_sub_C}
+For nodes $x_0,\dots,x_n$, equal or not,
+\[(cd)[x_0,\dots,x_n]=\sum_{i=0}^nc[x_0,\dots,x_i]\,d[x_i,\dots,x_n].\]
+If $c$ are the data of $y\mapsto y-b$ and $n\ge1$, then $(cd)[x_0,\dots,x_n]=(x_0-b)\,d[x_0,\dots,x_n]+d[x_1,\dots,x_n]$.
+\end{theorem}
+\begin{proof}
+Newton's form with the nodes from the first to the last one for $c$, and from the last to the first one for $d$:
+\[H^c=\sum_ic[x_0,\dots,x_i]\,A_i,\quad A_i=\prod_{j<i}(x-x_j),\qquad H^d=\sum_kd[x_k,\dots,x_n]\,B_k,\quad B_k=\prod_{j>k}(x-x_j).\]
+If $k<i$, $\omega_z$ divides $A_iB_k$. So $H^cH^d$ and the sum of the products with $i\le k$ have the same data at $z$, which are $cd$. The
+terms of this sum have degree $i+n-k\le n$: it is the interpolant of $cd$, and its coefficient of degree $n$ is the sum for $i=k$. A linear
+function has the divided differences $x_0-b$, $1$, $0$, $0$, \dots
+\uses{hermiteInterpolant, divDiff, mulData, hermiteInterpolant_range, hermiteInterpolant_cons, hermiteInterpolant_range_last, isHermiteInterpolant_hermiteInterpolant, IsHermiteInterpolant.unique, eval_iterate_derivative_eq_zero_of_dvd, divDiff_mulData, divDiff_singleton, hermiteInterpolant_eval}
+\mathlib{Polynomial.iterate_derivative_mul, Polynomial.Monic.natDegree_mul, Polynomial.natDegree_prod_of_monic}
 \end{proof}
 
 \subsection*{Errors}
@@ -2172,12 +2190,12 @@ knot any more.
 The family $1,x,\dots,x^{k+1}$ and $(x-t)_+^{k+1}$ for $t\in T$.
 \end{definition}
 \begin{lemma}\lean{eq_zero_of_add_sum_truncPow}
-If $p(x)+\sum_{t\in T}c_t(x-t)_+^{k+1}=0$ for all $x$, then $p=0$ and $c_t=0$ for all $t$.
+Let $T\subset(a,b)$. If $p(x)+\sum_{t\in T}c_t(x-t)_+^{k+1}=0$ for all $x\in[a,b)$, then $p=0$ and $c_t=0$ for all $t$.
 \end{lemma}
 \begin{proof}
 Before the first knot only $p$ is left, and a polynomial with infinitely many zeros is zero. If
-some $c_t\ne0$, let $a$ be the first such knot and $b$ the following knot, or $a+1$: at $b$ the sum is
-$c_a(b-a)^{k+1}\ne0$.
+some $c_t\ne0$, let $\tau$ be the first such knot and $\sigma$ a point between $\tau$ and the following knot, or $b$: at $\sigma$ the sum is
+$c_\tau(\sigma-\tau)^{k+1}\ne0$.
 \uses{truncPow, truncPow_of_le, truncPow_of_ge}
 \mathlib{Polynomial.eq_zero_of_infinite_isRoot, Finset.exists_min_image}
 \end{proof}
@@ -2334,6 +2352,179 @@ $\abs{h_ie'''(t)-(E_{i+1}-E_i)}\le\frac M2((x_{i+1}-t)^2+(t-x_i)^2)\le\frac M2h_
 If $h_i\ge h/\beta$ for all $i$, the last bound is at most $\frac12(\beta+\beta^{-1})Mh$, because $r+1/r$ is decreasing on $(0,1]$.
 The constants $5/384$ and $1/24$ cannot be improved: with equal steps and $f^{(4)}=\pm M$, of alternate sign on consecutive intervals, they
 are reached in the limit of many intervals, far from the endpoints (\cite{HM76}; checked numerically in \texttt{scripts/numerics.py}).
+
+\section{B-splines}\label{sec:bsplines}
+The splines of smallest support are due to Curry and Schoenberg \cite{CS66}; Cox \cite{Cox72} and de Boor \cite{dB72} found
+the recursion used here as definition, which has no cancellation and allows repeated knots. See \cite[Ch.~IX--XI]{dB78} and
+\cite[\S 7.6.2]{QSSG}. The knots are a nondecreasing sequence $t_0\le t_1\le t_2\le\dots$
+\subsection*{Recursion, support and sign}
+\begin{definition}\lean{bspline}
+$B_{i,0}(x)=1$ for $t_i\le x<t_{i+1}$ and $0$ otherwise,
+\[B_{i,k+1}(x)=\frac{x-t_i}{t_{i+k+1}-t_i}\,B_{i,k}(x)+\frac{t_{i+k+2}-x}{t_{i+k+2}-t_{i+1}}\,B_{i+1,k}(x),\]
+where a quotient with zero denominator is zero.
+\end{definition}
+\begin{lemma}\lean{bspline_of_lt, bspline_of_ge, mem_Ico_of_bspline_ne_zero, bspline_nonneg, bspline_pos}
+$B_{i,k}\ge0$, and $B_{i,k}=0$ outside $[t_i,t_{i+k+1})$. It is positive in $(t_i,t_{i+k+1})$, and also at $t_i$ if
+$t_{i+k}=t_i$.
+\end{lemma}
+\begin{proof}
+Induction on $k$: in the support the two factors are nonnegative, and one of the two products is positive.
+\uses{bspline, bspline_of_lt, bspline_of_ge, bspline_nonneg}
+\end{proof}
+\subsection*{Marsden's identity}
+\begin{lemma}[One step of de Boor's algorithm]\lean{weights_of_bspline_ne_zero, sum_bspline_succ_smul}
+If $B_{i,k}(x)\ne0$, the numbers $\omega=\frac{x-t_i}{t_{i+k+1}-t_i}$ and $1-\omega=\frac{t_{i+k+1}-x}{t_{i+k+1}-t_i}$ are the weights of
+$x$ between $t_i$ and $t_{i+k+1}$. For $t_{k+1}\le x<t_n$ and $c_i$ in a normed space
+\[\sum_{i<n}B_{i,k+1}(x)\,c_i=\sum_{i<n}B_{i,k}(x)\,d_i,\qquad d_i=\omega_i\,c_i+(1-\omega_i)\,c_{i-1}.\]
+\end{lemma}
+\begin{proof}
+Insert the recursion and move the index in the second sum: the terms that appear or disappear are zero, because $x$ is not in
+the supports of $B_{0,k}$ and $B_{n,k}$.
+\uses{bspline, bspline_of_lt, bspline_of_ge, mem_Ico_of_bspline_ne_zero}
+\mathlib{Finset.sum_range_succ}
+\end{proof}
+\begin{theorem}[Marsden \cite{Mar70}]\label{thm:marsden}\lean{sum_bspline, sum_bspline_mul_prod}
+For $t_k\le x<t_n$ and $y\in\mathbb R$
+\[\sum_{i<n}B_{i,k}(x)=1,\qquad\sum_{i<n}B_{i,k}(x)\prod_{j=1}^k(y-t_{i+j})=(y-x)^k.\]
+\end{theorem}
+\begin{proof}
+Induction on $k$ with the lemma. The coefficients $c_i=\prod_{j=1}^{k+1}(y-t_{i+j})$ and $c_{i-1}$ have the common factor
+$\prod_{j=1}^k(y-t_{i+j})$, and the other factors are $y-t_{i+k+1}$ and $y-t_i$: their mean with the weights $\omega_i$, $1-\omega_i$ is
+$y-x$.
+\uses{bspline, sum_bspline, sum_bspline_succ_smul, weights_of_bspline_ne_zero}
+\end{proof}
+\begin{corollary}[Moments]\lean{sum_range_succ_knots, sum_bspline_mul_sum, sum_bspline_mul_sum_sq}
+Let $S_i=\sum_{j=1}^kt_{i+j}$ and $Q_i=\sum_{j=1}^kt_{i+j}^2$. For $t_k\le x<t_n$
+\[\sum_{i<n}B_{i,k}(x)\,S_i=kx,\qquad\sum_{i<n}B_{i,k}(x)\,(S_i^2-Q_i)=k(k-1)x^2.\]
+\end{corollary}
+\begin{proof}
+They are two coefficients of Marsden's identity as polynomials in $y$; directly, the same induction.
+\uses{sum_bspline, sum_bspline_succ_smul, weights_of_bspline_ne_zero, sum_range_succ_knots, sum_bspline_mul_sum}
+\end{proof}
+\begin{theorem}[Convex hull]\lean{sum_bspline_smul_mem}
+Let $t_k\le x<t_n$. If $c_i$ is in the convex set $C$ for every $i<n$ with $x\in[t_i,t_{i+k+1})$, then $\sum_{i<n}B_{i,k}(x)\,c_i\in C$.
+\end{theorem}
+\begin{proof}
+The weights are nonnegative with sum one, and zero for the other indices.
+\uses{bspline, bspline_nonneg, sum_bspline, mem_Ico_of_bspline_ne_zero}
+\mathlib{Convex.sum_mem}
+\end{proof}
+\subsection*{Basis of the space of splines}
+\begin{theorem}\lean{exists_sum_bspline_eq_eval, sum_bspline_mul_eq_truncPow, IsSpline.exists_eq_sum_bspline}
+On $[t_k,t_n)$ the polynomials of degree at most $k$ are combinations of $B_{0,k},\dots,B_{n-1,k}$. On $[t_{k+1},t_n)$
+\[(x-t_m)_+^{k+1}=\sum_{m\le i<n}B_{i,k+1}(x)\prod_{j=1}^{k+1}(t_{i+j}-t_m),\]
+and every spline of degree $k+1$ with knots among the $t_m$ is a combination of $B_{0,k+1},\dots,B_{n-1,k+1}$. The coefficients do not
+depend on $n$.
+\end{theorem}
+\begin{proof}
+The coefficient of $y^{k-r}$ in Marsden's identity represents $x^r$. For the truncated power take $y=t_m$ and $x\ge t_m$: if
+$i<m\le i+k+1$ one factor of the product is zero, and if $i+k+1<m$ then $x$ is after the support of $B_{i,k+1}$. For $x<t_m$ both sides
+are zero. A spline is a polynomial plus truncated powers.
+\uses{bspline, sum_bspline_mul_prod, bspline_of_lt, bspline_of_ge, truncPow, truncPow_of_le, truncPow_of_ge, IsSpline, isSpline_iff, exists_sum_bspline_eq_eval, sum_bspline_mul_eq_truncPow}
+\mathlib{Polynomial.as_sum_range_C_mul_X_pow', Polynomial.coeff_X_add_C_pow}
+\end{proof}
+\begin{theorem}[Curry and Schoenberg]\lean{bspline_basis, IsSpline.existsUnique_sum_bspline}
+Let $t_{k+1}<t_{k+2}<\dots<t_n$, $k+1<n$, and $T=\{t_{k+2},\dots,t_{n-1}\}$; the knots before $t_{k+1}$ and after $t_n$ can be repeated.
+On $[t_{k+1},t_n)$ the functions $B_{0,k+1},\dots,B_{n-1,k+1}$ are linearly independent, their combinations are the restrictions of
+the splines of degree $k+1$ with the knots $T$, and the coefficients of a spline are unique.
+\end{theorem}
+\begin{proof}
+The splines with the knots $T$ have dimension $\#T+k+2=n$, also as functions on $[t_{k+1},t_n)$. They are in the span of $n$ functions, so
+the two spaces are equal and the $n$ functions are independent.
+\uses{bspline, IsSpline, isSpline_iff, truncPow, eq_zero_of_add_sum_truncPow, splineSpace, finrank_splineSpace, IsSpline.exists_eq_sum_bspline, bspline_basis}
+\mathlib{LinearMap.finrank_range_add_finrank_ker, LinearMap.finrank_range_of_inj, Submodule.eq_of_le_of_finrank_eq}
+\end{proof}
+\subsection*{Divided differences}
+\begin{definition}\lean{truncData}
+For $k\in\mathbb N$ and $x\in\mathbb R$ let $g_k$ be the data of $y\mapsto(y-x)^k$ for $y>x$, with all the derivatives, and zero for $y\le x$.
+\end{definition}
+\begin{lemma}\lean{divDiff_truncData_eq_zero, truncData_succ}
+With more than $k+1$ nodes, all in $(x,\infty)$ or all in $(-\infty,x]$, $g_k[z]=0$. The data $g_{k+1}$ are the ones of the product of $y-x$
+and $g_k$.
+\end{lemma}
+\begin{proof}
+On one side of $x$ the data are the ones of a polynomial of degree at most $k$, and the divided difference is a coefficient of higher
+degree. The second claim is the rule of Leibniz.
+\uses{truncData, divDiff, mulData, hermiteInterpolant_congr, hermiteInterpolant_eval}
+\mathlib{Polynomial.iterate_derivative_mul, Polynomial.coeff_eq_zero_of_natDegree_lt}
+\end{proof}
+\begin{theorem}\lean{bspline_eq_divDiff}
+$B_{i,k}(x)=(t_{i+k+1}-t_i)\,g_k[t_i,\dots,t_{i+k+1}]$, also with repeated knots.
+\end{theorem}
+\begin{proof}
+Induction on $k$. By Leibniz's formula
+$g_{k+1}[t_i,\dots,t_{i+k+2}]=(t_i-x)\,g_k[t_i,\dots,t_{i+k+2}]+g_k[t_{i+1},\dots,t_{i+k+2}]$. Multiply by $t_{i+k+2}-t_i$ and use the recursion
+of the divided differences: it is the recursion of the B-splines. If $t_{i+k+1}=t_i$ the quotient in the recursion is zero by definition,
+and the divided difference is zero by the lemma.
+\uses{bspline, truncData, truncData_succ, divDiff, mulData, divDiff_mulData_X_sub_C, divDiff_singleton, sub_mul_divDiff_cons_cons, divDiff_truncData_eq_zero}
+\end{proof}
+\subsection*{Regularity and derivative}
+\begin{theorem}\lean{isSpline_bspline}
+If $t_i<t_{i+1}<\dots<t_{i+k+2}$, then $B_{i,k+1}$ is a spline of degree $k+1$, and so of class $C^k(\mathbb R)$.
+\end{theorem}
+\begin{proof}
+With distinct nodes the divided difference is a combination of the values of $(y-x)_+^{k+1}$ at $y=t_{i+j}$, and
+$(y-x)_+^{k+1}=(y-x)^{k+1}+(-1)^k(x-y)_+^{k+1}$.
+\uses{bspline, bspline_eq_divDiff, divDiff, divDiff_finset, truncData, truncPow, truncPow_of_le, truncPow_of_ge, IsSpline, splineSpace, mem_splineSpace, isSpline_eval, isSpline_truncPow}
+\end{proof}
+\begin{theorem}[Derivative]\lean{hasDerivWithinAt_bspline_zero, hasDerivWithinAt_bspline, hasDerivAt_bspline, hasDerivWithinAt_sum_bspline}
+At every $x$ the function $B_{i,k+1}$ has the derivative from the right
+\[(k+1)\Bigl(\frac{B_{i,k}(x)}{t_{i+k+1}-t_i}-\frac{B_{i+1,k}(x)}{t_{i+k+2}-t_{i+1}}\Bigr),\]
+with any knots. With distinct knots and $k\ge1$ it is the derivative. For $t_{k+1}\le x<t_n$ the derivative from the right of
+$\sum_{i<n}B_{i,k+1}c_i$ is $\sum_{i<n}B_{i,k}(x)\,\frac{k+1}{t_{i+k+1}-t_i}(c_i-c_{i-1})$, where the term with $i=0$ is zero.
+\end{theorem}
+\begin{proof}
+$B_{i,0}$ is constant on the right of every point. Derive the recursion and use the induction hypothesis: what is not in the claim is
+a multiple of $B_{i+1,k}$, and its coefficient is zero. For the last formula move the index in the second sum.
+\uses{bspline, bspline_of_lt, bspline_of_ge, hasDerivWithinAt_bspline_zero, hasDerivWithinAt_bspline, isSpline_bspline}
+\mathlib{HasDerivWithinAt.congr_of_eventuallyEq, UniqueDiffWithinAt.eq_deriv, HasDerivWithinAt.fun_sum}
+\end{proof}
+\subsection*{Schoenberg's operator}
+Here $k\ge1$, $f$ has values in a normed space and $t_k\le x<t_n$.
+\begin{definition}\lean{knotMean, schoenbergOp}
+$\xi_i=\frac1k\sum_{j=1}^kt_{i+j}$ and $\displaystyle V f(x)=\sum_{i<n}B_{i,k}(x)\,f(\xi_i)$.
+\end{definition}
+With the knots $0$ and $1$, each one repeated $k+1$ times, $Vf$ is the polynomial of Bernstein of degree $k$.
+\begin{lemma}\lean{sum_bspline_mul_knotMean, schoenbergOp_affine}
+$\sum_{i<n}B_{i,k}(x)\,\xi_i=x$, and $Vf=f$ if $f$ is affine.
+\end{lemma}
+\begin{proof}
+The first moment divided by $k$.
+\uses{bspline, knotMean, schoenbergOp, sum_bspline, sum_bspline_mul_sum, sum_bspline_mul_knotMean}
+\end{proof}
+\begin{theorem}[Variance]\label{thm:schoenbergvar}\lean{sum_sum_sub_sq, sum_bspline_mul_knotMean_sq}
+For $k\ge2$
+\[\sum_{i<n}B_{i,k}(x)(\xi_i-x)^2=\frac1{2k^2(k-1)}\sum_{i<n}B_{i,k}(x)\sum_{p,q=1}^k(t_{i+p}-t_{i+q})^2.\]
+\end{theorem}
+\begin{proof}
+$\sum_{p,q}(a_p-a_q)^2=2k\sum_pa_p^2-2(\sum_pa_p)^2$. With the two moments both sides are
+$\frac1{k^2}\sum_iB_{i,k}(x)S_i^2-x^2$.
+\uses{bspline, knotMean, sum_bspline, sum_bspline_mul_sum, sum_bspline_mul_sum_sq, sum_sum_sub_sq}
+\end{proof}
+\begin{corollary}\lean{sum_bspline_mul_knotMean_sq_le_of_forall, sum_sum_natCast_sub_sq, sum_bspline_mul_knotMean_sq_le, sum_bspline_mul_knotMean_sq_le_of_mem_Icc}
+Let $k\ge2$. If consecutive knots among $t_0,\dots,t_{n+k-1}$ have distance at most $h$, the variance is at most $\frac{k+1}{12}h^2$. If
+$t_1,\dots,t_{n+k-1}\in[a,b]$, it is at most $\frac{(b-a)^2}{4(k-1)}$.
+\end{corollary}
+\begin{proof}
+In the first case $\abs{t_{i+p}-t_{i+q}}\le\abs{p-q}h$ and $\sum_{p,q<k}(p-q)^2=\frac{k^2(k^2-1)}6$. In the second one, with $c=\frac{a+b}2$,
+$\sum_{p,q}(t_{i+p}-t_{i+q})^2\le2k\sum_p(t_{i+p}-c)^2\le\frac{k^2}2(b-a)^2$.
+\uses{bspline, bspline_nonneg, knotMean, sum_bspline, sum_sum_sub_sq, sum_bspline_mul_knotMean_sq, sum_bspline_mul_knotMean_sq_le_of_forall, sum_sum_natCast_sub_sq}
+\end{proof}
+\begin{theorem}[Error]\label{thm:schoenberg}\lean{norm_schoenbergOp_sub_le_variance, norm_schoenbergOp_sub_le, norm_schoenbergOp_sub_le_of_mem_Icc}
+Let $k\ge2$ and let $f'$ be Lipschitz with constant $M$ on a convex set that contains the points $\xi_i$. With the assumptions of the
+corollary
+\[\norm{Vf(x)-f(x)}\le\frac{M(k+1)}{24}h^2,\qquad\norm{Vf(x)-f(x)}\le\frac{M(b-a)^2}{8(k-1)}.\]
+\end{theorem}
+\begin{proof}
+$x$ is the mean of the points $\xi_i$ with the weights $B_{i,k}(x)$, so the error is at most $\frac M2$ times the variance.
+\uses{bspline, bspline_nonneg, knotMean, schoenbergOp, sum_bspline, sum_bspline_mul_knotMean, norm_sum_smul_sub_le, norm_schoenbergOp_sub_le_variance, sum_bspline_mul_knotMean_sq_le, sum_bspline_mul_knotMean_sq_le_of_mem_Icc}
+\end{proof}
+\begin{remark}
+The first bound is attained at every point by $f(x)=x^2$ with equispaced knots. It is false for $k=1$: $V$ is the piecewise linear
+interpolation and the constant is $\frac M8$. The second one gives the convergence with fixed knots when the degree grows. The bound
+$\frac{k+1}{12}h^2$ of the variance is due to Marsden, who has $\frac1{2k}$ in place of $\frac1{4(k-1)}$ on $[0,1]$ (\cite{Mar72}, as
+reported in \cite[(10)]{GWZ10}).
+\end{remark}
 
 \section{Quadrature}
 $f:[a,b]\to E$ is differentiable with values in a Banach space, and $f'$ is Lipschitz with constant
@@ -5820,6 +6011,13 @@ $Sw=\sum_i(\sigma_i\cdot w)\,o_i$. The functions $\lambda^L_j$ and $c\,\lambda^K
 \uses{inner_affineGrad, simplexAverage_smul, coord_linear_sub, coord_linear_eq_of_face_eq, simplexAverage_eq_of_range_eq, IsConformingMesh.volume_mul_coord, simplexAverage_congr}
 \mathlib{OrthonormalBasis.sum_repr}
 \end{proof}
+\begin{lemma}\lean{isNormalNormal_zero, IsNormalNormal.add, IsNormalNormal.smul}
+The normal-normal continuous stresses, with $g\cdot S_Kg=0$ on the faces in $\mathcal N$, are a linear space.
+\end{lemma}
+\begin{proof}
+The conditions are linear in $S$.
+\uses{IsNormalNormal}
+\end{proof}
 \begin{theorem}[Work on tangentially continuous displacements]\label{thm:normalwork}\lean{IsNormalNormal.work_eq, IsEquilibrated.simplexAverage_work, IsEquilibrated.normalWork_eq}
 Let the mesh be conforming with boundary $\mathcal D\cup\mathcal N$.
 \begin{itemize}
@@ -7666,6 +7864,7 @@ The stresses $\Sigma_h$ are symmetric, affine on each simplex and normal-normal 
 \begin{definition}\label{def:normalstressstab}\lean{normalStressSpace, affineGradient, normalStressStability}
 $\Sigma_h$ is the space of these stresses, $\nabla v$ is constant on each simplex for a piecewise affine $v$, and for $d\ge2$
 \[ C_\gamma=\gamma\,\frac{d+1}{d-1}\sqrt{(d+1)^4+9d(d+1)(1+\gamma)^2} . \]
+\uses{isNormalNormal_zero, IsNormalNormal.add, IsNormalNormal.smul}
 \end{definition}
 \begin{lemma}\label{lem:faceweight}\lean{sum_sq_norm_affineGrad, faceWeight_le, exists_affine_normalJump, sum_abs_normalJump_le}
 $\sum_i\abs{\nabla\lambda_i}^2=\sum_{k,i}(\partial_{o_k}\lambda_i)^2$. If $d\ge2$ then $\eta_p\le(1+\gamma)\abs{g_p}$. If $v$ is affine on each simplex then $J_p(v)$ is the restriction of an affine function, and with the sum on the vertices $a$ of $F_p$
@@ -8646,5 +8845,11 @@ Theorem 15.6.
 \bibitem{WE91} D. S. Watkins, L. Elsner, \emph{Convergence of algorithms of decomposition type for the eigenvalue problem}, Linear Algebra Appl. 143 (1991), 19--47, doi:10.1016/0024-3795(91)90004-G.
 \bibitem{Her78} C. Hermite, \emph{Sur la formule d'interpolation de Lagrange}, J. Reine Angew. Math. 84 (1878), 70--79, doi:10.1515/crll.1878.84.70.
 \bibitem{Mar85} A. Markoff, \emph{Sur la m\'ethode de Gauss pour le calcul approch\'e des int\'egrales}, Math. Ann. 25 (1885), no. 3, 427--432, doi:10.1007/BF01443287.
+\bibitem{CS66} H. B. Curry, I. J. Schoenberg, \emph{On P\'olya frequency functions IV: the fundamental spline functions and their limits}, J. Analyse Math. 17 (1966), no. 1, 71--107, doi:10.1007/BF02788653.
+\bibitem{Cox72} M. G. Cox, \emph{The numerical evaluation of B-splines}, IMA J. Appl. Math. 10 (1972), no. 2, 134--149, doi:10.1093/imamat/10.2.134.
+\bibitem{dB72} C. de Boor, \emph{On calculating with B-splines}, J. Approx. Theory 6 (1972), no. 1, 50--62, doi:10.1016/0021-9045(72)90080-9.
+\bibitem{Mar70} M. J. Marsden, \emph{An identity for spline functions with applications to variation-diminishing spline approximation}, J. Approx. Theory 3 (1970), no. 1, 7--49, doi:10.1016/0021-9045(70)90058-4.
+\bibitem{Mar72} M. J. Marsden, \emph{On uniform spline approximation}, J. Approx. Theory 6 (1972), no. 3, 249--253, doi:10.1016/0021-9045(72)90056-1.
+\bibitem{GWZ10} H. Gonska, M. Wozniczka, F. Zeilfelder, \emph{A note on approximation properties of derivatives of Schoenberg splines}, Mathematica (Cluj) 52 (75) (2010), no. 1, 15--29.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

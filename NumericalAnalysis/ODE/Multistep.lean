@@ -324,7 +324,10 @@ theorem hasMultistepOrder_one_iff (hq : q.natDegree ≤ p.natDegree) :
   have h1 : p.derivative.eval 1 = ∑ i ∈ range (p.natDegree + 1), p.coeff i * (i : ℝ) := by
     rw [derivative_eval, sum_over_range _ (by simp)]
     simp
-  rw [h1, eval_eq_sum_range, eval_eq_sum_range' (Nat.lt_succ_of_le hq)]
+  have h2 : q.eval 1 = ∑ i ∈ range (p.natDegree + 1), q.coeff i * 1 ^ i := by
+    conv_lhs => rw [q.as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le hq)]
+    simp [eval_finsetSum]
+  rw [h1, h2, eval_eq_sum_range]
   constructor
   · intro h
     exact ⟨by simpa using h 0 zero_le_one, by simpa using h 1 le_rfl⟩

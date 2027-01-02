@@ -233,7 +233,9 @@ theorem midpoint_error {a h M : ℝ} {N : ℕ} {g : ℕ → ℝ → ℝ} {u : �
     ∀ n < 2 + N, |g 0 (n * h) - u n| ≤
       N * h * (M * h ^ 2 * (7 / 3)) * Real.exp (N * h * (2 * |a|)) := by
   have hq : ∀ i, (C 2 * X : ℝ[X]).coeff i = if i = 1 then 2 else 0 := fun i => by
-    simp [coeff_X]
+    rcases eq_or_ne i 1 with rfl | h
+    · simp
+    · rw [coeff_C_mul, coeff_X_of_ne_one h, mul_zero, ite_eq_right h]
   intro n hn
   have h2 := midpoint_zeroStable.convergence (quad_monic _ _) (by rw [quad_natDegree]; norm_num)
     midpoint_order (f := fun _ v => a * v) (g := g) (u := u) (t₀ := 0) (h := h) (Λ := |a|) (M := M)

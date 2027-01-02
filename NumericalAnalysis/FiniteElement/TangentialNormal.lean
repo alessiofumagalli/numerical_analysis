@@ -42,25 +42,10 @@ def normalStressSpace (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓝 : Set
     Submodule ℝ (𝒯 → V →ᵃ[ℝ] V →L[ℝ] V) where
   carrier := {S | (∀ K x, ContinuousLinearMap.adjoint (S K x) = S K x) ∧
     IsNormalNormal b 𝓝 fun K => S K}
-  add_mem' {S T} hS hT := by
-    have h : ∀ K x, (S + T) K x = S K x + T K x := fun _ _ => rfl
-    refine ⟨fun K x => by rw [h, map_add, hS.1, hT.1], ⟨fun K L i j hf x hx => ?_,
-      fun K i hf x hx => ?_⟩⟩
-    · simp only [h, _root_.add_apply, inner_add_right, hS.2.normal K L i j hf x hx,
-        hT.2.normal K L i j hf x hx]
-    · simp only [h, _root_.add_apply, inner_add_right, hS.2.normal_eq_zero K i hf x hx,
-        hT.2.normal_eq_zero K i hf x hx, add_zero]
-  zero_mem' := by
-    have h : ∀ K x, (0 : 𝒯 → V →ᵃ[ℝ] V →L[ℝ] V) K x = 0 := fun _ _ => rfl
-    exact ⟨fun K x => by rw [h, map_zero], ⟨fun K L i j _ x _ => by simp only [h],
-      fun K i _ x _ => by simp only [h, _root_.zero_apply, inner_zero_right]⟩⟩
-  smul_mem' c S hS := by
-    have h : ∀ K x, (c • S) K x = c • S K x := fun _ _ => rfl
-    refine ⟨fun K x => by rw [h, map_smulₛₗ, hS.1]; rfl, ⟨fun K L i j hf x hx => ?_,
-      fun K i hf x hx => ?_⟩⟩
-    · simp only [h, _root_.smul_apply, real_inner_smul_right, hS.2.normal K L i j hf x hx]
-    · simp only [h, _root_.smul_apply, real_inner_smul_right, hS.2.normal_eq_zero K i hf x hx,
-        mul_zero]
+  add_mem' hS hT := ⟨fun K x => (map_add _ _ _).trans (congrArg₂ _ (hS.1 K x) (hT.1 K x)),
+    hS.2.add hT.2⟩
+  zero_mem' := ⟨fun _ _ => map_zero _, isNormalNormal_zero b 𝓝⟩
+  smul_mem' c _ hS := ⟨fun K x => (map_smulₛₗ _ c _).trans (congrArg _ (hS.1 K x)), hS.2.smul c⟩
 
 /-- The gradient of a piecewise affine displacement. -/
 noncomputable def affineGradient (v : 𝒯 → V →ᵃ[ℝ] V) (K : 𝒯) (_ : V) : V →L[ℝ] V :=

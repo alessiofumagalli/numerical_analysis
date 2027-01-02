@@ -14,13 +14,17 @@ public import NumericalAnalysis.Analysis.Matrix.QRIteration
 public import NumericalAnalysis.Analysis.RichardsonExtrapolation
 public import NumericalAnalysis.Analysis.SymmetricDerivative
 public import NumericalAnalysis.Analysis.Taylor
+public import NumericalAnalysis.Approximation.BSpline
+public import NumericalAnalysis.Approximation.BSplineBasis
 public import NumericalAnalysis.Approximation.CubicSpline
 public import NumericalAnalysis.Approximation.CubicSplineError
+public import NumericalAnalysis.Approximation.DividedDifferences
 public import NumericalAnalysis.Approximation.Hermite
 public import NumericalAnalysis.Approximation.HermiteInterpolation
 public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation
+public import NumericalAnalysis.Approximation.SchoenbergOperator
 public import NumericalAnalysis.Approximation.Spline
 public import NumericalAnalysis.FiniteDifference.EnergyIdentity
 public import NumericalAnalysis.FiniteDifference.ExponentialFitting

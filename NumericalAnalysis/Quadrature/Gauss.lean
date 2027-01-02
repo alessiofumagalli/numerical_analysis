@@ -196,7 +196,10 @@ theorem exists_gauss_quadrature (hL : ∀ p : ℝ[X], p ≠ 0 → 0 < L (p * p))
       have := (le_degree_of_mem_supp i hi).trans_lt hp
       exact_mod_cast this
     conv_lhs => rw [p.as_sum_support_C_mul_X_pow, map_sum]
-    simp only [eval_eq_sum, Polynomial.sum, mul_sum]
+    have h2 : ∀ y, p.eval y = ∑ i ∈ p.support, p.coeff i * y ^ i := fun y => by
+      conv_lhs => rw [p.as_sum_support_C_mul_X_pow]
+      simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X]
+    simp only [h2, mul_sum]
     rw [sum_comm]
     refine sum_congr rfl fun i hi => ?_
     rw [← smul_eq_C_mul, map_smul, hX i (hdeg i hi), smul_eq_mul, mul_sum]

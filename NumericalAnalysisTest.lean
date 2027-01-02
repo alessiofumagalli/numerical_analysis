@@ -1,5 +1,6 @@
 module -- shake: keep-all -- deprecated_module: ignore
 
+public import NumericalAnalysisTest.BSplines
 public import NumericalAnalysisTest.BrokenSpaces
 public import NumericalAnalysisTest.Complexes
 public import NumericalAnalysisTest.Control

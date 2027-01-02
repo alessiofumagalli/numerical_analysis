@@ -242,15 +242,27 @@ theorem isSpline_iff {k : ℕ} {T : Finset ℝ} {s : ℝ → ℝ} : IsSpline k T
 noncomputable def splineBasis (k : ℕ) (T : Finset ℝ) : Fin (k + 2) ⊕ T → ℝ → ℝ :=
   Sum.elim (fun i x => x ^ (i : ℕ)) fun t => truncPow (k + 1) t
 
-/-- A combination of truncated powers and of a polynomial vanishes only if all its terms do. -/
-theorem eq_zero_of_add_sum_truncPow {k : ℕ} {T : Finset ℝ} {p : ℝ[X]} {c : ℝ → ℝ}
-    (h : ∀ x, p.eval x + ∑ t ∈ T, c t * truncPow (k + 1) t x = 0) : p = 0 ∧ ∀ t ∈ T, c t = 0 := by
+/-- A combination of truncated powers and of a polynomial vanishes on an interval that contains the
+knots only if all its terms do. -/
+theorem eq_zero_of_add_sum_truncPow {k : ℕ} {T : Finset ℝ} {p : ℝ[X]} {c : ℝ → ℝ} {a b : ℝ}
+    (hab : a < b) (hT : ∀ t ∈ T, t ∈ Set.Ioo a b)
+    (h : ∀ x ∈ Set.Ico a b, p.eval x + ∑ t ∈ T, c t * truncPow (k + 1) t x = 0) :
+    p = 0 ∧ ∀ t ∈ T, c t = 0 := by
+  -- after each point, before `b`, there is an interval without knots
+  have hnext : ∀ y ∈ Set.Ico a b, ∃ z ∈ Set.Ioo y b, ∀ t ∈ T, y < t → z ≤ t := fun y hy => by
+    rcases (T.filter fun t => y < t).eq_empty_or_nonempty with h2 | h2
+    · obtain ⟨z, hz⟩ := exists_between hy.2
+      exact ⟨z, hz, fun t ht hyt =>
+        absurd (Finset.mem_filter.mpr ⟨ht, hyt⟩) (h2 ▸ Finset.notMem_empty t)⟩
+    · obtain ⟨z, hz, hz'⟩ := Finset.exists_min_image _ id h2
+      obtain ⟨hzT, hyz⟩ := Finset.mem_filter.mp hz
+      exact ⟨z, ⟨hyz, (hT z hzT).2⟩, fun t ht hyt => hz' t (Finset.mem_filter.mpr ⟨ht, hyt⟩)⟩
   have hp : p = 0 := by
-    obtain ⟨b, hb⟩ : ∃ b, ∀ t ∈ T, b ≤ t := T.bddBelow
-    refine eq_zero_of_infinite_isRoot p ((Iic_infinite b).mono fun x hx => ?_)
-    have h1 := h x
-    rwa [sum_eq_zero fun t ht => by rw [truncPow_of_le (le_trans hx (hb t ht)), mul_zero],
-      add_zero] at h1
+    obtain ⟨z, hz, hz'⟩ := hnext a ⟨le_rfl, hab⟩
+    refine eq_zero_of_infinite_isRoot p ((Set.Icc_infinite hz.1).mono fun x hx => ?_)
+    have h1 := h x ⟨hx.1, hx.2.trans_lt hz.2⟩
+    rwa [sum_eq_zero fun t ht => by
+      rw [truncPow_of_le (hx.2.trans (hz' t ht (hT t ht).1)), mul_zero], add_zero] at h1
   refine ⟨hp, ?_⟩
   subst hp
   simp only [eval_zero, zero_add] at h
@@ -259,24 +271,18 @@ theorem eq_zero_of_add_sum_truncPow {k : ℕ} {T : Finset ℝ} {p : ℝ[X]} {c :
   have hne : (T.filter fun t => c t ≠ 0).Nonempty := by
     obtain ⟨t, ht, hct⟩ := h1
     exact ⟨t, by simp [ht, hct]⟩
-  obtain ⟨a, ha, hmin⟩ := Finset.exists_min_image _ id hne
-  obtain ⟨haT, hca⟩ := Finset.mem_filter.mp ha
-  obtain ⟨b, hab, hb⟩ : ∃ b > a, ∀ t ∈ T, a < t → b ≤ t := by
-    rcases (T.filter fun t => a < t).eq_empty_or_nonempty with h2 | h2
-    · refine ⟨a + 1, by linarith, fun t ht hat => ?_⟩
-      exact absurd (Finset.mem_filter.mpr ⟨ht, hat⟩) (h2 ▸ Finset.notMem_empty t)
-    · obtain ⟨b, hb, hb'⟩ := Finset.exists_min_image _ id h2
-      exact ⟨b, (Finset.mem_filter.mp hb).2, fun t ht hat =>
-        hb' t (Finset.mem_filter.mpr ⟨ht, hat⟩)⟩
-  have h2 := h b
-  rw [sum_eq_single a (fun t ht hta => ?_) (fun h => absurd haT h), truncPow_of_ge _ hab.le] at h2
-  · exact (mul_ne_zero hca (pow_ne_zero _ (sub_ne_zero.mpr hab.ne'))) h2
-  · rcases lt_or_gt_of_ne hta with h3 | h3
+  obtain ⟨y, hy, hmin⟩ := Finset.exists_min_image _ id hne
+  obtain ⟨hyT, hcy⟩ := Finset.mem_filter.mp hy
+  obtain ⟨z, hz, hz'⟩ := hnext y ⟨(hT y hyT).1.le, (hT y hyT).2⟩
+  have h2 := h z ⟨(hT y hyT).1.le.trans hz.1.le, hz.2⟩
+  rw [sum_eq_single y (fun t ht hty => ?_) (fun h => absurd hyT h), truncPow_of_ge _ hz.1.le] at h2
+  · exact (mul_ne_zero hcy (pow_ne_zero _ (sub_ne_zero.mpr hz.1.ne'))) h2
+  · rcases lt_or_gt_of_ne hty with h3 | h3
     · have h4 : c t = 0 := by
         by_contra h5
         exact h3.not_ge (hmin t (Finset.mem_filter.mpr ⟨ht, h5⟩))
       rw [h4, zero_mul]
-    · rw [truncPow_of_le (hb t ht h3), mul_zero]
+    · rw [truncPow_of_le (hz' t ht h3), mul_zero]
 
 theorem linearIndependent_splineBasis (k : ℕ) (T : Finset ℝ) :
     LinearIndependent ℝ (splineBasis k T) := by
@@ -284,7 +290,13 @@ theorem linearIndependent_splineBasis (k : ℕ) (T : Finset ℝ) :
   intro g hg
   let p : ℝ[X] := ∑ i : Fin (k + 2), C (g (.inl i)) * X ^ (i : ℕ)
   let c : ℝ → ℝ := fun t => if h : t ∈ T then g (.inr ⟨t, h⟩) else 0
-  obtain ⟨hp, hc⟩ := eq_zero_of_add_sum_truncPow (k := k) (T := T) (p := p) (c := c) fun x => by
+  obtain ⟨l, hl⟩ := T.bddBelow
+  obtain ⟨u, hu⟩ := T.bddAbove
+  have hlu : min l u ≤ max l u := min_le_max
+  have hT : ∀ t ∈ T, t ∈ Ioo (min l u - 1) (max l u + 1) := fun t ht =>
+    ⟨by linarith [min_le_left l u, hl ht], by linarith [le_max_right l u, hu ht]⟩
+  obtain ⟨hp, hc⟩ := eq_zero_of_add_sum_truncPow (k := k) (T := T) (p := p) (c := c)
+      (by linarith) hT fun x _ => by
     have h1 := congrFun hg x
     rw [Fintype.sum_sum_type] at h1
     rw [← Finset.sum_coe_sort T]
@@ -307,7 +319,10 @@ theorem span_splineBasis (k : ℕ) (T : Finset ℝ) :
     have h1 : s = ∑ i : Fin (k + 2), p.coeff i • splineBasis k T (.inl i) +
         ∑ t : T, c t • splineBasis k T (.inr t) := by
       ext x
-      rw [h x, eval_eq_sum_range' (Nat.lt_succ_of_le hp), ← Finset.sum_coe_sort T,
+      have h2 : p.eval x = ∑ i ∈ Finset.range (k + 2), p.coeff i * x ^ i := by
+        conv_lhs => rw [p.as_sum_range_C_mul_X_pow' (Nat.lt_succ_of_le hp)]
+        simp [eval_finsetSum]
+      rw [h x, h2, ← Finset.sum_coe_sort T,
         ← Fin.sum_univ_eq_sum_range (fun i => p.coeff i * x ^ i)]
       simp [splineBasis]
     rw [h1]

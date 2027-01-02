@@ -88,9 +88,8 @@ theorem isZeroStableWith_adams (k : ℕ) : IsZeroStableWith (X ^ (k + 1) - X ^ k
   have h1 : ∀ n, u (n + k + 1) = u (n + k) := fun n => by
     have h2 := hu n
     rw [sum_range_succ, sum_range_succ, sum_eq_zero fun i hi => by
-      have h3 := Finset.mem_range.mp hi
-      rw [coeff_sub, coeff_X_pow, coeff_X_pow, ite_eq_right (by omega), ite_eq_right (by omega),
-        sub_zero, zero_mul]] at h2
+      rw [X_pow_dvd_iff.mp (dvd_sub (pow_dvd_pow X k.le_succ) dvd_rfl) i (Finset.mem_range.mp hi),
+        zero_mul]] at h2
     rw [c0, c1, ← add_assoc] at h2
     linarith
   have h2 : ∀ n, u (n + k) = u k := fun n => by

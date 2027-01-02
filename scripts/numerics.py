@@ -914,4 +914,50 @@ for n in range(1, 6):
 report("abs_integral_sub_symmetric_le", symmetric, sharp=True)
 report("abs_integral_sub_gauss_le", gauss, sharp=True)
 
+
+def bspline(t, k, i, x):
+    """The recursion of Cox and de Boor: a quotient with zero denominator is zero."""
+    if k == 0:
+        return ((t[i] <= x) & (x < t[i + 1])).astype(float)
+    ratio = lambda a, b: a / b if b else 0 * a
+    return (ratio(x - t[i], t[i + k] - t[i]) * bspline(t, k - 1, i, x)
+            + ratio(t[i + k + 1] - x, t[i + k + 1] - t[i + 1]) * bspline(t, k - 1, i + 1, x))
+
+
+def schoenberg(t, k, n, f, x):
+    return sum(bspline(t, k, i, x) * f(np.mean(t[i + 1:i + k + 1])) for i in range(n))
+
+
+marsden, divided, slope, mesh, degree = [], [], [], [], []
+for _ in range(60):
+    k = rng.integers(2, 6)
+    n = k + rng.integers(1, 5)
+    t = np.sort(rng.integers(0, 8, size=n + k + 1) + rng.choice([0, 1], size=n + k + 1) * rng.uniform(size=n + k + 1))
+    if t[k] == t[n]:
+        continue
+    x, y, omega, c = np.linspace(t[k], t[n], 31)[:-1], rng.uniform(-2, 10), rng.uniform(0.2, 2), rng.uniform(0, 6)
+    total = sum(bspline(t, k, i, x) * np.prod(y - t[i + 1:i + k + 1]) for i in range(n))
+    marsden.append(np.max(np.abs(total - (y - x) ** k)) / (1e-9 * 10 ** k))
+    f = lambda v: np.sin(omega * v + c)
+    error = np.max(np.abs(schoenberg(t, k, n, f, x) - f(x))) / omega ** 2
+    mesh.append(error / ((k + 1) / 24 * np.diff(t[1:n + k]).max() ** 2))
+    degree.append(error / ((t[n + k - 1] - t[1]) ** 2 / (8 * (k - 1))))
+    t = np.cumsum(rng.uniform(0.3, 1, size=k + 2))  # different knots
+    x = rng.uniform(t[0], t[-1], size=20)
+    weights = [np.prod([t[j] - a for a in t if a != t[j]]) for j in range(k + 2)]
+    formula = (t[-1] - t[0]) * sum(np.maximum(t[j] - x, 0) ** k / weights[j] for j in range(k + 2))
+    divided.append(np.max(np.abs(bspline(t, k, 0, x) - formula)) / 1e-9)
+    formula = k * (bspline(t, k - 1, 0, x) / (t[k] - t[0]) - bspline(t, k - 1, 1, x) / (t[k + 1] - t[1]))
+    slope.append(np.max(np.abs((bspline(t, k, 0, x + 1e-6) - bspline(t, k, 0, x)) / 1e-6 - formula)) / 1e-3)
+for k in range(2, 7):
+    t = np.arange(2 * k + 3.0)
+    mesh.append(np.max(schoenberg(t, k, k + 2, np.square, k + 0.3) - (k + 0.3) ** 2) / (2 * (k + 1) / 24))
+    bernstein = np.repeat([0.0, 1], k + 1)
+    degree.append((schoenberg(bernstein, k, k + 1, np.square, np.array(0.5)) - 0.25) / (2 / (8 * (k - 1))))
+report("sum_bspline_mul_prod", marsden)
+report("bspline_eq_divDiff", divided)
+report("hasDerivWithinAt_bspline", slope)
+report("norm_schoenbergOp_sub_le", mesh, sharp=True)
+report("norm_schoenbergOp_sub_le_of_mem_Icc", degree)
+
 sys.exit(failed)

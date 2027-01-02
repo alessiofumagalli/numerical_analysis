@@ -90,7 +90,7 @@ theorem hermite_char_two :
 theorem nodal_double_zero :
     (derivative^[1] (({0, 0, 1} : Multiset ℝ).map fun a => X - C a).prod).eval 0 = 0 ∧
       (derivative^[2] (({0, 0, 1} : Multiset ℝ).map fun a => X - C a).prod).eval 0 = -2 := by
-  refine ⟨eval_iterate_derivative_prod_X_sub_C (by simp), ?_⟩
+  refine ⟨eval_iterate_derivative_eq_zero_of_dvd dvd_rfl (by simp), ?_⟩
   simp
   norm_num
 

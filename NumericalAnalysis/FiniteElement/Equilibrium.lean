@@ -215,6 +215,26 @@ theorem IsEquilibrated.isNormalNormal (h : IsEquilibrated b 𝓝 o f S s s') :
   normal _ _ _ _ hf _ hx := by rw [h.traction_eq hf hx]
   normal_eq_zero _ _ hf _ hx := by rw [h.traction_eq_zero hf hx, inner_zero_right]
 
+theorem isNormalNormal_zero (b : 𝒯 → AffineBasis (Fin (n + 2)) ℝ V) (𝓝 : Set (Set V)) :
+    IsNormalNormal b 𝓝 0 :=
+  ⟨fun _ _ _ _ _ _ _ => rfl, fun _ _ _ _ _ => inner_zero_right _⟩
+
+theorem IsNormalNormal.add {T : 𝒯 → V → V →L[ℝ] V} (hS : IsNormalNormal b 𝓝 S)
+    (hT : IsNormalNormal b 𝓝 T) : IsNormalNormal b 𝓝 (S + T) where
+  normal K L i j hf x hx := by
+    simp only [Pi.add_apply, _root_.add_apply, inner_add_right, hS.normal K L i j hf x hx,
+      hT.normal K L i j hf x hx]
+  normal_eq_zero K i hf x hx := by
+    simp only [Pi.add_apply, _root_.add_apply, inner_add_right, hS.normal_eq_zero K i hf x hx,
+      hT.normal_eq_zero K i hf x hx, add_zero]
+
+theorem IsNormalNormal.smul (hS : IsNormalNormal b 𝓝 S) (c : ℝ) : IsNormalNormal b 𝓝 (c • S) where
+  normal K L i j hf x hx := by
+    simp only [Pi.smul_apply, _root_.smul_apply, real_inner_smul_right, hS.normal K L i j hf x hx]
+  normal_eq_zero K i hf x hx := by
+    simp only [Pi.smul_apply, _root_.smul_apply, real_inner_smul_right,
+      hS.normal_eq_zero K i hf x hx, mul_zero]
+
 /-- On a common face the gradients of the two coordinates are proportional. -/
 theorem affineGrad_coord_eq_of_face_eq {K L : 𝒯} {i j : Fin (n + 2)}
     (h : meshFace b K i = meshFace b L j) : affineGrad ((b L).coord j) =
