@@ -17,6 +17,7 @@ public import NumericalAnalysis.Analysis.Taylor
 public import NumericalAnalysis.Approximation.CubicSpline
 public import NumericalAnalysis.Approximation.CubicSplineError
 public import NumericalAnalysis.Approximation.Hermite
+public import NumericalAnalysis.Approximation.HermiteInterpolation
 public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation

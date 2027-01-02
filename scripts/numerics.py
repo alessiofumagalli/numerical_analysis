@@ -850,4 +850,68 @@ exact = qr_iteration(np.array([[1, 1], [1, -1]]) / np.sqrt(2), np.array([3.0, 1]
 report("IsQRIteration.norm_apply_le", [r[0] for r in table] + [exact[0]], sharp=True)
 report("IsQRIteration.norm_diag_sub_le", [r[1] for r in table])
 
+
+def hermite_error(nodes, mult, jet, top, xs):
+    """Error at `xs` of the interpolant with repeated nodes, over `top / N!` times the product."""
+    total = sum(mult)
+    rows, data = [], []
+    for y, m in zip(nodes, mult):
+        for j in range(m):
+            rows.append([math.perm(k, j) * y ** (k - j) if k >= j else 0 for k in range(total)])
+            data.append(jet(y, j))
+    p = np.linalg.solve(np.array(rows, float), np.array(data))
+    prod = np.prod([(xs - y) ** m for y, m in zip(nodes, mult)], axis=0)
+    error = np.abs(jet(xs, 0) - np.polyval(p[::-1], xs))
+    return np.max((error / (top / fact(total) * np.abs(prod)))[np.abs(prod) > 1e-3])
+
+
+def wave(omega, c):
+    return lambda y, j: omega ** j * np.sin(omega * y + c + j * np.pi / 2)
+
+
+def power(n):
+    return lambda y, j: math.perm(n, j) * y ** (n - j) if j <= n else 0 * y
+
+
+waves, powers, xs = [], [], np.linspace(-1, 1, 41)
+for _ in range(60):
+    nodes = np.linspace(-1, 1, 4)[:rng.integers(1, 5)] + rng.uniform(-0.1, 0.1)
+    mult = rng.integers(1, 4, size=len(nodes))
+    if sum(mult) <= 8:
+        omega = rng.uniform(1, 3)
+        waves.append(hermite_error(nodes, mult, wave(omega, rng.uniform(0, 6)), omega ** sum(mult), xs))
+        powers.append(hermite_error(nodes, mult, power(sum(mult)), fact(sum(mult)), xs))
+report("IsHermiteInterpolant.abs_sub_le", waves + [r - 1e-7 for r in powers])
+report("IsHermiteInterpolant.exists_sub_eq", [abs(r - 1) * 1e6 for r in powers])
+
+
+def rule_error(nodes, product, order, jet, top, weights=None):
+    """Error of the interpolatory rule on `[-1, 1]` over `top / order!` times the integral."""
+    if weights is None:
+        vander = np.vander(nodes, increasing=True).T
+        weights = np.linalg.solve(vander, [(1 - (-1) ** (k + 1)) / (k + 1) for k in range(len(nodes))])
+    x, w = np.polynomial.legendre.leggauss(400)
+    return abs(w @ jet(x, 0) - weights @ jet(nodes, 0)) / (top / fact(order) * (w @ np.abs(product(x))))
+
+
+symmetric, gauss = [], []
+for _ in range(40):
+    y = rng.uniform(0.2, 1, size=rng.integers(0, 3))
+    nodes = np.concatenate([-y, [0], y])
+    n, omega = len(nodes), rng.uniform(1, 3)
+    product = lambda t: t * np.prod([t - v for v in nodes], axis=0)
+    symmetric.append(rule_error(nodes, product, n + 1, wave(omega, rng.uniform(0, 6)), omega ** (n + 1)))
+for nodes in (np.array([0.0]), np.array([-1.0, 0, 1])):
+    n = len(nodes)
+    product = lambda t: t * np.prod([t - v for v in nodes], axis=0)
+    symmetric.append(rule_error(nodes, product, n + 1, power(n + 1), fact(n + 1)))
+for n in range(1, 6):
+    nodes, weights = np.polynomial.legendre.leggauss(n)
+    product = lambda t: np.prod([t - v for v in nodes], axis=0) ** 2
+    omega = rng.uniform(1, 3)
+    gauss.append(rule_error(nodes, product, 2 * n, wave(omega, 1), omega ** (2 * n), weights))
+    gauss.append(rule_error(nodes, product, 2 * n, power(2 * n), fact(2 * n), weights))
+report("abs_integral_sub_symmetric_le", symmetric, sharp=True)
+report("abs_integral_sub_gauss_le", gauss, sharp=True)
+
 sys.exit(failed)

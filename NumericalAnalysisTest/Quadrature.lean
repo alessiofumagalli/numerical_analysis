@@ -14,7 +14,7 @@ public import NumericalAnalysis.Quadrature.Simpson
 # Quadrature rules with numbers
 
 The functions for which the constants `1 / 24`, `1 / 12` and `1 / 2880` are attained, and the rules
-of Gauss with one and two points.
+of Gauss with one and two points. The midpoint rule and Simpson's rule again from their symmetry.
 -/
 
 @[expose] public section
@@ -287,5 +287,137 @@ theorem interpolatory_midpoint {f : ℝ → ℝ} {M : ℝ} (hf : ContDiff ℝ 1 
   · rw [card_singleton] at hp
     rw [eq_C_of_natDegree_le_zero (natDegree_le_of_degree_lt_succ hp)]
     norm_num
+
+/-! ### Symmetric rules and rules of Gauss -/
+
+/-- **The midpoint rule from its symmetry**: one node, order two and the constant `1 / 24` times
+`2 ^ 3`. -/
+theorem symmetric_midpoint {f : ℝ → ℝ} {M : ℝ} (hf : ContDiff ℝ 2 f)
+    (hM : ∀ t ∈ Set.Icc (-1 : ℝ) 1, |iteratedDeriv 2 f t| ≤ M) :
+    |(∫ t in (-1 : ℝ)..1, f t) - 2 * f 0| ≤ M / 24 * 2 ^ 3 := by
+  have h := abs_integral_sub_symmetric_le (s := {0}) (w := fun _ => 2) (f := f) (M := M)
+    (by norm_num : (-1 : ℝ) ≤ 1) (by simpa using hf) (by simp) (by simp) (by simp)
+    (fun p hp => ?_) (by simpa using hM)
+  · rw [sum_singleton] at h
+    refine h.trans_eq ?_
+    have h1 : ∀ t : ℝ, |t - (-1 + 1) / 2| * ∏ y ∈ ({0} : Finset ℝ), |t - y| = t ^ 2 := fun t => by
+      rw [prod_singleton, show t - (-1 + 1) / 2 = t by ring, sub_zero, abs_mul_abs_self, sq]
+    simp only [h1, integral_pow, card_singleton]
+    norm_num [Nat.factorial]
+    ring
+  · rw [card_singleton] at hp
+    rw [eq_C_of_natDegree_le_zero (natDegree_le_of_degree_lt_succ hp)]
+    norm_num
+
+/-- The rule of Simpson on `[-1, 1]` is exact for the polynomials of degree two. -/
+theorem simpson_exact_two (p : ℝ[X]) (hp : p.degree < (3 : ℕ)) :
+    ∫ t in (-1 : ℝ)..1, p.eval t = 1 / 3 * p.eval (-1) + 4 / 3 * p.eval 0 + 1 / 3 * p.eval 1 := by
+  have h := quadExact_of_pow (L := integralL) (s := univ) (v := ![-1, 0, 1])
+    (w := ![1 / 3, 4 / 3, 1 / 3]) (N := 3) (fun n hn => by
+      rw [integralL_pow]
+      interval_cases n <;> norm_num [Fin.sum_univ_three]) p hp
+  rw [Fin.sum_univ_three] at h
+  exact h
+
+/-- **The rule of Simpson from its symmetry**: three nodes, order four and the constant `1 / 90`,
+that is `2 ^ 5 / 2880`. -/
+theorem symmetric_simpson {f : ℝ → ℝ} {M : ℝ} (hf : ContDiff ℝ 4 f)
+    (hM : ∀ t ∈ Set.Icc (-1 : ℝ) 1, |iteratedDeriv 4 f t| ≤ M) :
+    |(∫ t in (-1 : ℝ)..1, f t) - (1 / 3 * f (-1) + 4 / 3 * f 0 + 1 / 3 * f 1)| ≤
+      M / 2880 * 2 ^ 5 := by
+  have h01 : (-1 : ℝ) ∉ ({0, 1} : Finset ℝ) := by norm_num
+  have hcard : #({-1, 0, 1} : Finset ℝ) = 3 := by
+    rw [card_insert_of_notMem h01, card_pair zero_ne_one]
+  have hsum : ∀ g : ℝ → ℝ, ∑ y ∈ ({-1, 0, 1} : Finset ℝ), (if y = 0 then 4 / 3 else 1 / 3) * g y =
+      1 / 3 * g (-1) + 4 / 3 * g 0 + 1 / 3 * g 1 := fun g => by
+    rw [sum_insert h01, sum_pair zero_ne_one]
+    norm_num
+    ring
+  have h := abs_integral_sub_symmetric_le (s := {-1, 0, 1}) (w := fun y => if y = 0 then 4 / 3 else
+    1 / 3) (f := f) (M := M) (by norm_num : (-1 : ℝ) ≤ 1) (by rw [hcard]; exact hf)
+    (by simp) (by rw [hcard]; decide) (by simp) (fun p hp => by
+      rw [hsum fun y => p.eval y]
+      exact simpson_exact_two p (by rwa [hcard] at hp)) (by rw [hcard]; exact hM)
+  rw [hsum f, hcard] at h
+  refine h.trans_eq ?_
+  have h1 : ∫ t in (-1 : ℝ)..1, |t - (-1 + 1) / 2| * ∏ y ∈ ({-1, 0, 1} : Finset ℝ), |t - y| =
+      ∫ t in (-1 : ℝ)..1, (t ^ 2 - t ^ 4) := by
+    refine intervalIntegral.integral_congr fun t ht => ?_
+    rw [Set.uIcc_of_le (by norm_num)] at ht
+    have h2 : |t| * |t| = t ^ 2 := by rw [abs_mul_abs_self, sq]
+    simp only [prod_insert h01, prod_pair zero_ne_one, show t - (-1 + 1) / 2 = t by ring, sub_zero]
+    rw [abs_of_nonneg (by linarith [ht.1] : 0 ≤ t - -1),
+      abs_of_nonpos (by linarith [ht.2] : t - 1 ≤ 0)]
+    linear_combination (t + 1) * (1 - t) * h2
+  rw [h1, intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _), integral_pow, integral_pow]
+  norm_num [Nat.factorial]
+  ring
+
+/-- **With an even number of symmetric nodes there is no more order**: the rule of the trapezoids is
+not exact for the square. -/
+theorem trapezoid_not_exact :
+    ∫ t in (-1 : ℝ)..1, t ^ 2 = 2 / 3 ∧ 1 * (-1 : ℝ) ^ 2 + 1 * 1 ^ 2 = 2 := by
+  rw [integral_pow]
+  norm_num
+
+/-- **The constant of the rule of Gauss with two nodes** is `1 / 135`. -/
+theorem gauss_two_le {f : ℝ → ℝ} {M : ℝ} (hf : ContDiff ℝ 4 f)
+    (hM : ∀ t ∈ Set.Icc (-1 : ℝ) 1, |iteratedDeriv 4 f t| ≤ M) :
+    |(∫ t in (-1 : ℝ)..1, f t) - (f (-(√3)⁻¹) + f (√3)⁻¹)| ≤ M / 135 := by
+  have h3 : (√3)⁻¹ ^ 2 = (1 : ℝ) / 3 := by rw [inv_pow, Real.sq_sqrt (by norm_num)]; norm_num
+  have h0 : 0 ≤ (√3)⁻¹ := by positivity
+  have h1 : (√3)⁻¹ ≤ 1 := by nlinarith
+  have h := abs_integral_sub_gauss_le (μ := MeasureTheory.volume.restrict (Set.Ioc (-1 : ℝ) 1))
+    (a := -1) (b := 1) (s := univ) (v := ![-(√3)⁻¹, (√3)⁻¹]) (w := ![1, 1]) (f := f) (M := M)
+    (MeasureTheory.ae_restrict_of_forall_mem measurableSet_Ioc
+      fun t ht => Set.Ioc_subset_Icc_self ht) (fun i _ => by
+      fin_cases i
+      · exact ⟨neg_le_neg h1, (neg_nonpos.mpr h0).trans zero_le_one⟩
+      · exact ⟨(by norm_num : (-1 : ℝ) ≤ 0).trans h0, h1⟩) (fun p hp => by
+      rw [← intervalIntegral.integral_of_le (by norm_num)]
+      exact gauss_two.1 p hp) hf hM
+  rw [← intervalIntegral.integral_of_le (by norm_num),
+    ← intervalIntegral.integral_of_le (by norm_num), Fin.sum_univ_two] at h
+  have h2 : ∫ t in (-1 : ℝ)..1, ∏ i : Fin 2, (t - ![-(√3)⁻¹, (√3)⁻¹] i) ^ 2 = 8 / 45 := by
+    have h4 : ∀ t : ℝ, ∏ i : Fin 2, (t - ![-(√3)⁻¹, (√3)⁻¹] i) ^ 2 =
+        t ^ 4 - 2 / 3 * t ^ 2 + 1 / 9 := fun t => by
+      rw [Fin.prod_univ_two]
+      simp only [Matrix.cons_val_zero, Matrix.cons_val_one]
+      linear_combination (-2 * t ^ 2 + (√3)⁻¹ ^ 2 + 1 / 3) * h3
+    simp only [h4]
+    rw [intervalIntegral.integral_add (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _),
+      intervalIntegral.integral_sub (Continuous.intervalIntegrable (by fun_prop) _ _)
+      (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
+      integral_pow, integral_pow, intervalIntegral.integral_const]
+    norm_num
+  rw [h2] at h
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, one_mul, card_univ, Fintype.card_fin] at h
+  refine h.trans_eq ?_
+  norm_num [Nat.factorial]
+  ring
+
+/-- **Another measure**: two masses in `-1` and `1` and the rule with one node. It is the bound of a
+second difference. -/
+theorem gauss_two_masses {f : ℝ → ℝ} {M : ℝ} (hf : ContDiff ℝ 2 f)
+    (hM : ∀ t ∈ Set.Icc (-1 : ℝ) 1, |iteratedDeriv 2 f t| ≤ M) :
+    |f (-1) + f 1 - 2 * f 0| ≤ M := by
+  have hint : ∀ g : ℝ → ℝ, ∫ t, g t ∂(.dirac (-1) + .dirac 1 : MeasureTheory.Measure ℝ) =
+      g (-1) + g 1 := fun g => by
+    rw [MeasureTheory.integral_add_measure (MeasureTheory.integrable_dirac (by simp))
+      (MeasureTheory.integrable_dirac (by simp)), MeasureTheory.integral_dirac,
+      MeasureTheory.integral_dirac]
+  have h := abs_integral_sub_gauss_le (μ := .dirac (-1) + .dirac 1) (a := -1) (b := 1)
+    (s := univ) (v := (![0] : Fin 1 → ℝ)) (w := ![2]) (f := f) (M := M)
+    (by simp [MeasureTheory.ae_add_measure_iff, MeasureTheory.ae_dirac_eq]) (fun i _ => by simp)
+    (fun p hp => by
+      rw [hint fun t => p.eval t,
+        eq_X_add_C_of_natDegree_le_one (natDegree_le_of_degree_lt_succ hp)]
+      simp
+      ring) hf hM
+  rw [hint f, hint] at h
+  norm_num at h
+  exact h
 
 end NumericalAnalysis.Test

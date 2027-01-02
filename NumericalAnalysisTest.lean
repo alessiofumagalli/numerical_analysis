@@ -16,6 +16,7 @@ public import NumericalAnalysisTest.FirstOrder
 public import NumericalAnalysisTest.Galerkin
 public import NumericalAnalysisTest.Godunov
 public import NumericalAnalysisTest.HellingerReissner
+public import NumericalAnalysisTest.HermiteNodes
 public import NumericalAnalysisTest.Inequalities
 public import NumericalAnalysisTest.Interpolation
 public import NumericalAnalysisTest.Krylov

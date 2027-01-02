@@ -37,7 +37,7 @@ Fortin's criterion & $\beta/C$ & inf-sup, norm of the Fortin operator \\
 Brezzi, $u$ from $(f,g)$ & $\frac1\alpha$, $\frac1\beta(1+\frac{\norm a}\alpha)$ & $\alpha$ on the kernel, $\beta$ \\
 Brezzi, $p$ from $(f,g)$ & $\frac1\beta(1+\frac{\norm a}\alpha)$, $\frac{\norm a}{\beta^2}(1+\frac{\norm a}\alpha)$ & same \\
 Mixed Galerkin, $u$ & $(1+\frac{\norm a}\alpha)(1+\frac{\norm b}\beta)$, $\frac{\norm b}\alpha$ & discrete $\alpha$, $\beta$ \\
-Lagrange interpolation, $n$ nodes & $M/n!$ & $M\ge\abs{f^{(n)}}$ \\
+Interpolation, $n$ nodes, also repeated & $M/n!$ & $M\ge\abs{f^{(n)}}$ \\
 Midpoint, trapezoid & $M/24$, $M/12$ & Lipschitz constant $M$ of $f'$ \\
 C\'ea & $\norm a/\alpha$ & continuity, coercivity \\
 C\'ea, symmetric form & $\sqrt{\norm a/\alpha}$ & same \\
@@ -77,6 +77,8 @@ Upwind, dissipation & $\nu(1-\nu)$ & times $\sum_j\norm{u_j-u_{j-1}}^2$ \\
 Secant method & $\frac M{2m}$ & $\abs{e_{k+1}}$ against $\abs{e_k}\abs{e_{k-1}}$ \\
 Cubic Hermite interpolation & $\frac M{384}(b-a)^4$ & $M\ge\abs{f^{(4)}}$ \\
 Interpolatory rule, $n$ nodes & $\frac M{n!}\int_a^b\abs{\omega}$ & $M\ge\abs{f^{(n)}}$, $\omega$ nodal polynomial \\
+Symmetric rule, $n$ odd & $\frac M{(n+1)!}\int_a^b\abs{t-m}\abs{\omega}$ & $M\ge\abs{f^{(n+1)}}$, $m$ middle point \\
+Gauss rule, $n$ nodes & $\frac M{(2n)!}\int\omega^2d\mu$ & $M\ge\abs{f^{(2n)}}$ \\
 Linear finite elements in 1D, energy & $\frac{h^2}2\norm f_{L^2}^2$ & squared seminorm $\abs{u-u_h}_1^2$, $-u''=f$ \\
 Linear element on a simplex, values & $\frac M4\frac d{d+1}h^2$ & dimension $d$, diameter $h$, $M$ of $g'$ \\
 Linear element on a simplex, gradient & $\frac M2h^2\sum_i\abs{\partial_v\lambda_i}$ & $\abs{\partial_v\lambda_i}\le\norm v/\text{height}_i$ \\
@@ -1905,14 +1907,102 @@ $f-Pf=(f-q)-P(f-q)$.
 \mathlib{ContinuousLinearMap.le_opNorm, norm_sub_le}
 \end{proof}
 
-\section{Lagrange interpolation}
-\begin{lemma}[Generalized Rolle]\lean{exists_iteratedDeriv_eq_zero}
-Let $g\in C^n(\mathbb R)$ vanish at $z_0<\dots<z_n$. Then $g^{(n)}(\xi)=0$ for some
-$\xi\in[z_0,z_n]$.
+\section{Polynomial interpolation}\label{sec:interpolation}
+Some of the nodes can be equal: then also derivatives are given. Distinct nodes give the interpolation of Lagrange, one node repeated the
+polynomial of Taylor. The general case is in \cite{Her78}; see \cite[\S 7.2 and \S 7.4]{QSSG}.
+
+\subsection*{Repeated nodes}
+Let $z$ be a multiset of $N$ nodes, $m_y$ the number of times that the node $y$ is in $z$, and $\omega_z(x)=\prod_{y\in z}(x-y)$, with the
+repeated factors. The data are numbers $c_{y,j}$; the data of a function $f$ are $c_{y,j}=f^{(j)}(y)$.
+\begin{definition}\lean{IsHermiteInterpolant}
+Let $K$ be a field. The polynomial $p\in K[x]$ \emph{interpolates} the data $c$ at the nodes $z$ if $\deg p<N$ and $p^{(j)}(y)=c_{y,j}$ for
+every $y\in z$ and $j<m_y$.
+\end{definition}
+\begin{lemma}\lean{eval_iterate_derivative_prod_X_sub_C}
+$\omega_z^{(j)}(y)=0$ for $j<m_y$.
 \end{lemma}
 \begin{proof}
-By Rolle $g'$ vanishes at $n$ points that separate the $z_i$; induction on $n$.
-\mathlib{exists_deriv_eq_zero, iteratedDeriv_succ', contDiff_succ_iff_deriv}
+The multiplicity of the root $y$ of $\omega_z$ is $m_y$.
+\mathlib{Polynomial.isRoot_iterate_derivative_of_lt_rootMultiplicity, Polynomial.count_roots, Polynomial.roots_multiset_prod_X_sub_C}
+\end{proof}
+\begin{theorem}[Existence and uniqueness]\lean{IsHermiteInterpolant.eq_zero, IsHermiteInterpolant.unique, exists_isHermiteInterpolant}
+Let $K$ have characteristic zero. For all nodes and data there is exactly one interpolating polynomial. If the data are zero, it is zero.
+\end{theorem}
+\begin{proof}
+Let the data be zero and $p\ne0$. Each $y\in z$ is a root of $p$ with multiplicity at least $m_y$, so $p$ has at least $N$ roots, more than
+its degree. Uniqueness follows by difference. The linear map $p\mapsto(p^{(j)}(y))_{y,\,j<m_y}$, from the polynomials of degree less than $N$
+to $K^N$, is thus injective; the dimensions are equal and it is surjective.
+\uses{IsHermiteInterpolant, IsHermiteInterpolant.eq_zero}
+\mathlib{Polynomial.lt_rootMultiplicity_of_isRoot_iterate_derivative, Polynomial.card_roots', Multiset.le_iff_count, LinearMap.injective_iff_surjective_of_finrank_eq_finrank, Multiset.toFinset_sum_count_eq}
+\end{proof}
+\begin{remark}
+The characteristic matters: over the field with two elements and with the node $0$ repeated three times, $x^2$ and $0$ have the same data.
+\end{remark}
+
+\subsection*{Divided differences}
+Let $K$ have characteristic zero.
+\begin{definition}\lean{hermiteInterpolant, divDiff}
+$H_z$ is the polynomial that interpolates $c$ at $z$. The \emph{divided difference} $c[z]$ is its coefficient of degree $N-1$.
+\uses{exists_isHermiteInterpolant}
+\end{definition}
+\begin{lemma}\lean{isHermiteInterpolant_hermiteInterpolant, hermiteInterpolant_zero}
+$H_z$ interpolates $c$ at $z$. Without nodes it is zero.
+\end{lemma}
+\begin{proof}
+By definition, and by uniqueness.
+\uses{hermiteInterpolant, IsHermiteInterpolant, exists_isHermiteInterpolant, IsHermiteInterpolant.unique, isHermiteInterpolant_hermiteInterpolant}
+\end{proof}
+\begin{theorem}[Newton's form]\lean{hermiteInterpolant_cons, hermiteInterpolant_range}
+One more node $y$ adds one term:
+\[H_{z,y}=H_z+c[z,y]\,\omega_z.\]
+Hence, for nodes $x_0,\dots,x_{n-1}$, equal or not,
+\[H_{x_0,\dots,x_{n-1}}=\sum_{i<n}c[x_0,\dots,x_i]\prod_{j<i}(x-x_j).\]
+\end{theorem}
+\begin{proof}
+$\omega_z$ is monic of degree $N$, so $H_{z,y}-c[z,y]\,\omega_z$ has degree less than $N$. Its data at $z$ are $c$, because the ones of
+$\omega_z$ are zero: by uniqueness it is $H_z$. Then induction on $n$.
+\uses{hermiteInterpolant, divDiff, isHermiteInterpolant_hermiteInterpolant, IsHermiteInterpolant.unique, eval_iterate_derivative_prod_X_sub_C, hermiteInterpolant_cons, hermiteInterpolant_zero}
+\mathlib{Polynomial.monic_multisetProd_X_sub_C, Polynomial.natDegree_multiset_prod_X_sub_C_eq_card}
+\end{proof}
+\begin{theorem}[Recursion]\lean{sub_mul_divDiff_cons_cons, divDiff_singleton, divDiff_finset}
+For all $a$ and $b$
+\[(a-b)\,c[z,a,b]=c[z,a]-c[z,b],\qquad c[a]=c_{a,0}.\]
+If the nodes are the elements of a finite set $s$,
+\[c[s]=\sum_{y\in s}\frac{c_{y,0}}{\prod_{a\in s,\,a\ne y}(y-a)}.\]
+\end{theorem}
+\begin{proof}
+Add to $z$ first $a$ and then $b$, or first $b$ and then $a$: Newton's form gives
+\[c[z,a]\,\omega_z+c[z,a,b]\,\omega_z\,(x-a)=c[z,b]\,\omega_z+c[z,a,b]\,\omega_z\,(x-b),\]
+and $\omega_z\ne0$. The last formula is the leading coefficient of the interpolant in the form of Lagrange.
+\uses{hermiteInterpolant, divDiff, hermiteInterpolant_cons, isHermiteInterpolant_hermiteInterpolant}
+\mathlib{Polynomial.monic_multisetProd_X_sub_C, Lagrange.coeff_eq_sum}
+\end{proof}
+\begin{theorem}\lean{sub_eval_hermiteInterpolant}
+For every $x$, also if it is a node, $c_{x,0}-H_z(x)=c[z,x]\,\omega_z(x)$.
+\end{theorem}
+\begin{proof}
+Newton's form with the new node $x$, evaluated in $x$.
+\uses{hermiteInterpolant, divDiff, hermiteInterpolant_cons, isHermiteInterpolant_hermiteInterpolant}
+\mathlib{Polynomial.eval_multiset_prod}
+\end{proof}
+
+\subsection*{Errors}
+\begin{lemma}\lean{exists_deriv_zeros}
+Let $g$ be continuous and zero on a finite set $s\ne\emptyset$. There are $\#s-1$ zeros of $g'$ that are not in $s$, each one between two points of $s$.
+\end{lemma}
+\begin{proof}
+Rolle's theorem between consecutive points: induction on $s$, adding the largest point.
+\mathlib{exists_deriv_eq_zero, Finset.induction_on_max}
+\end{proof}
+\begin{theorem}[Rolle's theorem with multiplicities]\lean{exists_iteratedDeriv_eq_zero}
+Let $g\in C^n(\mathbb R)$ and let $z$ be a multiset of more than $n$ points of $[a,b]$ with $g^{(j)}(y)=0$ for $y\in z$, $j<m_y$, $j\le n$. Then
+$g^{(n)}(\xi)=0$ for some $\xi\in[a,b]$.
+\end{theorem}
+\begin{proof}
+Induction on $n$. If $y$ is in $z$ for $m_y$ times, it is a zero of $g'$ with multiplicity $m_y-1$. With the zeros of the lemma, $g'$ has
+at least one zero less than $g$, and not two: $N-\#s+(\#s-1)=N-1>n-1$.
+\uses{exists_deriv_zeros}
+\mathlib{iteratedDeriv_succ', contDiff_succ_iff_deriv, Multiset.count_sub, Multiset.card_sub}
 \end{proof}
 \begin{lemma}\lean{iteratedDeriv_eval}
 The $n$-th derivative of a polynomial function is the function of the $n$-th formal derivative.
@@ -1920,6 +2010,34 @@ The $n$-th derivative of a polynomial function is the function of the $n$-th for
 \begin{proof}
 Induction on $n$.
 \mathlib{Polynomial.deriv, iteratedDeriv_succ'}
+\end{proof}
+\begin{theorem}[Mean value]\lean{exists_divDiff_eq}
+Let $z$ have $n+1$ nodes in $[a,b]$ and $f\in C^n(\mathbb R)$. For some $\xi\in[a,b]$
+\[f[z]=\frac{f^{(n)}(\xi)}{n!}.\]
+\end{theorem}
+\begin{proof}
+$f-H_z$ has $n+1$ zeros, with the multiplicities. By Rolle's theorem $f^{(n)}(\xi)=H_z^{(n)}(\xi)$, and $H_z^{(n)}$ is the constant $n!\,f[z]$.
+\uses{divDiff, hermiteInterpolant, isHermiteInterpolant_hermiteInterpolant, exists_iteratedDeriv_eq_zero, iteratedDeriv_eval}
+\mathlib{Polynomial.contDiff_aeval, Polynomial.coeff_iterate_derivative, iteratedDeriv_fun_sub}
+\end{proof}
+\begin{theorem}[Error]\lean{IsHermiteInterpolant.exists_sub_eq, IsHermiteInterpolant.abs_sub_le}
+Let $p$ interpolate $f\in C^N(\mathbb R)$ at $N$ nodes in $[a,b]$, equal or not, and let $x\in[a,b]$. For some $\xi\in[a,b]$
+\[f(x)-p(x)=\frac{f^{(N)}(\xi)}{N!}\prod_{y\in z}(x-y).\]
+If $\abs{f^{(N)}}\le M$ on $[a,b]$, then $\abs{f(x)-p(x)}\le\frac M{N!}\prod_{y\in z}\abs{x-y}$.
+\end{theorem}
+\begin{proof}
+The error is $f[z,x]\,\omega_z(x)$, and $f[z,x]$ has $N+1$ nodes.
+\uses{IsHermiteInterpolant, sub_eval_hermiteInterpolant, exists_divDiff_eq, isHermiteInterpolant_hermiteInterpolant, IsHermiteInterpolant.unique, IsHermiteInterpolant.exists_sub_eq}
+\end{proof}
+
+\subsection*{Distinct nodes}
+\begin{lemma}\lean{isHermiteInterpolant_interpolate}
+The polynomial of Lagrange interpolates the data at distinct nodes.
+\end{lemma}
+\begin{proof}
+It has the given values and degree less than the number of the nodes.
+\uses{IsHermiteInterpolant}
+\mathlib{Lagrange.eval_interpolate_at_node, Lagrange.degree_interpolate_lt, Multiset.nodup_iff_count_le_one}
 \end{proof}
 \begin{theorem}\lean{exists_sub_interpolate_eq, abs_sub_interpolate_le}
 Let $s\subset[a,b]$ be a set of $n$ nodes, $f\in C^n(\mathbb R)$, $p$ the polynomial of degree less
@@ -1929,11 +2047,8 @@ If $\abs{f^{(n)}}\le M$ on $[a,b]$, then
 $\abs{f(x)-p(x)}\le\frac M{n!}\prod_{y\in s}\abs{x-y}$.
 \end{theorem}
 \begin{proof}
-If $x\in s$ both sides vanish. Otherwise let $\omega(t)=\prod_{y\in s}(t-y)$ and
-$K=(f(x)-p(x))/\omega(x)$. The function $f-p-K\omega$ vanishes at the $n+1$ points $s\cup\{x\}$, so
-its $n$-th derivative $f^{(n)}-Kn!$ vanishes at some $\xi$.
-\uses{exists_iteratedDeriv_eq_zero, iteratedDeriv_eval}
-\mathlib{Lagrange.eval_interpolate_at_node, Lagrange.eval_nodal, Lagrange.degree_interpolate_lt, Lagrange.nodal_monic, Polynomial.contDiff_aeval, Polynomial.coeff_iterate_derivative, iteratedDeriv_fun_sub}
+A case of the last theorem.
+\uses{isHermiteInterpolant_interpolate, IsHermiteInterpolant.exists_sub_eq, exists_sub_interpolate_eq}
 \end{proof}
 
 \subsection*{Linear interpolation}
@@ -1972,10 +2087,8 @@ Let $f\in C^4(\mathbb R)$ and let $p$ be a polynomial of degree at most three wi
 If $\abs{f^{(4)}}\le M$ on $[a,b]$, then $\abs{f(x)-p(x)}\le\frac M{384}(b-a)^4$.
 \end{theorem}
 \begin{proof}
-Let $a<x<b$, $\omega(t)=(t-a)^2(t-b)^2$ and $g=f-p-k\omega$ with $k$ such that $g(x)=0$. By Rolle's theorem $g'$ vanishes in $(a,x)$ and in $(x,b)$, and it vanishes at $a$ and $b$ too: four
-zeros. Generalized Rolle gives $\xi$ with $g^{(4)}(\xi)=0$, that is $f^{(4)}(\xi)=24k$. For the bound, $(x-a)(b-x)\le(b-a)^2/4$.
-\uses{exists_sub_hermite_eq, exists_iteratedDeriv_eq_zero, iteratedDeriv_eval}
-\mathlib{exists_deriv_eq_zero, iteratedDeriv_succ', Polynomial.coeff_iterate_derivative}
+For $a<x<b$ it is the error with the nodes $a,a,b,b$; for $x=a$ and $x=b$ both sides are zero. For the bound, $(x-a)(b-x)\le(b-a)^2/4$.
+\uses{IsHermiteInterpolant, IsHermiteInterpolant.exists_sub_eq, exists_sub_hermite_eq}
 \end{proof}
 
 \section{Splines}\label{sec:splines}
@@ -2344,19 +2457,51 @@ The degree of exactness is Theorem 10.1 of \cite{QSS}, there for weighted integr
 algorithm of Golub and Welsch \cite{GW} and needs no information on the sign changes of orthogonal polynomials.
 \end{remark}
 
-\subsection*{Interpolatory rules and Newton--Cotes formulas}
-\begin{theorem}\lean{abs_integral_sub_interpolatory_le}
-Let $s\subset[a,b]$ have $n$ elements and let the rule $\sum_{y\in s}w_yf(y)$ be exact on $[a,b]$ for polynomials of degree less than $n$. If $f\in C^n$ and $\abs{f^{(n)}}\le M$ on $[a,b]$, then
-\[\Bigl|\int_a^bf-\sum_{y\in s}w_yf(y)\Bigr|\le\frac M{n!}\int_a^b\prod_{y\in s}\abs{t-y}\,dt.\]
+\subsection*{Errors of the rules, with their constants}
+\begin{theorem}\label{thm:quaderr}\lean{abs_integral_sub_sum_le}
+Let $\mu$ be a finite measure on $[a,b]$ and let the rule $\sum_iw_if(v_i)$ be exact for the polynomials of degree less than $N$. Let $z$ be a
+multiset of $N$ points of $[a,b]$ that contains the nodes $v_i$. If $f\in C^N$ and $\abs{f^{(N)}}\le M$ on $[a,b]$, then
+\[\Bigl|\int f\,d\mu-\sum_iw_if(v_i)\Bigr|\le\frac M{N!}\int\prod_{y\in z}\abs{t-y}\,d\mu(t).\]
 \end{theorem}
 \begin{proof}
-The rule is the integral of the interpolating polynomial. Integrate the bound of the interpolation error.
-\uses{abs_sub_interpolate_le}
-\mathlib{Lagrange.degree_interpolate_lt, Lagrange.eval_interpolate_at_node, intervalIntegral.norm_integral_le_of_norm_le}
+Let $p$ interpolate $f$ at $z$. The rule has the same value on $f$ and on $p$, that is $\int p\,d\mu$. Integrate the bound of $f-p$.
+\uses{isHermiteInterpolant_hermiteInterpolant, hermiteInterpolant, IsHermiteInterpolant.abs_sub_le}
+\mathlib{MeasureTheory.norm_integral_le_of_norm_le}
+\end{proof}
+The points of $z$ that are not nodes, or that are repeated, are free: each rule has its own choice.
+\begin{corollary}[Interpolatory rules]\lean{abs_integral_sub_interpolatory_le}
+Let $s\subset[a,b]$ have $n$ elements and let the rule $\sum_{y\in s}w_yf(y)$ be exact on $[a,b]$ for polynomials of degree less than $n$. If $f\in C^n$ and $\abs{f^{(n)}}\le M$ on $[a,b]$, then
+\[\Bigl|\int_a^bf-\sum_{y\in s}w_yf(y)\Bigr|\le\frac M{n!}\int_a^b\prod_{y\in s}\abs{t-y}\,dt.\]
+\end{corollary}
+\begin{proof}
+Theorem~\ref{thm:quaderr} with $z=s$.
+\uses{abs_integral_sub_sum_le}
+\end{proof}
+\begin{theorem}[Symmetric rules]\lean{quadExact_succ_of_symmetric, abs_integral_sub_symmetric_le}
+Let the number $n$ of the nodes be odd and let the nodes be symmetric with respect to $m$. If a rule is exact for the polynomials of degree less than
+$n$, for a functional $L$ with $L(p(2m-x))=L(p)$, it is exact also for degree $n$. On $[a,b]$, with $m=\frac{a+b}2$ and $\abs{f^{(n+1)}}\le M$,
+\[\Bigl|\int_a^bf-\sum_{y\in s}w_yf(y)\Bigr|\le\frac M{(n+1)!}\int_a^b\abs{t-m}\prod_{y\in s}\abs{t-y}\,dt.\]
+\end{theorem}
+\begin{proof}
+The nodal polynomial satisfies $\omega(2m-x)=(-1)^n\omega(x)=-\omega(x)$, so $L(\omega)=-L(\omega)=0$, and one degree is gained. For the error take
+$z=s\cup\{m\}$ in Theorem~\ref{thm:quaderr}.
+\uses{QuadExact, quadExact_add_iff, quadExact_succ_of_symmetric, abs_integral_sub_sum_le}
+\mathlib{Polynomial.prod_comp, intervalIntegral.integral_comp_sub_left}
+\end{proof}
+\begin{theorem}[Gauss rules]\lean{abs_integral_sub_gauss_le}
+Let $\mu$ be a finite measure on $[a,b]$ and let a rule with $n$ nodes $v_i\in[a,b]$ be exact for the polynomials of degree less than $2n$. If
+$\abs{f^{(2n)}}\le M$ on $[a,b]$,
+\[\Bigl|\int f\,d\mu-\sum_iw_if(v_i)\Bigr|\le\frac M{(2n)!}\int\prod_i(t-v_i)^2\,d\mu(t).\]
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:quaderr} with each node taken twice.
+\uses{abs_integral_sub_sum_le}
 \end{proof}
 \begin{remark}
-With equispaced nodes these are the Newton--Cotes formulas. With the two endpoints the constant is $\frac M2\cdot\frac{(b-a)^3}6=\frac M{12}(b-a)^3$, the one of the trapezoidal rule. For
-an odd number of symmetric nodes the order is higher than this theorem says, as for Simpson's rule.
+On $[-1,1]$ the constants are $\frac M3$ for the midpoint rule ($n=1$), $\frac M{90}$ for Simpson's rule ($n=3$) and $\frac M{135}$ for the Gauss rule
+with two nodes; they are attained by $x^2$ and $x^4$. With the two endpoints the constant is $\frac M{12}(b-a)^3$, the one of the trapezoidal
+rule, and there is no gain: $n$ is even. The error of the Gauss rules is in \cite{Mar85}. For the Newton--Cotes formulas with more than three nodes the constant is
+not the best one, in \cite[Theorem 8.2]{QSSG}: there the integral has no absolute value.
 \end{remark}
 
 \subsection*{Richardson extrapolation}
@@ -8499,5 +8644,7 @@ Theorem 15.6.
 \bibitem{Wil65b} J. H. Wilkinson, \emph{Convergence of the LR, QR, and related algorithms}, Comput. J. 8 (1965), no. 1, 77--84, doi:10.1093/comjnl/8.1.77.
 \bibitem{Wat82} D. S. Watkins, \emph{Understanding the QR algorithm}, SIAM Rev. 24 (1982), no. 4, 427--440, doi:10.1137/1024100.
 \bibitem{WE91} D. S. Watkins, L. Elsner, \emph{Convergence of algorithms of decomposition type for the eigenvalue problem}, Linear Algebra Appl. 143 (1991), 19--47, doi:10.1016/0024-3795(91)90004-G.
+\bibitem{Her78} C. Hermite, \emph{Sur la formule d'interpolation de Lagrange}, J. Reine Angew. Math. 84 (1878), 70--79, doi:10.1515/crll.1878.84.70.
+\bibitem{Mar85} A. Markoff, \emph{Sur la m\'ethode de Gauss pour le calcul approch\'e des int\'egrales}, Math. Ann. 25 (1885), no. 3, 427--432, doi:10.1007/BF01443287.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

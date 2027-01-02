@@ -38,9 +38,10 @@ lean = """import NumericalAnalysis
 open Lean Elab Command
 def names (s : String) : Array Name :=
   ((s.splitOn " ").filter (· != "")).toArray.map String.toName
--- `foo.eq_1`, `foo.eq_def`: unfolding a definition, not a result to cite
+-- `foo.eq_1`, `foo.eq_def`, `foo.congr_simp`: written by Lean for a definition, not results to cite
 def isEqn : Name → Bool
-  | .str _ s => s == "eq_def" || (s.startsWith "eq_" && (s.drop 3).all Char.isDigit)
+  | .str _ s => s == "eq_def" || s == "congr_simp" ||
+      (s.startsWith "eq_" && (s.drop 3).all Char.isDigit)
   | _ => false
 run_cmd do
   let env ← getEnv
