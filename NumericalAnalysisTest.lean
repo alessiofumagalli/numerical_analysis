@@ -53,6 +53,7 @@ public import NumericalAnalysisTest.QRAlgorithm
 public import NumericalAnalysisTest.Quadrature
 public import NumericalAnalysisTest.Quadrilaterals
 public import NumericalAnalysisTest.Reference
+public import NumericalAnalysisTest.Refinement
 public import NumericalAnalysisTest.Rounding
 public import NumericalAnalysisTest.SaddlePoint
 public import NumericalAnalysisTest.ScalarElements

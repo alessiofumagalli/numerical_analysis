@@ -67,28 +67,41 @@ theorem not_isUnit_of_norm_sub_eq :
     ∃ A B : ℝ →L[ℝ] ℝ, IsUnit A ∧ ‖A - B‖ = 1 / ‖Ring.inverse A‖ ∧ ¬ IsUnit B := by
   exact ⟨1, 0, isUnit_one, by simp, not_isUnit_zero⟩
 
+/-- **Forward error**, general form: only a left inverse `B` of `A` is used, and the perturbation is
+measured after the application of `B`. -/
+theorem norm_sub_le_of_leftInverse {R V W : Type*} [Ring R] [NormedAddCommGroup V] [Module R V]
+    [AddCommGroup W] [Module R W] {A E : V →ₗ[R] W} {B : W →ₗ[R] V} (hB : ∀ v, B (A v) = v)
+    {x y : V} {b e : W} {θ : ℝ} (hθ : θ < 1) (hE : ‖B (E (y - x))‖ ≤ θ * ‖y - x‖) (hx : A x = b)
+    (hy : (A + E) y = b + e) : ‖y - x‖ ≤ ‖B (e - E x)‖ / (1 - θ) := by
+  have h1 : y - x = B (e - E x) - B (E (y - x)) := by
+    have h2 : A (y - x) = e - E x - E (y - x) := by
+      rw [LinearMap.add_apply] at hy
+      rw [map_sub, map_sub, hx, eq_sub_of_add_eq hy]
+      abel
+    rw [← map_sub, ← h2, hB]
+  have h2 : ‖y - x‖ ≤ ‖B (e - E x)‖ + ‖B (E (y - x))‖ := by
+    conv_lhs => rw [h1]
+    exact norm_sub_le _ _
+  rw [le_div_iff₀ (sub_pos.mpr hθ)]
+  linarith
+
 /-- Absolute forward error. Neither completeness nor invertibility of `A + E` is used. -/
 theorem norm_error_le (A : V ≃L[𝕜] W) (E : V →L[𝕜] W) {x dx : V} {b db : W}
     (hE : ‖(A.symm : W →L[𝕜] V)‖ * ‖E‖ < 1) (hx : A x = b)
     (hdx : (A + E : V →L[𝕜] W) (x + dx) = b + db) :
     ‖dx‖ ≤ ‖(A.symm : W →L[𝕜] V)‖ / (1 - ‖(A.symm : W →L[𝕜] V)‖ * ‖E‖) *
       (‖db‖ + ‖E‖ * ‖x‖) := by
-  set s := ‖(A.symm : W →L[𝕜] V)‖
-  have hA : A dx = db - E x - E dx := by
-    have h : A x + A dx + (E x + E dx) = b + db := by simpa using hdx
-    calc A dx = A x + A dx + (E x + E dx) - A x - E x - E dx := by abel
-      _ = db - E x - E dx := by rw [h, hx]; abel
-  have h1 : ‖dx‖ ≤ s * (‖db‖ + ‖E‖ * ‖x‖ + ‖E‖ * ‖dx‖) := calc
-    ‖dx‖ = ‖A.symm (A dx)‖ := by rw [A.symm_apply_apply]
-    _ ≤ s * ‖A dx‖ := (A.symm : W →L[𝕜] V).le_opNorm _
-    _ ≤ s * (‖db‖ + ‖E‖ * ‖x‖ + ‖E‖ * ‖dx‖) := by
-        rw [hA]
-        gcongr
-        refine (norm_sub_le _ _).trans (add_le_add ((norm_sub_le _ _).trans ?_) (E.le_opNorm dx))
-        gcongr
-        exact E.le_opNorm x
-  rw [div_mul_eq_mul_div, le_div_iff₀ (by linarith)]
-  linarith
+  have hs : ∀ w, ‖A.symm w‖ ≤ ‖(A.symm : W →L[𝕜] V)‖ * ‖w‖ :=
+    (A.symm : W →L[𝕜] V).le_opNorm
+  have h1 := norm_sub_le_of_leftInverse (A := (A : V →ₗ[𝕜] W)) (E := (E : V →ₗ[𝕜] W))
+    (B := (A.symm : W →ₗ[𝕜] V)) A.symm_apply_apply (y := x + dx) hE
+    ((hs _).trans (by rw [mul_assoc]; gcongr; exact E.le_opNorm _)) hx hdx
+  rw [add_sub_cancel_left] at h1
+  refine h1.trans ?_
+  rw [div_mul_eq_mul_div]
+  refine div_le_div_of_nonneg_right ((hs _).trans ?_) (sub_nonneg.mpr hE.le)
+  gcongr
+  exact (norm_sub_le _ _).trans (by gcongr; exact E.le_opNorm x)
 
 /-- Relative forward error, constant `cond A / (1 - cond A * ‖E‖ / ‖A‖)`. -/
 theorem relative_error_le (A : V ≃L[𝕜] W) (E : V →L[𝕜] W) {x dx : V} {b db : W}

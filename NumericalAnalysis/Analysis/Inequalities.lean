@@ -49,4 +49,15 @@ theorem add_sq_le_add_mul_add {α δ s t x y : ℝ} (hα : 0 ≤ α) (hδ : 0 �
   have h3 := (abs_le_of_sq_le_sq' h1 (by positivity)).2
   nlinarith
 
+/-- A sequence with `a (k + 1) ≤ ρ a k + c` and `ρ < 1` decreases like `ρ ^ k`, up to
+`c / (1 - ρ)`. -/
+theorem le_pow_mul_add_div {a : ℕ → ℝ} {ρ c : ℝ} (hρ : 0 ≤ ρ) (hρ1 : ρ < 1) (hc : 0 ≤ c)
+    (h : ∀ k, a (k + 1) ≤ ρ * a k + c) (k : ℕ) : a k ≤ ρ ^ k * a 0 + c / (1 - ρ) := by
+  have h1 : 0 < 1 - ρ := sub_pos.mpr hρ1
+  induction k with
+  | zero => simpa using div_nonneg hc h1.le
+  | succ k ih =>
+    calc a (k + 1) ≤ ρ * (ρ ^ k * a 0 + c / (1 - ρ)) + c := (h k).trans (by gcongr)
+      _ = _ := by field_simp; ring
+
 end NumericalAnalysis

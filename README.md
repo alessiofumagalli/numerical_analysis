@@ -12,9 +12,9 @@ Foundations of numerical analysis in Lean 4, on top of mathlib, with a LaTeX cou
 | `NumericalAnalysis/Analysis/InnerProductSpace` | conjugate gradient, GMRES |
 | `NumericalAnalysis/Analysis/Matrix` | Cholesky, growth of the entries in the elimination, QR, least squares, QR iteration with shifts (explicit rates of convergence) |
 | `NumericalAnalysis/LinearAlgebra` | Neumann series, conditioning, diagonal dominance, iterative and descent methods, subspace correction (Schwarz, two grids), complementarity problems, backward error, power method, eigenvalue perturbation, mimetic inner products, strain, stress and compliance |
-| `NumericalAnalysis/LinearAlgebra/Matrix` | LU, partial pivoting, SOR, also with projection |
+| `NumericalAnalysis/LinearAlgebra/Matrix` | LU, partial pivoting, SOR, also with projection, perturbations by components |
 | `NumericalAnalysis/MeasureTheory` | integrals on simplices, divergence theorem, trace inequality and Poincaré's inequality on convex sets with explicit constants, Stokes' theorem for differential forms |
-| `NumericalAnalysis/FloatingPoint` | roundoff unit, accumulation of rounding errors, solution of linear systems |
+| `NumericalAnalysis/FloatingPoint` | roundoff unit, accumulation of rounding errors, solution of linear systems, iterative refinement in mixed precision |
 | `NumericalAnalysis/Nonlinear` | bisection, fixed point iterations, Newton, secant, L-scheme (Richards' equation), fixed-stress splitting (Biot's equations) |
 | `NumericalAnalysis/ODE` | one-step methods, Euler, theta method, Heun, explicit Runge-Kutta, Adams-Bashforth, linear multistep methods (zero-stability, order, Dahlquist's theorem), leapfrog scheme for Maxwell's equations |
 | `NumericalAnalysis/Approximation` | projections, Lebesgue constant, interpolation with nodes of any multiplicity (Newton's form, divided differences, errors; Lagrange and Hermite as cases), piecewise linear interpolation, splines (space of any degree; cubic splines: minimal energy, existence, sharp error estimates), B-splines (Marsden's identity, basis, divided differences, derivatives), Schoenberg's operator |

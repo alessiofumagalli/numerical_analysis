@@ -93,6 +93,7 @@ public import NumericalAnalysis.FiniteElement.WhitneyInterpolation
 public import NumericalAnalysis.FiniteVolume.FluxLimiter
 public import NumericalAnalysis.FiniteVolume.Monotone
 public import NumericalAnalysis.FiniteVolume.TwoPointFlux
+public import NumericalAnalysis.FloatingPoint.IterativeRefinement
 public import NumericalAnalysis.FloatingPoint.LinearSystem
 public import NumericalAnalysis.FloatingPoint.Rounding
 public import NumericalAnalysis.LinearAlgebra.AffineBasis
@@ -106,6 +107,7 @@ public import NumericalAnalysis.LinearAlgebra.EnergyMethods
 public import NumericalAnalysis.LinearAlgebra.FormNorm
 public import NumericalAnalysis.LinearAlgebra.IterativeMethods
 public import NumericalAnalysis.LinearAlgebra.JacobiGaussSeidel
+public import NumericalAnalysis.LinearAlgebra.Matrix.ComponentwiseConditioning
 public import NumericalAnalysis.LinearAlgebra.Matrix.LU
 public import NumericalAnalysis.LinearAlgebra.Matrix.Pivoting
 public import NumericalAnalysis.LinearAlgebra.Matrix.ProjectedSOR

@@ -331,13 +331,30 @@ $(1-nu)^{-1}-1=\gamma_n\ge nu$.
 \begin{definition}\lean{floatDot}
 The inner product computed from left to right and added to $c$: $s_0=c$, $s_{k+1}=\bigl(s_k+x_ky_k(1+\varepsilon_k)\bigr)(1+\delta_k)$.
 \end{definition}
+\begin{lemma}\lean{floatDot_eq_sum}
+$s_n=c\prod_{k<n}(1+\delta_k)+\sum_{i<n}x_iy_i(1+\varepsilon_i)\prod_{k=i}^{n-1}(1+\delta_k)$.
+\end{lemma}
+\begin{proof}
+By induction on $n$.
+\uses{floatDot}
+\mathlib{Finset.sum_range_succ, Finset.prod_range_succ, Finset.prod_Ico_succ_top}
+\end{proof}
 \begin{theorem}[Backward stability of the inner product]\lean{exists_floatDot_eq}
 Let $c=0$, $\abs{\varepsilon_k},\abs{\delta_k}\le u$, $nu<1$ and $\delta_0=0$, since the first sum is exact. Then $s_n=\sum_{i<n}x_iy_i(1+\theta_i)$ with $\abs{\theta_i}\le\gamma_n$.
 \end{theorem}
 \begin{proof}
-By induction $1+\theta_i=(1+\varepsilon_i)\prod_{k=i}^{n-1}(1+\delta_k)$. Since $\delta_0=0$, at most $n$ factors differ from one.
-\uses{abs_prod_sub_one_le, floatDot}
-\mathlib{Finset.sum_range_succ, Finset.prod_Ico_succ_top}
+By the lemma $1+\theta_i=(1+\varepsilon_i)\prod_{k=i}^{n-1}(1+\delta_k)$. Since $\delta_0=0$, at most $n$ factors differ from one.
+\uses{abs_prod_sub_one_le, floatDot_eq_sum, floatDot}
+\mathlib{Finset.prod_range_succ', Finset.prod_filter}
+\end{proof}
+\begin{theorem}[Forward error of a sum of products]\lean{abs_floatDot_sub_le}
+Let $\abs{\varepsilon_k},\abs{\delta_k}\le u$ and $(n+1)u<1$. Then
+\[\Bigl|s_n-\Bigl(c+\sum_{i<n}x_iy_i\Bigr)\Bigr|\le\gamma_{n+1}\Bigl(\abs c+\sum_{i<n}\abs{x_iy_i}\Bigr).\]
+\end{theorem}
+\begin{proof}
+In the lemma $c$ has $n$ factors and each product at most $n+1$.
+\uses{abs_prod_sub_one_le, floatDot_eq_sum, floatDot}
+\mathlib{Finset.prod_range_succ, Finset.prod_filter, Finset.abs_sum_le_sum_abs}
 \end{proof}
 \begin{theorem}[Sum followed by a division]\lean{exists_floatDot_mul_eq}
 Let $\abs{\varepsilon_k},\abs{\delta_k},\abs\eta\le u$, $m<n$ and $nu<1$. There are $\theta_i$ with $\abs{\theta_i}\le\gamma_n$ and $s_m(1+\eta)(1+\theta_m)=c+\sum_{i<m}x_iy_i(1+\theta_i)$.
@@ -378,6 +395,14 @@ $x=A\inv(y-Ex)$, so $\norm x\le\norm{A\inv}(\norm y+\norm E\norm x)$; solve for 
 \begin{remark}\lean{not_isUnit_of_norm_sub_eq}
 The inequality must be strict: for $A=1$, $E=-1$ one has $\norm{A\inv}\norm E=1$ and $A+E=0$.
 \end{remark}
+\begin{theorem}[Forward error]\lean{norm_sub_le_of_leftInverse}
+Let $A,E:V\to W$ be linear, $V$ normed, $B$ a left inverse of $A$, $Ax=b$ and $(A+E)y=b+e$. If $\norm{BE(y-x)}\le\theta\norm{y-x}$ with $\theta<1$, then
+\[\norm{y-x}\le\frac{\norm{B(e-Ex)}}{1-\theta}.\]
+\end{theorem}
+\begin{proof}
+From $A(y-x)=e-Ex-E(y-x)$ one gets $y-x=B(e-Ex)-BE(y-x)$; absorb the last term.
+\mathlib{norm_sub_le}
+\end{proof}
 \begin{theorem}\lean{norm_error_le, relative_error_le}
 Let $\norm{A\inv}\norm E<1$ and $(A+E)(x+\delta x)=b+\delta b$. Then
 \[ \norm{\delta x}\le\frac{\norm{A\inv}}{1-\norm{A\inv}\norm E}
@@ -387,11 +412,11 @@ and, if $b\ne0$,
 \Bigl(\frac{\norm{\delta b}}{\norm b}+\frac{\norm E}{\norm A}\Bigr). \]
 \end{theorem}
 \begin{proof}
-From $A\,\delta x=\delta b-Ex-E\,\delta x$ one gets
-$\norm{\delta x}\le\norm{A\inv}(\norm{\delta b}+\norm E\norm x+\norm E\norm{\delta x})$; absorb the
-last term. No Neumann series is needed, hence no completeness. For the second bound divide by
+The previous theorem with $B=A\inv$, $\theta=\norm{A\inv}\norm E$ and
+$\norm{A\inv(\delta b-Ex)}\le\norm{A\inv}(\norm{\delta b}+\norm E\norm x)$.
+No Neumann series is needed, hence no completeness. For the second bound divide by
 $\norm x$ and use $\norm b\le\norm A\norm x$.
-\uses{cond}
+\uses{norm_sub_le_of_leftInverse, norm_error_le, cond}
 \mathlib{ContinuousLinearMap.le_opNorm, norm_sub_le}
 \end{proof}
 \begin{theorem}\lean{relative_error_le_of_le}
@@ -449,6 +474,50 @@ As before, row by row: with $r=b-Ay$, $s=G|y|+g$ and $|c_j|\le1$ such that $c_jy
 \end{proof}
 \begin{remark}
 The first theorem is in \cite{RG67}, for norms in finite dimension, and the second in \cite{OP64}. The smallest $\varepsilon$ is the \emph{backward error} of $y$, with $\alpha=\norm A$ and $\beta=\norm b$ the relative one.
+\end{remark}
+
+\subsection{Perturbations by components}\label{sec:skeel}
+Vectors carry the maximum norm and matrices the induced one. $|A|$ is the matrix of the absolute values, and inequalities between matrices or vectors are by components.
+\begin{lemma}\lean{abs_mulVec_le, norm_map_abs, norm_mulVec_le_of_abs_le}
+$|Av|\le|A|\,|v|$ and $\norm{|A|}=\norm A$. If $|s|\le w$, then $\norm{Bs}\le\bigl\||B|w\bigr\|$.
+\end{lemma}
+\begin{proof}
+The triangle inequality in each row, and the formula $\norm A=\max_i\sum_j|a_{ij}|$. For the last one $|Bs|\le|B||s|\le|B|w$.
+\uses{abs_mulVec_le}
+\mathlib{Finset.abs_sum_le_sum_abs, Matrix.linfty_opNorm_def, norm_le_norm_of_abs_le_abs}
+\end{proof}
+\begin{theorem}[Perturbations by components]\lean{norm_sub_le_of_abs_le}
+Let $A$ be a matrix, also rectangular, with a left inverse $B$, and let $Ax=b$, $(A+E)y=b+e$ with $|E|\le\varepsilon G$ and $|e|\le\varepsilon g$. If $\varepsilon\bigl\||B|G\bigr\|<1$, then
+\[\norm{y-x}\le\frac{\varepsilon}{1-\varepsilon\bigl\||B|G\bigr\|}\,\bigl\||B|\,(G|x|+g)\bigr\|.\]
+\end{theorem}
+\begin{proof}
+The theorem on the forward error: by the lemma $\norm{B(e-Ex)}\le\varepsilon\bigl\||B|(G|x|+g)\bigr\|$ and $\norm{BE(y-x)}\le\varepsilon\bigl\||B|G\bigr\|\norm{y-x}$.
+\uses{norm_sub_le_of_leftInverse, abs_mulVec_le, norm_mulVec_le_of_abs_le}
+\mathlib{Matrix.linfty_opNorm_mulVec, Matrix.mulVec_mulVec}
+\end{proof}
+\begin{definition}\lean{skeelCond}
+The \emph{condition number of Bauer and Skeel} of a square matrix is $\operatorname{cond}(A)=\bigl\||A^{-1}|\,|A|\bigr\|$.
+\end{definition}
+\begin{theorem}[Small perturbations of each entry]\lean{norm_sub_le_skeelCond}
+Let $A$ be invertible, $|E|\le\varepsilon|A|$, $|e|\le\varepsilon|b|$ and $\varepsilon\operatorname{cond}(A)<1$. Then
+\[\norm{y-x}\le\frac{2\varepsilon\operatorname{cond}(A)}{1-\varepsilon\operatorname{cond}(A)}\,\norm x.\]
+\end{theorem}
+\begin{proof}
+Take $G=|A|$ and $g=|b|\le|A||x|$ in the theorem.
+\uses{norm_sub_le_of_abs_le, abs_mulVec_le, skeelCond}
+\mathlib{Matrix.nonsing_inv_mul, Matrix.linfty_opNorm_mulVec}
+\end{proof}
+\begin{theorem}[Properties]\lean{one_le_skeelCond, skeelCond_le, skeelCond_diagonal_mul}
+Let $A$ be a square matrix. Then $\operatorname{cond}(A)\le\norm{A^{-1}}\norm A$, and $\operatorname{cond}(A)\ge1$ if $A$ is invertible. If $D$ is diagonal with non-zero entries, $\operatorname{cond}(DA)=\operatorname{cond}(A)$.
+\end{theorem}
+\begin{proof}
+The norm of a product is at most the product of the norms. $|A^{-1}||A|\ge|A^{-1}A|=I$. Finally $|A^{-1}D^{-1}|\,|DA|=|A^{-1}|\,|A|$.
+\uses{norm_map_abs, skeelCond}
+\mathlib{Matrix.linfty_opNorm_mul, Matrix.linfty_opNorm_def, Matrix.linfty_opNorm_diagonal, Matrix.nonsing_inv_mul, Matrix.mul_inv_rev}
+\end{proof}
+\begin{remark}
+See \cite{Ba66}, \cite{Sk79} and \cite[Theorem 7.4]{Hi02}. A bad scaling of the equations makes $\norm{A^{-1}}\norm A$ large, but not $\operatorname{cond}(A)$: for $A=\operatorname{diag}(1,10^{-3})$ they are $10^3$ and $1$.
+Data stored in a precision with roundoff $u$ give $\varepsilon=u$.
 \end{remark}
 
 \section{Diagonally dominant matrices and M-matrices}
@@ -800,6 +869,79 @@ $3\gamma_n+\gamma_n^2=(3t-2t^2)/(1-t)^2\le3t/(1-3t)$.
 \begin{remark}
 With partial pivoting $|l_{ij}|\le1$, and $|u_{ij}|\le\rho\max|a_{ij}|$ where $\rho$ is the growth factor of the computed matrices: the perturbation is at most $n\gamma_{3n}\,\rho\max|a_{ij}|$ in every entry. This is the
 result of Wilkinson \cite{Wi61}; the form by components is in \cite[Theorems 8.5, 9.3 and 9.4]{Hi02}.
+\end{remark}
+
+\subsection{Iterative refinement}\label{sec:refinement}
+Let $x$ be an approximation of the solution of $Az=b$. The refinement computes the residual $r\approx b-Ax$, a correction $d$ with $Ad\approx r$, and the new approximation $x'\approx x+d$. Each operation has its own precision.
+\begin{lemma}\lean{le_pow_mul_add_div}
+Let $0\le\rho<1$, $c\ge0$ and $a_{k+1}\le\rho a_k+c$ for every $k$. Then $a_k\le\rho^ka_0+\frac c{1-\rho}$.
+\end{lemma}
+\begin{proof}
+By induction, since $\rho\frac c{1-\rho}+c=\frac c{1-\rho}$.
+\end{proof}
+\begin{theorem}[One step]\lean{refinement_step_le}
+Let $A:V\to W$ be linear between vector spaces, $q$ a seminorm on $W$, $\varphi\ge0$ and $q(r-Ad)\le\varphi\,q(r)$. Then for every $x$ and $x'$
+\[q(b-Ax')\le\varphi\,q(b-Ax)+(1+\varphi)\,q\bigl(r-(b-Ax)\bigr)+q\bigl(A(x'-(x+d))\bigr).\]
+\end{theorem}
+\begin{proof}
+$b-Ax'=(r-Ad)-(r-(b-Ax))-A(x'-(x+d))$, and $q(r)\le q(r-(b-Ax))+q(b-Ax)$.
+\mathlib{SubadditiveHomClass.map_add_le_add, map_sub_le_add}
+\end{proof}
+\begin{lemma}[Solvers with a small backward error]\lean{perturbed_solve_le}
+Let $(A+E)d=r$ with $q(Ed)\le\theta\,q(Ad)$ and $0\le\theta<1$. Then $q(r-Ad)\le\frac\theta{1-\theta}\,q(r)$.
+\end{lemma}
+\begin{proof}
+$r-Ad=Ed$ and $q(Ad)\le q(r)+q(Ed)$.
+\mathlib{map_sub_le_add}
+\end{proof}
+\begin{theorem}[Error]\lean{refinement_norm_sub_le}
+Let $V$ be normed, $B$ a left inverse of $A$, $z=Bb$, and let $x_i$, $r_i$, $d_i$ satisfy for every $i$
+\[\norm{B(r_i-(b-Ax_i))}\le\alpha\norm{x_i-z}+\beta,\quad\norm{d_i-Br_i}\le\varphi\norm{Br_i},\quad\norm{x_{i+1}-(x_i+d_i)}\le u\norm{x_i+d_i},\]
+with non-negative constants. If $\rho=(1+u)\bigl(\varphi+(1+\varphi)\alpha\bigr)<1$, then
+\[\norm{x_i-z}\le\rho^i\norm{x_0-z}+\frac{u\norm z+(1+u)(1+\varphi)\beta}{1-\rho}.\]
+\end{theorem}
+\begin{proof}
+Take $q(w)=\norm{Bw}$, so that $q(b-Av)=\norm{v-z}$. One step without the error of the update gives $\norm{x_i+d_i-z}\le(\varphi+(1+\varphi)\alpha)\norm{x_i-z}+(1+\varphi)\beta$. Then $\norm{x_{i+1}-z}\le(1+u)\norm{x_i+d_i-z}+u\norm z$.
+\uses{refinement_step_le, le_pow_mul_add_div}
+\mathlib{norm_sub_le_norm_sub_add_norm_sub}
+\end{proof}
+\begin{theorem}[Residual]\lean{refinement_residual_le}
+Let $V$ and $W$ be normed, $A$ bounded, $\norm{x_i}\le X$, $u<1$ and
+\[\norm{r_i-(b-Ax_i)}\le\alpha\norm{b-Ax_i}+\beta(\norm A\norm{x_i}+\norm b),\quad\norm{r_i-Ad_i}\le\varphi\norm{r_i},\quad\norm{x_{i+1}-(x_i+d_i)}\le u\norm{x_i+d_i}.\]
+If $\rho=\varphi+(1+\varphi)\alpha<1$, then
+\[\norm{b-Ax_i}\le\rho^i\norm{b-Ax_0}+\frac{(1+\varphi)\beta(\norm AX+\norm b)+\frac u{1-u}\norm AX}{1-\rho}.\]
+\end{theorem}
+\begin{proof}
+One step with $q=\norm\cdot$, and $\norm{x_i+d_i}\le\norm{x_{i+1}}/(1-u)$.
+\uses{refinement_step_le, le_pow_mul_add_div}
+\mathlib{ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{definition}\lean{IsFloatResidual}
+$r$ is the residual $b-Ax$ computed with roundoff $u_r$ and then rounded with roundoff $u_s$: $r_i=s_n(1+\eta)$, where $s_n$ is the computed value of $b_i+\sum_j(-a_{ij})x_j$ and $\abs\eta\le u_s$.
+\uses{floatDot}
+\end{definition}
+\begin{theorem}[Rounding error of the residual]\lean{IsFloatResidual.abs_sub_le}
+If $A$ has $n$ columns and $(n+1)u_r<1$, then $|r-(b-Ax)|\le u_s|b-Ax|+(1+u_s)\gamma_{n+1}(|b|+|A||x|)$ with $\gamma_{n+1}=\frac{(n+1)u_r}{1-(n+1)u_r}$.
+\end{theorem}
+\begin{proof}
+$r_i-t=\eta t+(1+\eta)(s_n-t)$ with $t=(b-Ax)_i$, and the forward error of the sum.
+\uses{IsFloatResidual, abs_floatDot_sub_le, floatDot}
+\mathlib{Fin.sum_univ_eq_sum_range, abs_add_le}
+\end{proof}
+\begin{theorem}[Factorization in low precision]\lean{refinement_lu_norm_sub_le}
+Let $A$ be invertible of order $n$ and $Az=b$. The factors $L$ and $U$, with $u_{ii}\ne0$, and the two triangular systems of each correction are computed with roundoff $u_f$; the residuals with $u_r$ and then rounded with $u_s$; the updates satisfy $|x_{i+1}-(x_i+d_i)|\le u|x_i+d_i|$. Let $3nu_f<1$, $(n+1)u_r<1$ and
+\[\theta=\frac{3nu_f}{1-3nu_f}\bigl\||A^{-1}||L||U|\bigr\|<1,\quad\varphi=\frac\theta{1-\theta},\quad\gamma=(1+u_s)\gamma_{n+1},\quad\rho=(1+u)\bigl(\varphi+(1+\varphi)(u_s+\gamma)\operatorname{cond}(A)\bigr).\]
+If $\rho<1$, then
+\[\norm{x_i-z}\le\rho^i\norm{x_0-z}+\frac{u\norm z+2(1+u)(1+\varphi)\gamma\,\bigl\||A^{-1}||A||z|\bigr\|}{1-\rho}.\]
+\end{theorem}
+\begin{proof}
+For the correction $(A+E)d_i=r_i$ with $|E|\le\frac{3nu_f}{1-3nu_f}|L||U|$, so $\norm{A^{-1}Ed_i}\le\theta\norm{d_i}$ and the lemma on the solvers gives $\varphi$. For the residual $|b-Ax_i|\le|A||x_i-z|$, $|b|\le|A||z|$ and $|x_i|\le|z|+|x_i-z|$, so $\alpha=(u_s+\gamma)\operatorname{cond}(A)$ and
+$\beta=2\gamma\bigl\||A^{-1}||A||z|\bigr\|$.
+\uses{refinement_norm_sub_le, perturbed_solve_le, IsFloatLU.exists_solve, IsFloatResidual.abs_sub_le, abs_mulVec_le, norm_mulVec_le_of_abs_le, skeelCond, IsFloatLU, IsFloatResidual, IsForwardSubstitution, IsBackwardSubstitution}
+\mathlib{Matrix.linfty_opNorm_mulVec, Matrix.nonsing_inv_mul, Matrix.mulVec_mulVec}
+\end{proof}
+\begin{remark}
+The speed depends on the precision $u_f$ of the factorization, and converges only for $\theta<\frac12$; the final error depends on $u$ and $u_r$. If $u_r\approx u^2$ the final error is near $u\norm z$ as long as $u\operatorname{cond}(A)$ is small. The analysis by three precisions is in \cite{CH18} and \cite{HM22}; with one precision the residual becomes small even for a solver that is not stable \cite{JW77,Sk80}. The method goes back to Wilkinson, and the first analysis in floating point arithmetic is in \cite{Mo67}.
 \end{remark}
 
 \section{Stationary iterative methods}
@@ -8851,5 +8993,12 @@ Theorem 15.6.
 \bibitem{Mar70} M. J. Marsden, \emph{An identity for spline functions with applications to variation-diminishing spline approximation}, J. Approx. Theory 3 (1970), no. 1, 7--49, doi:10.1016/0021-9045(70)90058-4.
 \bibitem{Mar72} M. J. Marsden, \emph{On uniform spline approximation}, J. Approx. Theory 6 (1972), no. 3, 249--253, doi:10.1016/0021-9045(72)90056-1.
 \bibitem{GWZ10} H. Gonska, M. Wozniczka, F. Zeilfelder, \emph{A note on approximation properties of derivatives of Schoenberg splines}, Mathematica (Cluj) 52 (75) (2010), no. 1, 15--29.
+\bibitem{Ba66} F. L. Bauer, \emph{Genauigkeitsfragen bei der L\"osung linearer Gleichungssysteme}, Z. Angew. Math. Mech. 46 (1966), no. 7, 409--421, doi:10.1002/zamm.19660460702.
+\bibitem{Sk79} R. D. Skeel, \emph{Scaling for numerical stability in Gaussian elimination}, J. ACM 26 (1979), no. 3, 494--526, doi:10.1145/322139.322148.
+\bibitem{Sk80} R. D. Skeel, \emph{Iterative refinement implies numerical stability for Gaussian elimination}, Math. Comp. 35 (1980), no. 151, 817--832, doi:10.1090/S0025-5718-1980-0572859-4.
+\bibitem{JW77} M. Jankowski, H. Wo\'zniakowski, \emph{Iterative refinement implies numerical stability}, BIT 17 (1977), no. 3, 303--311, doi:10.1007/BF01932150.
+\bibitem{Mo67} C. B. Moler, \emph{Iterative refinement in floating point}, J. ACM 14 (1967), no. 2, 316--321, doi:10.1145/321386.321394.
+\bibitem{CH18} E. Carson, N. J. Higham, \emph{Accelerating the solution of linear systems by iterative refinement in three precisions}, SIAM J. Sci. Comput. 40 (2018), no. 2, A817--A847, doi:10.1137/17M1140819.
+\bibitem{HM22} N. J. Higham, T. Mary, \emph{Mixed precision algorithms in numerical linear algebra}, Acta Numer. 31 (2022), 347--414, doi:10.1017/S0962492922000022.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

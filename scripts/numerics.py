@@ -673,28 +673,46 @@ for kind, name in (("pivots", "IsLU.norm_activeMatrix_le"),
     report(name, [elimination(n, kind) for n in list(range(2, 9)) * 6])
 
 
-def half_precision(n):
-    """Elimination without exchanges and substitutions, in half precision: `u = 2 ** -11`."""
-    half, u = np.float16, 2.0**-11
-    a = (rng.uniform(-1, 1, (n, n)) + 2 * np.eye(n)).astype(half)
-    b, low, up = rng.uniform(-1, 1, n).astype(half), np.eye(n, dtype=half), np.zeros((n, n), half)
+def chop(x, t):
+    """Rounding to `t` binary digits, without limits on the exponent."""
+    m, e = np.frexp(x)
+    return np.ldexp(np.round(np.ldexp(m, t)), e - t)
 
-    def quotient(c, x, y, d):
-        for p, q in zip(x, y):
-            c = half(c - half(p * q))
-        return half(c / d)
 
+def quotient(c, x, y, d, t):
+    for p, q in zip(x, y):
+        c = chop(c - chop(p * q, t), t)
+    return chop(c / d, t)
+
+
+def float_lu(a, t):
+    """Elimination without exchanges, with `t` digits."""
+    n = len(a)
+    low, up = np.eye(n), np.zeros((n, n))
     for j in range(n):
         for i in range(n):
             m = min(i, j)
-            value = quotient(a[i, j], low[i, :m], up[:m, j], half(1) if i <= j else up[j, j])
+            value = quotient(a[i, j], low[i, :m], up[:m, j], 1 if i <= j else up[j, j], t)
             (up if i <= j else low)[i, j] = value
-    y, x = np.zeros(n, half), np.zeros(n, half)
+    return low, up
+
+
+def substitutions(low, up, b, t):
+    n = len(b)
+    y, x = np.zeros(n), np.zeros(n)
     for i in range(n):
-        y[i] = quotient(b[i], low[i, :i], y[:i], low[i, i])
+        y[i] = quotient(b[i], low[i, :i], y[:i], low[i, i], t)
     for i in reversed(range(n)):
-        x[i] = quotient(y[i], up[i, :i:-1], x[:i:-1], up[i, i])
-    a, b, low, up, x, y = (v.astype(float) for v in (a, b, low, up, x, y))
+        x[i] = quotient(y[i], up[i, :i:-1], x[:i:-1], up[i, i], t)
+    return y, x
+
+
+def half_precision(n):
+    """Elimination and substitutions in half precision: `u = 2 ** -11`."""
+    u = 2.0**-11
+    a, b = chop(rng.uniform(-1, 1, (n, n)) + 2 * np.eye(n), 11), chop(rng.uniform(-1, 1, n), 11)
+    low, up = float_lu(a, 11)
+    y, x = substitutions(low, up, b, 11)
     g, g3, size = n * u / (1 - n * u), 3 * n * u / (1 - 3 * n * u), np.abs(low) @ np.abs(up)
     return ((np.abs(low @ up - a) / (g * size)).max(),
             (np.abs(b - low @ y) / (g * np.abs(low) @ np.abs(y))).max(),
@@ -959,5 +977,64 @@ report("bspline_eq_divDiff", divided)
 report("hasDerivWithinAt_bspline", slope)
 report("norm_schoenbergOp_sub_le", mesh, sharp=True)
 report("norm_schoenbergOp_sub_le_of_mem_Icc", degree)
+
+# --- low and mixed precision --------------------------------------------------------------------
+def componentwise(n):
+    """The worst perturbations of a system by components, for a small `eps`."""
+    a, x, eps = rng.normal(size=(n, n)), rng.normal(size=n), 10 ** rng.uniform(-6, -3)
+    size, g, inv = np.abs(rng.normal(size=(n, n))), np.abs(rng.normal(size=n)), np.linalg.inv(a)
+    k = np.argmax(np.abs(inv) @ (size @ np.abs(x) + g))
+    e, f = -eps * size * np.outer(np.sign(inv[k]), np.sign(x)), eps * g * np.sign(inv[k])
+    y = np.linalg.solve(a + e, a @ x + f)
+    theta = eps * norm(np.abs(inv) @ size, np.inf)
+    return norm(y - x, np.inf) / (eps / (1 - theta) * norm(np.abs(inv) @ (size @ np.abs(x) + g), np.inf))
+
+
+def refinement(n, tr):
+    """Factors with 11 digits, residuals with `tr` digits rounded to 11, updates with 24 digits."""
+    uf, us, u, ur = 2.0**-11, 2.0**-11, 2.0**-24, 2.0**-tr
+    a, z = chop(rng.uniform(-1, 1, (n, n)) + 2 * np.eye(n), 11), chop(rng.uniform(-1, 1, n), 11)
+    b, inv = a @ z, np.abs(np.linalg.inv(a))  # the product is exact
+    low, up = float_lu(a, 11)
+    theta = 3 * n * uf / (1 - 3 * n * uf) * norm(inv @ np.abs(low) @ np.abs(up), np.inf)
+    gamma = (1 + us) * (n + 1) * ur / (1 - (n + 1) * ur)
+    phi, cond = theta / (1 - theta), inv @ np.abs(a)
+    rho = (1 + u) * (phi + (1 + phi) * (us + gamma) * norm(cond, np.inf))
+    if theta >= 1 or rho >= 1:
+        return []
+    size = lambda v: norm(v, np.inf)
+    level = (u * size(z) + (1 + u) * (1 + phi) * 2 * gamma * size(cond @ np.abs(z))) / (1 - rho)
+    x, ratios = np.zeros(n), []
+    for i in range(1, 7):
+        r = np.array([quotient(b[j], a[j], x, 1, tr) for j in range(n)])
+        x = chop(x + substitutions(low, up, chop(r, 11), 11)[1], 24)
+        ratios.append(size(x - z) / (rho**i * size(z) + level))
+    return ratios
+
+
+def reduced_residual(n):
+    """A solver that only reduces the residual by `phi`, with errors of the largest size."""
+    a, b, x = rng.normal(size=(n, n)), rng.normal(size=n), np.zeros(n)
+    alpha, beta, u, phi = rng.uniform(0, 0.2), rng.uniform(0, 0.1), rng.uniform(0, 0.1), rng.uniform(0, 0.6)
+    size = lambda v: norm(v, np.inf)
+    unit = lambda: (lambda v: v / size(v))(rng.normal(size=n))
+    top, residuals, largest = norm(a, np.inf), [size(b)], 0.0
+    for _ in range(8):
+        r = b - a @ x
+        r = r + (alpha * size(r) + beta * (top * size(x) + size(b))) * unit()
+        x = x + np.linalg.solve(a, r + phi * size(r) * unit())
+        x = x + u * size(x) * unit()
+        residuals.append(size(b - a @ x))
+        largest = max(largest, size(x))
+    rho = phi + (1 + phi) * alpha
+    level = ((1 + phi) * beta * (top * largest + size(b)) + u / (1 - u) * top * largest) / (1 - rho)
+    return max(r / (rho**i * size(b) + level) for i, r in enumerate(residuals))
+
+
+report("norm_sub_le_of_abs_le", [componentwise(n) for n in list(range(1, 9)) * 4])
+for digits in (53, 24):
+    report(f"refinement_lu_norm_sub_le, {digits}",
+           [q for n in list(range(1, 7)) * 4 for q in refinement(n, digits)])
+report("refinement_residual_le", [reduced_residual(n) for n in list(range(1, 9)) * 6])
 
 sys.exit(failed)
