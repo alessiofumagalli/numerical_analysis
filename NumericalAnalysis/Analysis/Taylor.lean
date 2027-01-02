@@ -10,6 +10,8 @@ public import Mathlib
 /-!
 # Taylor's formula
 
+* `norm_sub_taylorSum_le`: any order, for a vector valued function of one variable, with the
+  remainder `L (t - a) ^ (n + 1) / (n + 1)!` if the last derivative is Lipschitz continuous.
 * `norm_sub_sub_smul_deriv_le`: first order, for a vector valued function with a Lipschitz
   derivative, with the sharp constant `L / 2`; no second derivative is needed.
 * `abs_sub_taylorPoly_le`: any order in several variables, with the remainder
@@ -18,35 +20,69 @@ public import Mathlib
 
 @[expose] public section
 
-open Set
+open Finset Set
 
 namespace NumericalAnalysis
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **Taylor's formula with values in a normed space**: `g j` is the derivative of order `j`, and
+the last one is Lipschitz continuous with respect to the point `a`. -/
+theorem norm_sub_taylorSum_le {g : ℕ → ℝ → E} {a b L : ℝ} {n : ℕ}
+    (hg : ∀ j < n, ∀ t ∈ Icc a b, HasDerivWithinAt (g j) (g (j + 1) t) (Icc a b) t)
+    (hL : ∀ t ∈ Icc a b, ‖g n t - g n a‖ ≤ L * (t - a)) : ∀ t ∈ Icc a b,
+      ‖g 0 t - ∑ j ∈ range (n + 1), ((t - a) ^ j / j.factorial) • g j a‖ ≤
+        L * (t - a) ^ (n + 1) / (n + 1).factorial := by
+  induction n generalizing g with
+  | zero => simpa using hL
+  | succ n ih =>
+    intro t ht
+    -- the remainder of the derivative is the derivative of the remainder
+    have h1 := ih (g := fun j => g (j + 1)) (fun j hj => hg (j + 1) (by omega)) hL
+    have h2 : ∀ s ∈ Icc a b, HasDerivWithinAt
+        (fun s => g 0 s - ∑ j ∈ range (n + 2), ((s - a) ^ j / j.factorial) • g j a)
+        (g 1 s - ∑ j ∈ range (n + 1), ((s - a) ^ j / j.factorial) • g (j + 1) a) (Icc a b) s := by
+      intro s hs
+      refine (hg 0 (by omega) s hs).sub ?_
+      have h3 : ∀ j ∈ range (n + 2), HasDerivWithinAt
+          (fun s : ℝ => ((s - a) ^ j / j.factorial) • g j a)
+          ((j * (s - a) ^ (j - 1) / j.factorial) • g j a) (Icc a b) s := fun j _ => by
+        have h4 := ((((hasDerivAt_id s).sub_const a).pow j).div_const (j.factorial : ℝ)).smul_const
+          (g j a)
+        simpa using h4.hasDerivWithinAt
+      refine (HasDerivWithinAt.fun_sum h3).congr_deriv ?_
+      rw [sum_range_succ', Nat.cast_zero, zero_mul, zero_div, zero_smul, add_zero]
+      refine sum_congr rfl fun j _ => ?_
+      congr 1
+      rw [Nat.factorial_succ, Nat.add_sub_cancel]
+      push_cast
+      field_simp
+    have h5 := image_norm_le_of_norm_deriv_right_le_deriv_boundary'
+      (f := fun s => g 0 s - ∑ j ∈ range (n + 2), ((s - a) ^ j / j.factorial) • g j a)
+      (B := fun s => L * (s - a) ^ (n + 2) / (n + 2).factorial)
+      (B' := fun s => L * (s - a) ^ (n + 1) / (n + 1).factorial)
+      (fun s hs => (h2 s hs).continuousWithinAt)
+      (fun s hs => (h2 s (Ico_subset_Icc_self hs)).mono_of_mem_nhdsWithin
+        (Icc_mem_nhdsGE_of_mem hs)) (by simp [sum_range_succ']) (by fun_prop)
+      (fun s _ => ?_) (fun s hs => h1 s (Ico_subset_Icc_self hs))
+    · exact h5 ht
+    · have h6 := ((((hasDerivAt_id s).sub_const a).pow (n + 2)).const_mul L).div_const
+        ((n + 2).factorial : ℝ)
+      refine (h6.congr_deriv ?_).hasDerivWithinAt
+      rw [Nat.factorial_succ (n + 1)]
+      simp only [id, show n + 2 - 1 = n + 1 by omega]
+      push_cast
+      field_simp
+      ring
 
 /-- The first order Taylor formula, with derivatives within the interval. -/
 theorem norm_sub_sub_smul_derivWithin_le {g g' : ℝ → E} {a b L : ℝ} (hab : a ≤ b)
     (hg : ∀ t ∈ Icc a b, HasDerivWithinAt g (g' t) (Icc a b) t)
     (hL : ∀ t ∈ Icc a b, ‖g' t - g' a‖ ≤ L * (t - a)) :
     ‖g b - g a - (b - a) • g' a‖ ≤ L / 2 * (b - a) ^ 2 := by
-  have hr : ∀ t ∈ Icc a b, HasDerivWithinAt (fun s => g s - g a - (s - a) • g' a)
-      (g' t - g' a) (Icc a b) t := fun t ht => by
-    have h := ((hg t ht).sub_const (g a)).sub
-      (((hasDerivAt_id t).sub_const a).smul_const (g' a)).hasDerivWithinAt
-    rw [one_smul] at h
-    exact h
-  refine image_norm_le_of_norm_deriv_right_le_deriv_boundary
-    (f := fun s => g s - g a - (s - a) • g' a) (f' := fun t => g' t - g' a)
-    (B := fun s => L / 2 * (s - a) ^ 2) (B' := fun s => L * (s - a))
-    (fun t ht => (hr t ht).continuousWithinAt)
-    (fun t ht => (hr t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin
-      (Icc_mem_nhdsGE_of_mem ht)) (by simp) (fun t => ?_)
-    (fun t ht => hL t (Ico_subset_Icc_self ht)) (right_mem_Icc.mpr hab)
-  have h := (((hasDerivAt_id t).sub_const a).pow 2).const_mul (L / 2)
-  refine h.congr_deriv ?_
-  change L / 2 * ((2 : ℕ) * (t - a) ^ 1 * 1) = L * (t - a)
-  push_cast
-  ring
+  have h := norm_sub_taylorSum_le (g := fun j => if j = 0 then g else g') (n := 1)
+    (fun j hj t ht => by simpa [Nat.lt_one_iff.mp hj] using hg t ht) hL b (right_mem_Icc.mpr hab)
+  simpa [Finset.sum_range_succ, sub_sub, mul_div_right_comm] using h
 
 theorem norm_sub_sub_smul_deriv_le {g g' : ℝ → E} {a b L : ℝ} (hab : a ≤ b)
     (hg : ∀ t ∈ Icc a b, HasDerivAt g (g' t) t)

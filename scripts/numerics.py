@@ -726,4 +726,39 @@ report("exists_perturbation_iff_forall_norm_le", [r[0] for r in table], sharp=Tr
 report("exists_perturbation_iff_norm_le", [r[1] for r in table])
 report("exists_perturbation_iff_norm_le, optimal", [r[2] for r in table], sharp=True)
 
+
+def multistep(alpha, beta, r, n):
+    """A method of order `r` for the rotation `y' = a J y`, with `n` steps and perturbed data."""
+    k, a, h = len(alpha) - 1, rng.uniform(0.2, 2), rng.uniform(0.3, 1) / n
+    # the best constant of zero-stability: the sum of the basis solutions
+    basis = np.vstack([np.eye(k), np.zeros((400, k))])
+    for m in range(400):
+        basis[m + k] = -alpha[:-1] @ basis[m:m + k]
+    s = np.abs(basis).sum(1).max()
+    y = lambda t: np.exp(1j * a * t)
+    exact = y(h * np.arange(n + k))
+    size = h ** (r + 1) * a ** (r + 1) * sum(
+        (abs(alpha[i]) * i ** (r + 1) / (r + 1) + abs(beta[i]) * i**r) / math.factorial(r)
+        for i in range(k + 1))
+    defect = [alpha @ exact[m:m + k + 1] - h * 1j * a * beta @ exact[m:m + k + 1] for m in range(n)]
+    e0 = rng.choice([0, 1e-3])
+    u = np.array(exact)
+    u[:k] += e0 * np.exp(2j * np.pi * rng.uniform(size=k))
+    for m in range(n):
+        u[m + k] = ((h * 1j * a * beta[:-1] - alpha[:-1]) @ u[m:m + k]) / (1 - h * 1j * a * beta[-1])
+    kappa = 1 - h * a * s * abs(beta[-1])
+    if kappa <= 0:
+        return np.abs(defect).max() / size, 0
+    bound = s * (e0 + n * size / kappa) * np.exp(n * h * a * s * np.abs(beta).sum() / kappa)
+    return np.abs(defect).max() / size, np.abs(u - exact).max() / bound
+
+
+methods = [([0, -1, 1], [-1 / 2, 3 / 2, 0], 2), ([1 / 3, -4 / 3, 1], [0, 0, 2 / 3], 2),
+           ([0, 0, -1, 1], [5 / 12, -16 / 12, 23 / 12, 0], 3), ([-1, 0, 1], [0, 2, 0], 2),
+           ([0, -1, 1], [-1 / 12, 8 / 12, 5 / 12], 3), ([-1, 1], [1 / 2, 1 / 2], 2),
+           ([-2 / 11, 9 / 11, -18 / 11, 1], [0, 0, 0, 6 / 11], 3)]
+table = [multistep(np.array(al), np.array(be), r, n) for al, be, r in methods for n in (5, 20, 60)]
+report("HasMultistepOrder.norm_sub_le", [r[0] for r in table])
+report("IsZeroStableWith.convergence", [r[1] for r in table])
+
 sys.exit(failed)

@@ -1358,14 +1358,21 @@ Lagrange remainder of the Taylor formula, and continuity of $g^{(n+1)}$ for the 
 \end{proof}
 
 \section{Newton's method}
+\begin{theorem}[Taylor's formula in a normed space]\lean{norm_sub_taylorSum_le}
+Let $g_0,\dots,g_n:[a,b]\to E$ with $g_j'=g_{j+1}$ for $j<n$ and $\norm{g_n(t)-g_n(a)}\le L(t-a)$. Then, for $t\in[a,b]$,
+\[\Bigl\lVert g_0(t)-\sum_{j=0}^n\frac{(t-a)^j}{j!}g_j(a)\Bigr\rVert\le L\,\frac{(t-a)^{n+1}}{(n+1)!}.\]
+\end{theorem}
+\begin{proof}
+Induction on $n$. The derivative of the remainder of $g_0$ is the remainder of $g_1$ with $n-1$ in place of $n$, hence its norm is at most $L(t-a)^n/n!$, which is the derivative of the bound.
+\mathlib{image_norm_le_of_norm_deriv_right_le_deriv_boundary', HasDerivWithinAt.fun_sum}
+\end{proof}
 \begin{lemma}\lean{norm_sub_sub_smul_derivWithin_le, norm_sub_sub_smul_deriv_le}
 Let $g:[a,b]\to E$ be differentiable, on the right in $a$ and on the left in $b$, with $\norm{g'(t)-g'(a)}\le L(t-a)$. Then
 $\norm{g(b)-g(a)-(b-a)g'(a)}\le\frac L2(b-a)^2$.
 \end{lemma}
 \begin{proof}
-The remainder $r(t)=g(t)-g(a)-(t-a)g'(a)$ vanishes at $a$ and $\norm{r'(t)}\le L(t-a)$, the
-derivative of $\frac L2(t-a)^2$.
-\mathlib{image_norm_le_of_norm_deriv_right_le_deriv_boundary}
+The case $n=1$ of the theorem.
+\uses{norm_sub_taylorSum_le}
 \end{proof}
 \begin{theorem}\lean{newton_step}
 Let $V$ be complete, $F(x)=0$, $F'(x)$ invertible, $C=\norm{F'(x)\inv}$, and let $F$ be
@@ -1557,39 +1564,6 @@ If $p$ is constant it is $1$. Otherwise $\abs{p(-x)}\to\infty$ for $x\to\infty$.
 \mathlib{Polynomial.tendsto_norm_atTop, Polynomial.eq_C_of_natDegree_eq_zero}
 \end{proof}
 
-\subsection*{The two-step Adams--Bashforth method}
-The method is $u_{n+2}=u_{n+1}+h\bigl(\frac32f(t_{n+1},u_{n+1})-\frac12f(t_n,u_n)\bigr)$, with $f(t,\cdot)$ Lipschitz of constant $\Lambda$.
-\begin{lemma}[Local error]\lean{norm_adamsBashforth_local_error_le}
-Let $y'=g$ on $[t,t+2h]$ and let $g'$ be Lipschitz of constant $M$. Then
-$\norm{y(t+2h)-y(t+h)-h\bigl(\frac32g(t+h)-\frac12g(t)\bigr)}\le\frac5{12}Mh^3$.
-\end{lemma}
-\begin{proof}
-Let $\tau=t+h$. The left-hand side is the sum of $y(\tau+h)-y(\tau)-hg(\tau)-\frac{h^2}2g'(\tau)$, whose norm is at most $\frac M6h^3$, and of
-$\frac h2\bigl(g(t)-g(\tau)+hg'(\tau)\bigr)$, whose norm is at most $\frac h2\cdot\frac M2h^2$. The first bound follows by integration of the second.
-\uses{norm_sub_sub_smul_deriv_le_of_mem}
-\mathlib{image_norm_le_of_norm_deriv_right_le_deriv_boundary}
-\end{proof}
-\begin{theorem}[Stability]\lean{adamsBashforth_stability}
-Let $v_n$ satisfy the scheme with a perturbation $\delta_n$, $\norm{\delta_n}\le h\varepsilon$, and let $\norm{v_0-u_0},\norm{v_1-u_1}\le e_0$. Then
-$\norm{v_{n+1}-u_{n+1}}\le(e_0+nh\varepsilon)e^{2nh\Lambda}$.
-\end{theorem}
-\begin{proof}
-Let $B_n$ be the right-hand side. By induction it bounds the errors at $n$ and $n+1$: the next error is at most
-$(1+\frac32h\Lambda+\frac12h\Lambda)B_n+h\varepsilon\le B_{n+1}$.
-\mathlib{Real.add_one_le_exp, Real.exp_add, norm_add₃_le}
-\end{proof}
-\begin{theorem}[Convergence of order two]\lean{adamsBashforth_norm_sub_le}
-Let $y''$ be Lipschitz of constant $M$ on $[t_0,t_0+(N+1)h]$ and let $e_0$ bound the errors of $u_0$ and $u_1$. For $n\le N$
-\[\norm{y(t_{n+1})-u_{n+1}}\le\Bigl(e_0+nh\,\frac5{12}Mh^2\Bigr)e^{2nh\Lambda}.\]
-\end{theorem}
-\begin{proof}
-Stability, with the local error as perturbation.
-\uses{adamsBashforth_stability, norm_adamsBashforth_local_error_le}
-\end{proof}
-\begin{remark}
-$\frac5{12}$ is the error constant of the method in \cite[Table 11.1]{QSS}.
-\end{remark}
-
 \subsection*{Zero-stability of multistep methods}
 $p$ is a complex polynomial of degree $k$, the first characteristic polynomial of a linear multistep method.
 \begin{definition}\lean{IsZeroStable, RootCondition, shift}
@@ -1630,6 +1604,150 @@ unbounded.
 \end{proof}
 \begin{remark}
 \cite[Theorem 11.4]{QSS} states the equivalence for consistent methods, with zero-stability defined through perturbations of the scheme. Consistency is not needed here.
+\end{remark}
+
+\subsection*{Linear multistep methods}
+For $y'=f(t,y)$ in a real normed space $E$ the method is
+\[\sum_{i=0}^k\alpha_iu_{n+i}=h\sum_{i=0}^k\beta_if(t_{n+i},u_{n+i}),\]
+with $\alpha_k=1$ and $k\ge1$. The coefficients are those of $p=\sum_i\alpha_iX^i$ and $q=\sum_i\beta_iX^i$. It is explicit if $\beta_k=0$.
+\begin{definition}\lean{IsZeroStableWith, multistepDefect, HasMultistepOrder}
+$S$ is a \emph{constant of zero-stability} of $p$ if every real solution of $\sum_i\alpha_iu_{n+i}=0$ satisfies $\abs{u_n}\le S\max_{j<k}\abs{u_j}$. The \emph{defect} of a sequence $v$ is
+$d_n(v)=\sum_i\alpha_iv_{n+i}-h\sum_i\beta_if(t_{n+i},v_{n+i})$: the method is $d_n(u)=0$. The method has \emph{order} $r$ if $\sum_i\alpha_ii^m=m\sum_i\beta_ii^{m-1}$ for $0\le m\le r$.
+\end{definition}
+\begin{lemma}\lean{eq_of_homogeneous, exists_homogeneous, IsZeroStableWith.one_le}
+The homogeneous equation has exactly one solution for all starting values $u_0,\dots,u_{k-1}$, also if only the first $N$ equations are required. Hence $S\ge1$.
+\end{lemma}
+\begin{proof}
+$u_{n+k}=-\sum_{i<k}\alpha_iu_{n+i}$. For the last claim start from $u_j=1$.
+\uses{exists_homogeneous, IsZeroStableWith}
+\mathlib{LinearRecurrence.mkSol, LinearRecurrence.is_sol_mkSol, LinearRecurrence.mkSol_eq_init}
+\end{proof}
+\begin{theorem}\lean{exists_isZeroStableWith_iff, isZeroStable_map_iff}
+A constant of zero-stability exists if and only if every real solution of the homogeneous equation is bounded, and if and only if $p$ is zero-stable.
+\end{theorem}
+\begin{proof}
+Let $b^j$ be the solution with $b^j_i=\delta_{ij}$ for $i<k$, and $\abs{b^j_n}\le C_j$. Every solution is $u=\sum_ju_jb^j$, so $S=\sum_jC_j$. The real and the imaginary part of a complex solution are solutions.
+\uses{exists_isZeroStableWith_iff, eq_of_homogeneous, exists_homogeneous, IsZeroStable, IsZeroStableWith}
+\mathlib{Complex.norm_le_abs_re_add_abs_im, Polynomial.natDegree_map}
+\end{proof}
+\begin{theorem}[Equation with a right-hand side]\lean{IsZeroStableWith.norm_le}
+Let $e_n\in E$ with $\sum_i\alpha_ie_{n+i}=d_n$ for $n<N$ and $\norm{e_j}\le M$ for $j<k$. Then $\norm{e_n}\le S\bigl(M+\sum_{m<N}\norm{d_m}\bigr)$ for $n<k+N$.
+\end{theorem}
+\begin{proof}
+Let $g$ be the scalar solution with starting values $0,\dots,0,1$, so $\abs{g_n}\le S$. The sequence $G^m_n=g_{n-1-m}$ for $n>m$, zero for $n\le m$, satisfies $\sum_i\alpha_iG^m_{n+i}=\delta_{nm}$ and vanishes for $n<k$.
+Hence $w_n=e_n-\sum_mG^m_nd_m$ solves the homogeneous equation with the starting values of $e$. For a functional $\varphi$ with $\norm\varphi\le1$ and $\varphi(w_n)=\norm{w_n}$ the scalar sequence $\varphi(w)$ gives
+$\norm{w_n}\le SM$.
+\uses{eq_of_homogeneous, exists_homogeneous, IsZeroStableWith}
+\mathlib{exists_dual_vector'', Finset.sum_comm, norm_sum_le}
+\end{proof}
+\begin{theorem}[Stability]\lean{IsZeroStableWith.norm_sub_le}
+Let $f(t_n,\cdot)$ be Lipschitz of constant $\Lambda$, $\kappa=1-h\Lambda S\abs{\beta_k}>0$ and $B=\sum_i\abs{\beta_i}$. Let $d_n(u)=0$ and $\norm{d_n(v)}\le h\varepsilon$ for $n<N$, and $\norm{v_j-u_j}\le e_0$ for $j<k$. For
+$s\le N$ and $n<k+s$
+\[\norm{v_n-u_n}\le S\Bigl(e_0+\frac{sh\varepsilon}\kappa\Bigr)\exp\Bigl(sh\,\frac{\Lambda SB}\kappa\Bigr).\]
+For an explicit method $\kappa=1$, without restrictions on $h$.
+\end{theorem}
+\begin{proof}
+Let $e=v-u$, $d_m=\sum_i\alpha_ie_{m+i}$ and $D_s=S(e_0+\sum_{m<s}\norm{d_m})$. By the previous theorem $\norm{e_n}\le D_s$ for $n<k+s$, hence
+$\norm{d_s}\le h\Lambda\bigl((B-\abs{\beta_k})D_s+\abs{\beta_k}D_{s+1}\bigr)+h\varepsilon$. Since $D_{s+1}=D_s+S\norm{d_s}$,
+\[D_{s+1}\le\Bigl(1+h\frac{\Lambda SB}\kappa\Bigr)D_s+\frac{Sh\varepsilon}\kappa,\]
+and $1+x\le e^x$ gives the claim by induction on $s$.
+\uses{IsZeroStableWith.norm_le, IsZeroStableWith.one_le, multistepDefect, IsZeroStableWith}
+\mathlib{Real.add_one_le_exp, Real.exp_add, norm_sum_le}
+\end{proof}
+\begin{lemma}\lean{hasMultistepOrder_one_iff}
+If $\deg q\le\deg p$, order one is consistency: $p(1)=0$ and $p'(1)=q(1)$.
+\end{lemma}
+\begin{proof}
+Write the values at $1$ with the coefficients.
+\uses{HasMultistepOrder}
+\mathlib{Polynomial.eval_eq_sum_range, Polynomial.derivative_eval}
+\end{proof}
+\begin{theorem}[Local error]\lean{HasMultistepOrder.norm_sub_le, HasMultistepOrder.norm_sub_le_of_modulus}
+\begin{enumerate}
+\item Let the method have order $r\ge1$ and $y^{(r)}$ be Lipschitz of constant $M$ on $[t,t+kh]$. Then
+\[\Bigl\lVert\sum_i\alpha_iy(t+ih)-h\sum_i\beta_iy'(t+ih)\Bigr\rVert\le Mh^{r+1}\sum_i\Bigl(\abs{\alpha_i}\frac{i^{r+1}}{(r+1)!}+\abs{\beta_i}\frac{i^r}{r!}\Bigr).\]
+\item Let the order be one and $\norm{y'(s)-y'(t)}\le\eta$ on $[t,t+kh]$. The left-hand side is at most $h\eta\sum_i(\abs{\alpha_i}i+\abs{\beta_i})$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(1) Subtract from $y(t+ih)$ and $y'(t+ih)$ their polynomials of Taylor at $t$, of degree $r$ and $r-1$. The polynomials cancel, by the conditions of order. (2) Subtract $y(t)+ih\,y'(t)$ and $y'(t)$, and use the
+inequality of the mean value.
+\uses{norm_sub_taylorSum_le, HasMultistepOrder}
+\mathlib{Convex.norm_image_sub_le_of_norm_hasDerivWithin_le, norm_sum_le, Finset.sum_comm, Finset.sum_range_succ'}
+\end{proof}
+\begin{theorem}[Convergence with order $r$]\lean{IsZeroStableWith.convergence}
+Under the hypotheses of the stability theorem and of the first part of the previous one on the whole interval, let $C=\sum_i\bigl(\abs{\alpha_i}\frac{i^{r+1}}{(r+1)!}+\abs{\beta_i}\frac{i^r}{r!}\bigr)$ and
+$\norm{y(t_j)-u_j}\le e_0$ for $j<k$. For $n<k+N$
+\[\norm{y(t_n)-u_n}\le S\Bigl(e_0+\frac{Nh\,CMh^r}\kappa\Bigr)\exp\Bigl(Nh\,\frac{\Lambda SB}\kappa\Bigr).\]
+\end{theorem}
+\begin{proof}
+Stability with $v_n=y(t_n)$: its defect is the local error.
+\uses{IsZeroStableWith.norm_sub_le, HasMultistepOrder.norm_sub_le, multistepDefect, IsZeroStableWith, HasMultistepOrder}
+\end{proof}
+\begin{theorem}[Uniform convergence]\lean{multistep_uniform_convergence}
+Let the method be consistent and zero-stable, $f$ Lipschitz in $y$ and $y'$ continuous on $[t_0,t_0+T]$. For every $\varepsilon>0$ there is $\delta>0$ such that, if $0<h<\delta$, $Nh\le T$ and $\norm{y(t_j)-u_j}\le\delta$ for
+$j<k$, then $\norm{y(t_n)-u_n}\le\varepsilon$ for all $n\le N$.
+\end{theorem}
+\begin{proof}
+$y'$ is uniformly continuous: for $h$ small the number $\eta$ in the local error is arbitrarily small, and $\kappa\ge\frac12$.
+\uses{IsZeroStableWith.norm_sub_le, IsZeroStableWith.one_le, HasMultistepOrder.norm_sub_le_of_modulus, multistepDefect, IsZeroStableWith, HasMultistepOrder}
+\mathlib{IsCompact.uniformContinuousOn_of_continuous, Metric.uniformContinuousOn_iff}
+\end{proof}
+\begin{definition}\lean{IsConvergentMultistep}
+The method is \emph{convergent} if, for every scalar equation on $[0,1]$ with $f$ Lipschitz in $y$ and $y'$ continuous, and all solutions $u^N$ of the method with $h=1/N$, $u^N_j\to y(0)$ for $j<k$ implies
+$u^N_N\to y(1)$.
+\uses{multistepDefect}
+\end{definition}
+\begin{theorem}[Dahlquist]\lean{IsConvergentMultistep.exists_bound, isConvergentMultistep_iff}
+A linear multistep method is convergent if and only if it is zero-stable and consistent.
+\end{theorem}
+\begin{proof}
+Sufficiency is the theorem of uniform convergence. Necessity needs three equations.
+
+$y'=0$, $y=0$. Let $w$ be a solution of the homogeneous equation, $c_N=\max_{n\le N}\abs{w_n}$ and suppose $c_N\to\infty$. Then $u^N=w/c_N$ has starting values that tend to zero, so $\abs{w_N}\le\frac12c_N$ for $N$
+large. Hence $c_N$ is constant from some $N$ on, a contradiction: every solution is bounded.
+
+$y'=0$, $y=1$. Let $w$ be the solution with starting values $1$. Then $w_N\to1$, and the limit of the equation is $p(1)=0$.
+
+$y'=1$, $y=t$. Let $a=p'(1)$, $b=q(1)$. If $a=0$ the sequence $n$ solves the homogeneous equation and is not bounded. Hence $a\ne0$, and $u^N_n=\frac nN\frac ba$ is a solution of the method: $u^N_N=\frac ba$ tends to $1$.
+\uses{multistep_uniform_convergence, IsConvergentMultistep.exists_bound, exists_isZeroStableWith_iff, isZeroStable_map_iff, exists_homogeneous, multistepDefect, IsConvergentMultistep, IsZeroStable, HasMultistepOrder, IsZeroStableWith}
+\mathlib{partialSups_add_one, tendsto_nhds_unique, tendsto_finsetSum, tendsto_one_div_atTop_nhds_zero_nat}
+\end{proof}
+\begin{remark}
+The theorem is in \cite{Da56}; see also \cite[Section III.4]{HNW}. The explicit method with two steps of order three, $p=X^2+4X-5$ and $q=4X+2$, is not convergent, since $(-5)^n$ solves the homogeneous equation. For the
+formula BDF2, $p=X^2-\frac43X+\frac13$ and $q=\frac23X^2$, the best constant is $S=2$.
+\end{remark}
+
+\subsection*{The two-step Adams--Bashforth method}
+The method is $u_{n+2}=u_{n+1}+h\bigl(\frac32f(t_{n+1},u_{n+1})-\frac12f(t_n,u_n)\bigr)$, with $f(t,\cdot)$ Lipschitz of constant $\Lambda$.
+\begin{lemma}[Local error]\lean{norm_adamsBashforth_local_error_le}
+Let $y'=g$ on $[t,t+2h]$ and let $g'$ be Lipschitz of constant $M$. Then
+$\norm{y(t+2h)-y(t+h)-h\bigl(\frac32g(t+h)-\frac12g(t)\bigr)}\le\frac5{12}Mh^3$.
+\end{lemma}
+\begin{proof}
+Let $\tau=t+h$. The left-hand side is the sum of $y(\tau+h)-y(\tau)-hg(\tau)-\frac{h^2}2g'(\tau)$, whose norm is at most $\frac M6h^3$, and of
+$\frac h2\bigl(g(t)-g(\tau)+hg'(\tau)\bigr)$, whose norm is at most $\frac h2\cdot\frac M2h^2$. The first bound follows by integration of the second.
+\uses{norm_sub_sub_smul_deriv_le_of_mem}
+\mathlib{image_norm_le_of_norm_deriv_right_le_deriv_boundary}
+\end{proof}
+\begin{lemma}\lean{isZeroStableWith_adams}
+The methods of Adams with $k+1$ steps, $p=X^{k+1}-X^k$, are zero-stable with constant $1$.
+\end{lemma}
+\begin{proof}
+The equation is $u_{n+k+1}=u_{n+k}$: from $u_k$ on the solution is constant.
+\uses{IsZeroStableWith}
+\mathlib{Polynomial.coeff_X_pow}
+\end{proof}
+\begin{theorem}[Convergence of order two]\lean{adamsBashforth_norm_sub_le}
+Let $y''$ be Lipschitz of constant $M$ on $[t_0,t_0+(N+1)h]$ and let $e_0$ bound the errors of $u_0$ and $u_1$. For $n\le N$
+\[\norm{y(t_{n+1})-u_{n+1}}\le\Bigl(e_0+nh\,\frac5{12}Mh^2\Bigr)e^{2nh\Lambda}.\]
+\end{theorem}
+\begin{proof}
+Stability of multistep methods with $p=X^2-X$, $q=\frac32X-\frac12$, $S=\kappa=1$, and the local error as defect. The sharp local error is better than the one of the general theorem.
+\uses{IsZeroStableWith.norm_sub_le, isZeroStableWith_adams, norm_adamsBashforth_local_error_le, multistepDefect}
+\end{proof}
+\begin{remark}
+$\frac5{12}$ is the error constant of the method in \cite[Table 11.1]{QSS}.
 \end{remark}
 
 \section{Linear projections}
@@ -7981,5 +8099,7 @@ Theorem 15.6.
 \bibitem{Hi02} N. J. Higham, \emph{Accuracy and Stability of Numerical Algorithms}, 2nd ed., SIAM, 2002, doi:10.1137/1.9780898718027.
 \bibitem{RG67} J. L. Rigal, J. Gaches, \emph{On the compatibility of a given solution with the data of a linear system}, J. ACM 14 (1967), no. 3, 543--548, doi:10.1145/321406.321416.
 \bibitem{OP64} W. Oettli, W. Prager, \emph{Compatibility of approximate solution of linear equations with given error bounds for coefficients and right-hand sides}, Numer. Math. 6 (1964), 405--409, doi:10.1007/BF01386090.
+\bibitem{Da56} G. Dahlquist, \emph{Convergence and stability in the numerical integration of ordinary differential equations}, Math. Scand. 4 (1956), 33--53, doi:10.7146/math.scand.a-10454.
+\bibitem{HNW} E. Hairer, S. P. N\o rsett, G. Wanner, \emph{Solving Ordinary Differential Equations I. Nonstiff Problems}, 2nd ed., Springer, 1993, doi:10.1007/978-3-540-78862-1.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

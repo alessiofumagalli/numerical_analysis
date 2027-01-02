@@ -118,8 +118,10 @@ public import NumericalAnalysis.Nonlinear.LScheme
 public import NumericalAnalysis.Nonlinear.Newton
 public import NumericalAnalysis.Nonlinear.Secant
 public import NumericalAnalysis.ODE.AdamsBashforth
+public import NumericalAnalysis.ODE.Dahlquist
 public import NumericalAnalysis.ODE.Heun
 public import NumericalAnalysis.ODE.Leapfrog
+public import NumericalAnalysis.ODE.Multistep
 public import NumericalAnalysis.ODE.OneStep
 public import NumericalAnalysis.ODE.RungeKutta
 public import NumericalAnalysis.ODE.ThetaMethod

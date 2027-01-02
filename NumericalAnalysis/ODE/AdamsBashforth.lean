@@ -6,6 +6,7 @@ Authors: Alessio Fumagalli
 module
 
 public import NumericalAnalysis.Approximation.LinearInterpolation
+public import NumericalAnalysis.ODE.Multistep
 
 /-!
 # The two-step Adams-Bashforth method
@@ -14,13 +15,14 @@ public import NumericalAnalysis.Approximation.LinearInterpolation
 
 ## Main results
 
+* `isZeroStableWith_adams`: all the methods of Adams are zero-stable, with constant one.
 * `norm_adamsBashforth_local_error_le`: local error `5 / 12 M h ^ 3`.
 * `adamsBashforth_norm_sub_le`: global error of order two with explicit constants.
 -/
 
 @[expose] public section
 
-open Set
+open Finset Polynomial Set
 
 namespace NumericalAnalysis
 
@@ -76,68 +78,31 @@ theorem norm_adamsBashforth_local_error_le {y g g' : ℝ → E} {t h M : ℝ} (h
   have h4 := mul_le_mul_of_nonneg_left h2 (by linarith : 0 ≤ h / 2)
   linarith
 
-/-- Stability of the method: `δ n` is the perturbation of the step `n`, bounded by `h ε`, and `e₀`
-bounds the two initial errors. -/
-theorem adamsBashforth_stability {f : ℝ → E → E} {u v δ : ℕ → E} {τ : ℕ → ℝ} {h Λ ε e₀ : ℝ}
-    (hh : 0 ≤ h) (hΛ : 0 ≤ Λ) (hε : 0 ≤ ε) {N : ℕ}
-    (hf : ∀ t v w, ‖f t v - f t w‖ ≤ Λ * ‖v - w‖)
-    (hu : ∀ n < N, u (n + 2) = u (n + 1) +
-      h • ((3 / 2 : ℝ) • f (τ (n + 1)) (u (n + 1)) - (1 / 2 : ℝ) • f (τ n) (u n)))
-    (hv : ∀ n < N, v (n + 2) = v (n + 1) +
-      h • ((3 / 2 : ℝ) • f (τ (n + 1)) (v (n + 1)) - (1 / 2 : ℝ) • f (τ n) (v n)) + δ n)
-    (hδ : ∀ n < N, ‖δ n‖ ≤ h * ε) (h0 : ‖v 0 - u 0‖ ≤ e₀) (h1 : ‖v 1 - u 1‖ ≤ e₀) :
-    ∀ n ≤ N, ‖v (n + 1) - u (n + 1)‖ ≤ (e₀ + n * h * ε) * Real.exp (n * h * (2 * Λ)) := by
-  have he₀ : 0 ≤ e₀ := (norm_nonneg _).trans h0
-  suffices H : ∀ n ≤ N, ‖v n - u n‖ ≤ (e₀ + n * h * ε) * Real.exp (n * h * (2 * Λ)) ∧
-      ‖v (n + 1) - u (n + 1)‖ ≤ (e₀ + n * h * ε) * Real.exp (n * h * (2 * Λ)) from
-    fun n hn => (H n hn).2
-  intro n
-  induction n with
-  | zero => intro _; simpa using ⟨h0, h1⟩
-  | succ n ih =>
-    intro hn
-    obtain ⟨ha, hb⟩ := ih (by omega)
-    set B := (e₀ + n * h * ε) * Real.exp (n * h * (2 * Λ)) with hB
-    have hB0 : 0 ≤ B := by positivity
-    have hexp : 1 + h * (2 * Λ) ≤ Real.exp (h * (2 * Λ)) := by
-      linarith [Real.add_one_le_exp (h * (2 * Λ))]
-    have hone : 1 ≤ Real.exp ((n + 1 : ℕ) * h * (2 * Λ)) := Real.one_le_exp (by positivity)
-    have hsplit : Real.exp ((n + 1 : ℕ) * h * (2 * Λ)) =
-        Real.exp (n * h * (2 * Λ)) * Real.exp (h * (2 * Λ)) := by
-      rw [← Real.exp_add]; congr 1; push_cast; ring
-    have hgrow : (1 + h * (2 * Λ)) * B + h * ε ≤
-        (e₀ + (n + 1 : ℕ) * h * ε) * Real.exp ((n + 1 : ℕ) * h * (2 * Λ)) := by
-      have h2 : (1 + h * (2 * Λ)) * B ≤
-          (e₀ + n * h * ε) * Real.exp ((n + 1 : ℕ) * h * (2 * Λ)) := by
-        rw [hsplit, hB]
-        calc _ ≤ Real.exp (h * (2 * Λ)) *
-              ((e₀ + n * h * ε) * Real.exp (n * h * (2 * Λ))) := by gcongr
-          _ = _ := by ring
-      have h3 : h * ε ≤ h * ε * Real.exp ((n + 1 : ℕ) * h * (2 * Λ)) :=
-        le_mul_of_one_le_right (by positivity) hone
-      push_cast at h2 h3 ⊢
-      linarith
-    have hstep : ‖v (n + 2) - u (n + 2)‖ ≤ (1 + h * (2 * Λ)) * B + h * ε := by
-      have h2 : v (n + 2) - u (n + 2) = (v (n + 1) - u (n + 1)) +
-          h • ((3 / 2 : ℝ) • (f (τ (n + 1)) (v (n + 1)) - f (τ (n + 1)) (u (n + 1))) -
-            (1 / 2 : ℝ) • (f (τ n) (v n) - f (τ n) (u n))) + δ n := by
-        rw [hu n hn, hv n hn]; module
-      rw [h2]
-      refine norm_add₃_le.trans ?_
-      rw [norm_smul, Real.norm_of_nonneg hh]
-      have h3 := (hf (τ (n + 1)) _ _).trans (mul_le_mul_of_nonneg_left hb hΛ)
-      have h4 := (hf (τ n) _ _).trans (mul_le_mul_of_nonneg_left ha hΛ)
-      have h5 := norm_sub_le
-        ((3 / 2 : ℝ) • (f (τ (n + 1)) (v (n + 1)) - f (τ (n + 1)) (u (n + 1))))
-        ((1 / 2 : ℝ) • (f (τ n) (v n) - f (τ n) (u n)))
-      rw [norm_smul, norm_smul, Real.norm_of_nonneg (by norm_num),
-        Real.norm_of_nonneg (by norm_num)] at h5
-      have h6 := mul_le_mul_of_nonneg_left (h5.trans (by linarith : _ ≤ 2 * (Λ * B))) hh
-      linarith [hδ n hn]
-    refine ⟨hb.trans (le_trans ?_ hgrow), hstep.trans hgrow⟩
-    have : 0 ≤ h * (2 * Λ) * B := by positivity
-    have : 0 ≤ h * ε := by positivity
+/-- **The methods of Adams are zero-stable**, with any number of steps and with constant one. -/
+theorem isZeroStableWith_adams (k : ℕ) : IsZeroStableWith (X ^ (k + 1) - X ^ k) 1 := by
+  have hdeg : (X ^ (k + 1) - X ^ k : ℝ[X]).natDegree = k + 1 := by compute_degree!
+  intro u hu M hM n
+  rw [hdeg] at hu hM
+  have c0 : (X ^ (k + 1) - X ^ k : ℝ[X]).coeff k = -1 := by simp [coeff_X_pow]
+  have c1 : (X ^ (k + 1) - X ^ k : ℝ[X]).coeff (k + 1) = 1 := by simp [coeff_X_pow]
+  have h1 : ∀ n, u (n + k + 1) = u (n + k) := fun n => by
+    have h2 := hu n
+    rw [sum_range_succ, sum_range_succ, sum_eq_zero fun i hi => by
+      have h3 := Finset.mem_range.mp hi
+      rw [coeff_sub, coeff_X_pow, coeff_X_pow, ite_eq_right (by omega), ite_eq_right (by omega),
+        sub_zero, zero_mul]] at h2
+    rw [c0, c1, ← add_assoc] at h2
     linarith
+  have h2 : ∀ n, u (n + k) = u k := fun n => by
+    induction n with
+    | zero => rw [zero_add]
+    | succ n ih => rw [show n + 1 + k = n + k + 1 by omega, h1, ih]
+  rw [one_mul]
+  rcases lt_or_ge n k with h | h
+  · exact hM n (by omega)
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
+    rw [h2]
+    exact hM k (by omega)
 
 /-- **The two-step Adams-Bashforth method has order two.** `e₀` bounds the errors of the two
 starting values. -/
@@ -153,12 +118,38 @@ theorem adamsBashforth_norm_sub_le {f : ℝ → E → E} {y y₂ : ℝ → E} {u
     (h0 : ‖y t₀ - u 0‖ ≤ e₀) (h1 : ‖y (t₀ + h) - u 1‖ ≤ e₀) :
     ∀ n ≤ N, ‖y (t₀ + (n + 1 : ℕ) * h) - u (n + 1)‖ ≤
       (e₀ + n * h * (5 / 12 * M * h ^ 2)) * Real.exp (n * h * (2 * Λ)) := by
-  refine adamsBashforth_stability (v := fun n => y (t₀ + n * h)) (τ := fun n => t₀ + n * h)
-    (δ := fun n => y (t₀ + (n + 2 : ℕ) * h) - y (t₀ + (n + 1 : ℕ) * h) -
-      h • ((3 / 2 : ℝ) • f (t₀ + (n + 1 : ℕ) * h) (y (t₀ + (n + 1 : ℕ) * h)) -
-        (1 / 2 : ℝ) • f (t₀ + n * h) (y (t₀ + n * h))))
-    hh hΛ (by positivity) hf hu (fun n _ => by abel) (fun n hn => ?_) (by simpa using h0)
-    (by simpa using h1)
+  intro n hn
+  -- the polynomials of the method
+  have hdeg : (X ^ (1 + 1) - X ^ 1 : ℝ[X]).natDegree = 2 := by compute_degree!
+  have hp : (X ^ (1 + 1) - X ^ 1 : ℝ[X]).Monic := by monicity!
+  let q : ℝ[X] := C (3 / 2) * X - C (1 / 2)
+  have hdef : ∀ (w : ℕ → E) (n : ℕ),
+      multistepDefect (X ^ (1 + 1) - X ^ 1) q h (fun n => f (t₀ + n * h)) w n =
+        w (n + 2) - w (n + 1) - h • ((3 / 2 : ℝ) • f (t₀ + (n + 1 : ℕ) * h) (w (n + 1)) -
+          (1 / 2 : ℝ) • f (t₀ + n * h) (w n)) := fun w n => by
+    rw [multistepDefect, hdeg]
+    simp [sum_range_succ, coeff_X, coeff_C, q]
+    module
+  have hB : ∑ i ∈ range ((X ^ (1 + 1) - X ^ 1 : ℝ[X]).natDegree + 1), |q.coeff i| = 2 := by
+    rw [hdeg]
+    norm_num [sum_range_succ, coeff_X, coeff_C, q, abs_of_pos]
+  have hq2 : q.coeff (X ^ (1 + 1) - X ^ 1 : ℝ[X]).natDegree = 0 := by
+    rw [hdeg]
+    simp [q]
+  have h3 := (isZeroStableWith_adams 1).norm_sub_le (q := q) hp (by rw [hdeg]; norm_num)
+    (f := fun n => f (t₀ + n * h)) (u := u) (v := fun n => y (t₀ + n * h)) (κ := 1) (N := N)
+    (ε := 5 / 12 * M * h ^ 2) (e₀ := e₀) hh hΛ (by positivity) (fun n => hf _)
+    (by rw [hq2]; simp) one_pos (fun n hn => by rw [hdef, hu n hn]; abel) (fun n hn => ?_)
+    (fun j hj => ?_) hn (n + 1) (by rw [hdeg]; omega)
+  · rw [hB] at h3
+    refine h3.trans_eq ?_
+    rw [one_mul, div_one, div_one, mul_one, mul_comm Λ 2]
+  swap
+  · rw [hdeg] at hj
+    interval_cases j
+    · simpa using h0
+    · simpa using h1
+  rw [hdef]
   have hn1 : ((n : ℝ) + 2) * h ≤ (N + 1) * h := by
     have : (n : ℝ) + 1 ≤ N := by exact_mod_cast hn
     exact mul_le_mul_of_nonneg_right (by linarith) hh

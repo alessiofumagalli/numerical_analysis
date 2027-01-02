@@ -33,6 +33,7 @@ public import NumericalAnalysisTest.Mimetic
 public import NumericalAnalysisTest.MixedGalerkin
 public import NumericalAnalysisTest.Multipliers
 public import NumericalAnalysisTest.Multistep
+public import NumericalAnalysisTest.MultistepMethods
 public import NumericalAnalysisTest.NavierStokes
 public import NumericalAnalysisTest.Nonconforming
 public import NumericalAnalysisTest.Nonlinear
