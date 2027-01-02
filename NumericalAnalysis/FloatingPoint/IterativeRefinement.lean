@@ -7,6 +7,7 @@ module
 
 public import NumericalAnalysis.Analysis.Inequalities
 public import NumericalAnalysis.FloatingPoint.LinearSystem
+public import NumericalAnalysis.FloatingPoint.Summation
 public import NumericalAnalysis.LinearAlgebra.Matrix.ComponentwiseConditioning
 
 /-!

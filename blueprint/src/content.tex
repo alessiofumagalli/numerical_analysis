@@ -347,15 +347,6 @@ By the lemma $1+\theta_i=(1+\varepsilon_i)\prod_{k=i}^{n-1}(1+\delta_k)$. Since 
 \uses{abs_prod_sub_one_le, floatDot_eq_sum, floatDot}
 \mathlib{Finset.prod_range_succ', Finset.prod_filter}
 \end{proof}
-\begin{theorem}[Forward error of a sum of products]\lean{abs_floatDot_sub_le}
-Let $\abs{\varepsilon_k},\abs{\delta_k}\le u$ and $(n+1)u<1$. Then
-\[\Bigl|s_n-\Bigl(c+\sum_{i<n}x_iy_i\Bigr)\Bigr|\le\gamma_{n+1}\Bigl(\abs c+\sum_{i<n}\abs{x_iy_i}\Bigr).\]
-\end{theorem}
-\begin{proof}
-In the lemma $c$ has $n$ factors and each product at most $n+1$.
-\uses{abs_prod_sub_one_le, floatDot_eq_sum, floatDot}
-\mathlib{Finset.prod_range_succ, Finset.prod_filter, Finset.abs_sum_le_sum_abs}
-\end{proof}
 \begin{theorem}[Sum followed by a division]\lean{exists_floatDot_mul_eq}
 Let $\abs{\varepsilon_k},\abs{\delta_k},\abs\eta\le u$, $m<n$ and $nu<1$. There are $\theta_i$ with $\abs{\theta_i}\le\gamma_n$ and $s_m(1+\eta)(1+\theta_m)=c+\sum_{i<m}x_iy_i(1+\theta_i)$.
 The number $c$ is not perturbed.
@@ -367,6 +358,136 @@ Divide by the errors of the sums: by induction $s_m\prod_{k<m}(1+\delta_k)^{-1}=
 \end{proof}
 \begin{remark}
 $\gamma_n$ is the quantity in the a posteriori bounds of \cite{QSSG}, Chapter 3.
+\end{remark}
+
+\subsection{Sums}\label{sec:sums}
+A sum, with the order of its additions, is a binary tree: the leaves are the data and the nodes are the additions. Each leaf and each node has its own relative error, hence its own precision.
+\begin{definition}\lean{SumTree, SumTree.eval, SumTree.sum, SumTree.absSum, SumTree.absError, SumTree.growth}
+For a leaf $x$ with error $\delta$, and for an addition with error $\delta$ of the sums $S$ and $T$:
+\begin{itemize}
+\item the computed value is $\hat s=x(1+\delta)$ and $\hat s=(\hat s_S+\hat s_T)(1+\delta)$;
+\item the exact value is $s=x$ and $s=s_S+s_T$, and $\sigma$ is the sum of the absolute values of the data;
+\item the sum of the rounding errors is $e=\abs{\delta x}$ and $e=e_S+e_T+\abs{\delta(\hat s_S+\hat s_T)}$;
+\item the growth is $g=1+\abs\delta$ and $g=(1+\abs\delta)\max(g_S,g_T)$.
+\end{itemize}
+\end{definition}
+\begin{lemma}\lean{SumTree.absSum_nonneg, SumTree.absError_nonneg, SumTree.abs_sum_le, SumTree.abs_eval_sub_sum_le_absError, SumTree.absError_node_le}
+$\sigma\ge0$, $e\ge0$, $\abs s\le\sigma$ and $\abs{\hat s-s}\le e$. If the error of an addition is at most $u$, then $e\le(1+u)(e_S+e_T)+u(\sigma_S+\sigma_T)$.
+\end{lemma}
+\begin{proof}
+By induction on the tree. For the last one $\abs{\hat s_S+\hat s_T}\le\sigma_S+\sigma_T+e_S+e_T$.
+\uses{SumTree.abs_eval_sub_sum_le_absError, SumTree.abs_sum_le, SumTree.absSum_nonneg, SumTree.absError_nonneg, SumTree, SumTree.eval, SumTree.sum, SumTree.absSum, SumTree.absError}
+\mathlib{abs_add_le}
+\end{proof}
+\begin{theorem}[Any order of the additions]\lean{SumTree.absError_le, SumTree.abs_eval_sub_sum_le}
+$\abs{\hat s-s}\le e\le(g-1)\sigma$.
+\end{theorem}
+\begin{proof}
+By induction: $(1+\abs\delta)(g'-1)+\abs\delta=(1+\abs\delta)g'-1$ with $g'=\max(g_S,g_T)$.
+\uses{SumTree.absError_node_le, SumTree.absError_le, SumTree.abs_eval_sub_sum_le_absError, SumTree.absSum_nonneg, SumTree.growth, SumTree.absError, SumTree.absSum, SumTree.eval, SumTree.sum, SumTree}
+\mathlib{le_max_left, le_max_right}
+\end{proof}
+\begin{definition}\lean{SumTree.sequential, SumTree.pairwise}
+Let $s_0,s_1,\dots$ be sums. From left to right: $S_0=s_0$, $S_{n+1}=S_n+s_{n+1}$. By halves: $P_{0,i}=s_i$ and $P_{k+1,i}=P_{k,2i}+P_{k,2i+1}$, which is the sum of $2^{k+1}$ terms.
+\uses{SumTree}
+\end{definition}
+\begin{theorem}[Sums of sums]\lean{SumTree.sequential_sum, SumTree.absError_sequential_le, SumTree.pairwise_sum, SumTree.absError_pairwise_le}
+If the additions from left to right have errors at most $u$, then
+\[e(S_n)\le(1+u)^n\sum_{i\le n}e(s_i)+\bigl((1+u)^n-1\bigr)\sum_{i\le n}\sigma(s_i).\]
+For the sum by halves of $2^k$ terms the same holds with $(1+u)^k$.
+\end{theorem}
+\begin{proof}
+By induction with the bound for one addition.
+\uses{SumTree.absError_node_le, SumTree.sequential_sum, SumTree.pairwise_sum, SumTree.absError_nonneg, SumTree.absSum_nonneg, SumTree.sequential, SumTree.pairwise, SumTree.absError, SumTree.absSum, SumTree.sum, SumTree}
+\mathlib{Finset.sum_range_succ, Finset.sum_range_add, one_le_pow₀}
+\end{proof}
+\begin{theorem}[One and two precisions]\lean{abs_sequential_sub_le, abs_pairwise_sub_le, abs_blocked_sub_le}
+Let the data be exact.
+\begin{itemize}
+\item From left to right, $n+1$ numbers: $\abs{\hat s-s}\le\bigl((1+u)^n-1\bigr)\sum\abs{x_i}$.
+\item By halves, $2^k$ numbers: $\abs{\hat s-s}\le\bigl((1+u)^k-1\bigr)\sum\abs{x_i}$.
+\item $m+1$ blocks of $b+1$ numbers, summed with roundoff $u$, whose sums are added with roundoff $v$: $\abs{\hat s-s}\le\bigl((1+v)^m(1+u)^b-1\bigr)\sum\abs{x_{ji}}$.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+The theorem on sums of sums; for the blocks it is used twice.
+\uses{SumTree.absError_sequential_le, SumTree.absError_pairwise_le, SumTree.abs_eval_sub_sum_le_absError, SumTree.sequential_sum, SumTree.pairwise_sum, SumTree, SumTree.eval, SumTree.sequential, SumTree.pairwise, SumTree.absError, SumTree.absSum, SumTree.sum}
+\mathlib{Finset.mul_sum}
+\end{proof}
+\begin{theorem}[Adaptive precision]\lean{abs_adaptive_sub_le}
+Let the block $j$ be stored and summed with roundoff $u_j\le w$, chosen so that $u_j\abs{x_{ji}}\le\varepsilon$ for its $b+1$ numbers, and let the sums of the $m+1$ blocks be added with roundoff $v$. Then
+\[\abs{\hat s-s}\le\bigl((1+v)^m-1\bigr)\sum\abs{x_{ji}}+(1+v)^m(m+1)(b+1)^2(1+w)^b\,\varepsilon.\]
+\end{theorem}
+\begin{proof}
+In one block the errors of the data are at most $(b+1)\varepsilon$, and $(1+u_j)^b-1\le b(1+w)^bu_j$ with $u_j\sum_i\abs{x_{ji}}\le(b+1)\varepsilon$. So the block has errors at most $(b+1)^2(1+w)^b\varepsilon$.
+\uses{SumTree.absError_sequential_le, SumTree.abs_eval_sub_sum_le_absError, SumTree.sequential_sum, SumTree, SumTree.eval, SumTree.sequential, SumTree.absError, SumTree.absSum, SumTree.sum}
+\mathlib{geom_sum_mul, Finset.sum_le_card_nsmul, pow_le_pow_left₀}
+\end{proof}
+\begin{theorem}[Compensated sum]\lean{abs_compensated_sub_le}
+Let $T$ be a sum with $e_T\le h\sigma_T$, and $R$ a sum of its rounding errors: $s_R=s_T-\hat s_T$ and $\sigma_R\le e_T$, with $e_R\le g\sigma_R$. Then the corrected value $(\hat s_T+\hat s_R)(1+\varepsilon)$, $\abs\varepsilon\le u$, has error at most $u\abs{s_T}+(1+u)\,g\,h\,\sigma_T$.
+\end{theorem}
+\begin{proof}
+$(\hat s_T+\hat s_R)(1+\varepsilon)-s_T=\varepsilon s_T+(1+\varepsilon)(\hat s_R-s_R)$ and $\abs{\hat s_R-s_R}\le e_R\le g\,e_T$.
+\uses{SumTree.abs_eval_sub_sum_le_absError, SumTree, SumTree.eval, SumTree.sum, SumTree.absSum, SumTree.absError}
+\mathlib{abs_add_le}
+\end{proof}
+\begin{theorem}[Algorithm of Ogita, Rump and Oishi]\lean{abs_compensated_sequential_sub_le}
+Let $p_0=x_0$, $p_{k+1}=\mathrm{fl}(p_k+x_{k+1})$ and $q_k=p_k+x_{k+1}-p_{k+1}$, exactly, for $n+2$ numbers. Let $r$ be the computed sum of $q_0,\dots,q_n$ from left to right. If all the errors are at most $u$, the result $\mathrm{fl}(p_{n+1}+r)$ has error at most
+\[u\,\abs s+(1+u)\bigl((1+u)^n-1\bigr)\bigl((1+u)^{n+1}-1\bigr)\sum\abs{x_i}.\]
+\end{theorem}
+\begin{proof}
+The sum of the $q_k$ is $s-p_{n+1}$, and the sum of the $\abs{q_k}$ is the sum of the rounding errors of the $p_k$.
+\uses{abs_compensated_sub_le, SumTree.absError_sequential_le, SumTree.sequential_sum, SumTree, SumTree.eval, SumTree.sequential, SumTree.absError, SumTree.absSum, SumTree.sum}
+\mathlib{Finset.sum_range_sub, Finset.sum_range_succ', one_le_pow₀}
+\end{proof}
+\begin{lemma}\lean{one_add_pow_mul_sub_one_le}
+If $u,v\ge0$ and $t=mv+nu<1$, then $(1+v)^m(1+u)^n-1\le\frac t{1-t}$.
+\end{lemma}
+\begin{proof}
+$(1+v)^m(1+u)^n\le e^t\le\frac1{1-t}$.
+\mathlib{Real.add_one_le_exp, Real.exp_natCast_mul, Real.exp_add}
+\end{proof}
+\begin{theorem}[Forward error of a sum of products]\lean{abs_floatDot_sub_le}
+Let $s_n$ be the computed value of $c+\sum_{i<n}x_iy_i$, with $\abs{\varepsilon_k},\abs{\delta_k}\le u$ and $(n+1)u<1$. Then
+\[\Bigl|s_n-\Bigl(c+\sum_{i<n}x_iy_i\Bigr)\Bigr|\le\gamma_{n+1}\Bigl(\abs c+\sum_{i<n}\abs{x_iy_i}\Bigr).\]
+\end{theorem}
+\begin{proof}
+It is a sum from left to right: the leaves are $c$, exact, and the products, with errors $\varepsilon_i$. The constant is $(1+u)^n(1+u)-1\le\gamma_{n+1}$.
+\uses{SumTree.absError_sequential_le, SumTree.abs_eval_sub_sum_le_absError, SumTree.sequential_sum, one_add_pow_mul_sub_one_le, floatDot, SumTree, SumTree.eval, SumTree.sequential, SumTree.absError, SumTree.absSum, SumTree.sum}
+\mathlib{Finset.sum_range_succ'}
+\end{proof}
+\begin{remark}
+The principle that the error depends on the height of the tree is in \cite{Hi93}; see also \cite[Chapter 4]{Hi02}. Blocks in two precisions: \cite{BHM20}. With $v=u^2$ the number of blocks is not in the part of the first order. The precision chosen from the size of the terms is used for matrix--vector products in \cite{GJMM24}. The compensated sum is in \cite{ORO05}, and a similar one in \cite{Ne74}; $q_k$ is a floating point number when the additions are rounded to the nearest.
+\end{remark}
+\begin{definition}[Kahan's sum]\lean{kahanSum}
+The state $(s,c)$ starts from $(0,0)$. For each $x_k$: $y=\mathrm{fl}(x_k-c)$, $s'=\mathrm{fl}(s+y)$, $c'=\mathrm{fl}(\mathrm{fl}(s'-s)-y)$. Each of the four operations has an arbitrary relative error.
+\end{definition}
+\begin{lemma}\lean{kahanSum_step}
+Let $\eta,\sigma,\gamma,\delta$ be the errors of a step, in the order above, and $\rho=\sigma(s+y)$. Then
+\[s'-c'=s-c+x_k+\eta(x_k-c)-\gamma(1+\delta)(y+\rho)-\delta\rho,\qquad c'=\bigl(\rho(1+\gamma)+\gamma y\bigr)(1+\delta).\]
+\end{lemma}
+\begin{proof}
+$s'-s=y+\rho$.
+\uses{kahanSum}
+\end{proof}
+\begin{lemma}\lean{kahan_aux}
+Let $T,A,R\ge0$, $0\le u\le t\le\frac1{20}$, $A\le T+(1+u)^2R+u(1+u)^2A$, $R\le\frac98tT+u^2A$ and $E\le u(1+(1+u)^2)A+u(2+u)R$. Then $A\le(1+\frac{51}{20}t)T$ and $E\le(2u+10tu)T$.
+\end{lemma}
+\begin{proof}
+From the first two, $A(1-1.16\,t)\le T(1+1.25\,t)$. Then $R\le1.2\,tT$, and $(2+2.05\,t)(1+2.55\,t)+2.46\,t\le2+10t$.
+\end{proof}
+\begin{theorem}[Kahan's compensated sum]\lean{abs_kahanSum_sub_le, abs_kahanSum_fst_sub_le}
+Let all the relative errors be at most $u$, and $nu\le\frac1{20}$. After $n$ numbers with sum $S$
+\[\abs{s-c-S}\le(2u+10nu^2)\sum\abs{x_i},\quad\abs c\le3u\sum\abs{x_i},\quad\abs{s-S}\le u\abs S+(2u+10nu^2)\sum\abs{x_i}.\]
+\end{theorem}
+\begin{proof}
+By strong induction, with $T=\sum\abs{x_i}$, $A=\sum_k\abs{x_k-c_k}$ and $R=\sum_k\abs{\rho_k}$. By the first lemma $s-c-S$ is a sum of terms bounded by $u(1+(1+u)^2)\abs{x_k-c_k}+u(2+u)\abs{\rho_k}$. The partial sums are at most $T$ plus the previous errors, at most $T/8$, so $R\le\frac98nuT+u^2A$; the bound of $c'$ gives the one of $A$. Then use the second lemma. For $s$ stop before the last addition:
+$s-S=\sigma S+(1+\sigma)\bigl(E+\eta(x-c)\bigr)$, where $E$ is the error of $s-c$ at the previous step.
+\uses{kahanSum_step, kahan_aux, abs_kahanSum_sub_le, kahanSum}
+\mathlib{Nat.strong_induction_on, Finset.sum_range_sub, Finset.abs_sum_le_sum_abs, Finset.single_le_sum}
+\end{proof}
+\begin{remark}
+The method is in \cite{Ka65}, and in the same year in \cite{Mol65}. The analysis by errors of each operation follows \cite{Go91}. There the constant of $s$ is $2u$: with arbitrary relative errors this is the one of $s-c$, and the last addition gives $u\abs S$ more. For the data $1,0$ and suitable errors $s-c=(1+u)^2$ and $s=(1+u)^3$, so $2$ and $3$ cannot be improved.
 \end{remark}
 
 \section{Conditioning of linear problems}\label{sec:cond}
@@ -9000,5 +9121,13 @@ Theorem 15.6.
 \bibitem{Mo67} C. B. Moler, \emph{Iterative refinement in floating point}, J. ACM 14 (1967), no. 2, 316--321, doi:10.1145/321386.321394.
 \bibitem{CH18} E. Carson, N. J. Higham, \emph{Accelerating the solution of linear systems by iterative refinement in three precisions}, SIAM J. Sci. Comput. 40 (2018), no. 2, A817--A847, doi:10.1137/17M1140819.
 \bibitem{HM22} N. J. Higham, T. Mary, \emph{Mixed precision algorithms in numerical linear algebra}, Acta Numer. 31 (2022), 347--414, doi:10.1017/S0962492922000022.
+\bibitem{Hi93} N. J. Higham, \emph{The accuracy of floating point summation}, SIAM J. Sci. Comput. 14 (1993), no. 4, 783--799, doi:10.1137/0914050.
+\bibitem{BHM20} P. Blanchard, N. J. Higham, T. Mary, \emph{A class of fast and accurate summation algorithms}, SIAM J. Sci. Comput. 42 (2020), no. 3, A1541--A1557, doi:10.1137/19M1257780.
+\bibitem{GJMM24} S. Graillat, F. J\'ez\'equel, T. Mary, R. Molina, \emph{Adaptive precision sparse matrix--vector product and its application to Krylov solvers}, SIAM J. Sci. Comput. 46 (2024), no. 1, C30--C56, doi:10.1137/22M1522619.
+\bibitem{ORO05} T. Ogita, S. M. Rump, S. Oishi, \emph{Accurate sum and dot product}, SIAM J. Sci. Comput. 26 (2005), no. 6, 1955--1988, doi:10.1137/030601818.
+\bibitem{Ne74} A. Neumaier, \emph{Rundungsfehleranalyse einiger Verfahren zur Summation endlicher Summen}, Z. Angew. Math. Mech. 54 (1974), no. 1, 39--51, doi:10.1002/zamm.19740540106.
+\bibitem{Ka65} W. Kahan, \emph{Pracniques: further remarks on reducing truncation errors}, Comm. ACM 8 (1965), no. 1, 40, doi:10.1145/363707.363723.
+\bibitem{Mol65} O. M\o ller, \emph{Quasi double-precision in floating point addition}, BIT 5 (1965), no. 1, 37--50, doi:10.1007/BF01975722.
+\bibitem{Go91} D. Goldberg, \emph{What every computer scientist should know about floating-point arithmetic}, ACM Comput. Surv. 23 (1991), no. 1, 5--48, doi:10.1145/103162.103163.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

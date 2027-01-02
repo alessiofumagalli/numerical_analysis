@@ -71,6 +71,7 @@ public import NumericalAnalysisTest.Streamline
 public import NumericalAnalysisTest.StressFields
 public import NumericalAnalysisTest.StressPairs
 public import NumericalAnalysisTest.Subspaces
+public import NumericalAnalysisTest.Sums
 public import NumericalAnalysisTest.Tensors
 public import NumericalAnalysisTest.Traces
 public import NumericalAnalysisTest.Transport

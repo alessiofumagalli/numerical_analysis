@@ -19,7 +19,6 @@ The standard model of floating point arithmetic, without overflow and underflow.
 * `abs_prod_sub_one_le`: a product of `n` factors `(1 + δ) ^ (± 1)`, `|δ| ≤ u`, differs from one by
   at most `n u / (1 - n u)`.
 * `exists_floatDot_eq`: backward stability of the inner product computed from left to right.
-* `abs_floatDot_sub_le`: forward error of a sum of products added to a number.
 * `exists_floatDot_mul_eq`: the same for the number `(c + ∑ x k * y k) / d`, with `c` not perturbed.
 -/
 
@@ -145,42 +144,6 @@ theorem exists_floatDot_eq (x y : ℕ → ℝ) {ε δ : ℕ → ℝ} {u : ℝ} {
     exact h2
   · rw [floatDot_eq_sum, zero_mul, zero_add]
     exact sum_congr rfl fun i _ => by ring
-
-/-- **Forward error of a sum of products** added to `c`. -/
-theorem abs_floatDot_sub_le (c : ℝ) (x y : ℕ → ℝ) {ε δ : ℕ → ℝ} {u : ℝ} {n : ℕ} (hu : 0 ≤ u)
-    (hn : (n + 1) * u < 1) (hε : ∀ k, |ε k| ≤ u) (hδ : ∀ k, |δ k| ≤ u) :
-    |floatDot c x y ε δ n - (c + ∑ i ∈ range n, x i * y i)| ≤
-      (n + 1) * u / (1 - (n + 1) * u) * (|c| + ∑ i ∈ range n, |x i * y i|) := by
-  -- at most `n + 1` factors are different from one
-  have key : ∀ {t : ℝ} (i : ℕ), |t| ≤ u →
-      |(1 + t) * ∏ k ∈ Ico i n, (1 + δ k) - 1| ≤ (n + 1) * u / (1 - (n + 1) * u) :=
-    fun {t} i ht => by
-    have h1 := abs_prod_sub_one_le (range (n + 1))
-      (c := fun k => if k = n then 1 + t else if i ≤ k then 1 + δ k else 1) hu
-      (by simpa using hn) fun k _ => by
-        split_ifs
-        · exact ⟨_, ht, Or.inl rfl⟩
-        · exact ⟨_, hδ k, Or.inl rfl⟩
-        · exact ⟨0, by simpa using hu, Or.inl (by simp)⟩
-    have h2 : ∏ k ∈ range n, (if k = n then 1 + t else if i ≤ k then 1 + δ k else 1) =
-        ∏ k ∈ Ico i n, (1 + δ k) := by
-      rw [show Ico i n = (range n).filter (i ≤ ·) by ext k; simp [and_comm], prod_filter]
-      exact prod_congr rfl fun k hk => ite_eq_right (mem_range.mp hk).ne
-    rw [card_range, prod_range_succ, h2, ite_eq_left rfl, mul_comm, Nat.cast_add_one] at h1
-    exact h1
-  have h1 : floatDot c x y ε δ n - (c + ∑ i ∈ range n, x i * y i) =
-      c * ((1 + 0) * ∏ k ∈ Ico 0 n, (1 + δ k) - 1) +
-        ∑ i ∈ range n, x i * y i * ((1 + ε i) * ∏ k ∈ Ico i n, (1 + δ k) - 1) := by
-    simp only [floatDot_eq_sum, mul_sub, sum_sub_distrib, mul_one, add_zero, one_mul,
-      Nat.Ico_zero_eq_range]
-    ring
-  rw [h1, mul_add, mul_sum]
-  refine (abs_add_le _ _).trans (add_le_add ?_ ((abs_sum_le_sum_abs _ _).trans
-    (sum_le_sum fun i _ => ?_)))
-  · rw [abs_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (key 0 (by simpa using hu)) (abs_nonneg _)
-  · rw [abs_mul, mul_comm]
-    exact mul_le_mul_of_nonneg_right (key i (hε i)) (abs_nonneg _)
 
 /-- **Backward error of a sum followed by a division.** -/
 theorem exists_floatDot_mul_eq (c : ℝ) (x y : ℕ → ℝ) {ε δ : ℕ → ℝ} {η u : ℝ} {m n : ℕ}

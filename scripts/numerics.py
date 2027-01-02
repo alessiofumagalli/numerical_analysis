@@ -1037,4 +1037,72 @@ for digits in (53, 24):
            [q for n in list(range(1, 7)) * 4 for q in refinement(n, digits)])
 report("refinement_residual_le", [reduced_residual(n) for n in list(range(1, 9)) * 6])
 
+def float_sum(x, t):
+    """From left to right with `t` digits: result and exact errors of the additions."""
+    s, errors = x[0], []
+    for v in x[1:]:
+        new = chop(s + v, t)
+        errors.append(s + v - new)
+        s = new
+    return s, errors
+
+
+def halves(x, t):
+    while len(x) > 1:
+        x = chop(x[::2] + x[1::2], t)
+    return x[0]
+
+
+def kahan(x, t):
+    s = c = 0.0
+    for v in x:
+        y = chop(v - c, t)
+        new = chop(s + y, t)
+        s, c = new, chop(chop(new - s, t) - y, t)
+    return s, c
+
+
+def sums(k, sign):
+    """`2 ** k` numbers with 11 digits; the sums in double precision are exact."""
+    n, u, v = 2**k, 2.0**-11, 2.0**-24
+    x = chop(rng.uniform(sign, 1, n), 11)
+    exact, size = x.sum(), np.abs(x).sum()
+    plain, errors = float_sum(x, 11)
+    blocks = np.array([float_sum(row, 11)[0] for row in x.reshape(2 ** (k // 2), -1)])
+    b, m = 2 ** (k - k // 2) - 1, len(blocks) - 1
+    pair = kahan(x, 11)
+    last = chop(plain + float_sum(errors, 11)[0], 11)
+    growth = lambda i: (1 + u) ** i - 1
+    return (abs(plain - exact) / (growth(n - 1) * size), abs(halves(x, 11) - exact) / (growth(k) * size),
+            abs(float_sum(blocks, 24)[0] - exact) / (((1 + v) ** m * (1 + u) ** b - 1) * size),
+            abs(pair[0] - pair[1] - exact) / ((2 * u + 10 * n * u * u) * size),
+            abs(pair[0] - exact) / (u * abs(exact) + (2 * u + 10 * n * u * u) * size),
+            abs(last - exact) / (u * abs(exact) + (1 + u) * growth(n - 2) * growth(n - 1) * size))
+
+
+table = [sums(k, sign) for k in range(1, 7) for sign in (-1, 0) for _ in range(20)]
+for k, name in enumerate(("abs_sequential_sub_le", "abs_pairwise_sub_le", "abs_blocked_sub_le",
+                          "abs_kahanSum_sub_le", "abs_kahanSum_fst_sub_le",
+                          "abs_compensated_sequential_sub_le")):
+    report(name, [r[k] for r in table])
+
+
+def worst_kahan(n, u):
+    """Errors chosen at random among the extreme ones, on one large datum and some small ones."""
+    x = np.append(1.0, rng.uniform(-1, 1, n - 1) * rng.choice([0, 1e-3, 1]))
+    s = c = 0.0
+    for v in x:
+        e = u * rng.choice([-1, 1], 4)
+        y = (v - c) * (1 + e[0])
+        new = (s + y) * (1 + e[1])
+        s, c = new, ((new - s) * (1 + e[2]) - y) * (1 + e[3])
+    size = np.abs(x).sum()
+    bound = (2 * u + 10 * n * u * u) * size
+    return abs(s - c - x.sum()) / bound, abs(s - x.sum()) / (u * abs(x.sum()) + bound)
+
+
+table = [worst_kahan(n, 1e-6) for n in range(2, 7) for _ in range(1000)]
+report("abs_kahanSum_sub_le, worst", [r[0] for r in table])
+report("abs_kahanSum_fst_sub_le, worst", [r[1] for r in table])
+
 sys.exit(failed)
