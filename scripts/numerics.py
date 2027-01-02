@@ -761,4 +761,52 @@ table = [multistep(np.array(al), np.array(be), r, n) for al, be, r in methods fo
 report("HasMultistepOrder.norm_sub_le", [r[0] for r in table])
 report("IsZeroStableWith.convergence", [r[1] for r in table])
 
+
+def cubic_spline(n, clamped, kind):
+    """Spline of a function with the fourth derivative `m[i]` between the nodes `i` and `i + 1`."""
+    l = np.ones(n) if kind == "sharp" else rng.uniform(0.3, 1, size=n)
+    m = (-1.0) ** np.arange(n) if kind == "sharp" else rng.uniform(-1, 1, size=n)
+    # jets of the function at the nodes: value and three derivatives
+    jets = np.zeros((n + 1, 4))
+    jets[0] = rng.normal(size=4)
+    taylor = lambda c, k, r: sum(
+        c[j] * r ** (j - k) / math.factorial(j - k) for j in range(k, len(c)))
+    for i in range(n):
+        jets[i + 1] = [taylor([*jets[i], m[i]], k, l[i]) for k in range(4)]
+    # the second derivatives of the spline at the nodes
+    a, b = np.eye(n + 1), jets[:, 2].copy()
+    slope = np.diff(jets[:, 0]) / l
+    for i in range(1, n):
+        a[i, i - 1:i + 2] = l[i - 1], 2 * (l[i - 1] + l[i]), l[i]
+        b[i] = 6 * (slope[i] - slope[i - 1])
+    if clamped:
+        a[0, :2], b[0] = [2 * l[0], l[0]], 6 * (slope[0] - jets[0, 1])
+        a[n, n - 1:], b[n] = [l[-1], 2 * l[-1]], 6 * (jets[n, 1] - slope[-1])
+    mom = np.linalg.solve(a, b)
+    h, top, third, energy = l.max(), np.zeros(3), 0, np.zeros(3)
+    r, w = np.polynomial.legendre.leggauss(4)
+    for i in range(n):
+        s = [jets[i, 0], slope[i] - l[i] * (2 * mom[i] + mom[i + 1]) / 6, mom[i],
+             (mom[i + 1] - mom[i]) / l[i]]
+        err = [*(jets[i] - s), m[i]]
+        x = np.linspace(0, l[i], 41)
+        top = np.maximum(top, [np.abs(taylor(err, k, x)).max() for k in range(3)])
+        third = max(third, np.abs(taylor(err, 3, x)).max() / (l[i] + h**2 / l[i]) * 2)
+        q, v = l[i] * (r + 1) / 2, l[i] * w / 2
+        f2, s2 = taylor([*jets[i], m[i]], 2, q), taylor(s, 2, q)
+        energy += [v @ s2**2, v @ (f2 - s2) ** 2, v @ f2**2]
+    size = np.abs(m).max()
+    return top / size / [5 / 384 * h**4, h**3 / 24, 3 / 8 * h**2], third / size, energy
+
+
+sharp = [cubic_spline(44, c, "sharp") for c in (True, False)]
+table = [cubic_spline(n, c, "random") for n in (1, 2, 3, 8, 30) for c in (True, False)
+         for _ in range(20)]
+for k, name in enumerate(["abs_sub_le", "abs_deriv_sub_le", "abs_iteratedDeriv_two_sub_le"]):
+    report(f"IsSpline.{name}", [r[0][k] for r in sharp + table], sharp=k < 2)
+report("IsSpline.abs_iteratedDeriv_three_sub_le", [r[1] for r in sharp + table])
+identity = [(e[0] + e[1]) / e[2] for (_, _, e), c in zip(table, itertools.cycle([1] * 20 + [0] * 20))
+            if c]
+report("IsSpline.integral_sq_eq", identity + [1 / r for r in identity], sharp=True)
+
 sys.exit(failed)

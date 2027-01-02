@@ -12,10 +12,13 @@ public import NumericalAnalysis.Analysis.Matrix.QR
 public import NumericalAnalysis.Analysis.RichardsonExtrapolation
 public import NumericalAnalysis.Analysis.SymmetricDerivative
 public import NumericalAnalysis.Analysis.Taylor
+public import NumericalAnalysis.Approximation.CubicSpline
+public import NumericalAnalysis.Approximation.CubicSplineError
 public import NumericalAnalysis.Approximation.Hermite
 public import NumericalAnalysis.Approximation.LagrangeError
 public import NumericalAnalysis.Approximation.LebesgueConstant
 public import NumericalAnalysis.Approximation.LinearInterpolation
+public import NumericalAnalysis.Approximation.Spline
 public import NumericalAnalysis.FiniteDifference.EnergyIdentity
 public import NumericalAnalysis.FiniteDifference.ExponentialFitting
 public import NumericalAnalysis.FiniteDifference.Godunov

@@ -58,6 +58,7 @@ public import NumericalAnalysisTest.SecondElements
 public import NumericalAnalysisTest.SecondVectorElements
 public import NumericalAnalysisTest.SimplexFluxes
 public import NumericalAnalysisTest.Simplices
+public import NumericalAnalysisTest.Splines
 public import NumericalAnalysisTest.StabilizedForms
 public import NumericalAnalysisTest.StokesLine
 public import NumericalAnalysisTest.StokesOperators

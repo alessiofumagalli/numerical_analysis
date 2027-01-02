@@ -1833,6 +1833,250 @@ zeros. Generalized Rolle gives $\xi$ with $g^{(4)}(\xi)=0$, that is $f^{(4)}(\xi
 \mathlib{exists_deriv_eq_zero, iteratedDeriv_succ', Polynomial.coeff_iterate_derivative}
 \end{proof}
 
+\section{Splines}\label{sec:splines}
+Piecewise polynomials that are as regular as possible were introduced by Schoenberg \cite{Sch46}; see
+\cite[Ch.~IX]{dB78} and \cite[\S 7.6]{QSSG}.
+\subsection*{The space of splines}
+\begin{definition}\lean{truncPow}
+For $k\in\mathbb N$ and $a\in\mathbb R$, $(x-a)_+^k=\max(x-a,0)^k$.
+\end{definition}
+\begin{lemma}\lean{truncPow_of_le, truncPow_of_ge}
+$(x-a)_+^{k+1}=0$ for $x\le a$, and $(x-a)_+^k=(x-a)^k$ for $x\ge a$.
+\end{lemma}
+\begin{proof}
+By definition of the maximum.
+\uses{truncPow}
+\end{proof}
+\begin{lemma}\lean{hasDerivAt_truncPow, contDiff_truncPow}
+The derivative of $(x-a)_+^{k+2}$ is $(k+2)(x-a)_+^{k+1}$, also at $a$. Hence $(x-a)_+^{k+1}$ is of
+class $C^k$.
+\end{lemma}
+\begin{proof}
+For $x\ne a$ the function is zero or a power near $x$. At $a$ the absolute value of the function is at most
+$\abs{x-a}^{k+2}$, so the derivative is zero. Induction on $k$ for the regularity.
+\uses{truncPow, truncPow_of_le, truncPow_of_ge, hasDerivAt_truncPow}
+\mathlib{contDiff_succ_iff_deriv}
+\end{proof}
+\begin{definition}\lean{IsSpline}
+Let $T\subset\mathbb R$ be a finite set, the \emph{knots}. A \emph{spline} of degree $k+1$ is a function
+$s:\mathbb R\to\mathbb R$ of class $C^k$ which is a polynomial of degree at most $k+1$ on each interval without knots
+in the interior.
+\end{definition}
+\begin{lemma}\lean{forall_le_or_forall_ge}
+If $t$ is not in the interior of an interval $I$, then $I\subset(-\infty,t]$ or $I\subset[t,\infty)$.
+\end{lemma}
+\begin{proof}
+If $y<t<x$ with $x,y\in I$, then $(y,x)\subset I$ is a neighbourhood of $t$.
+\end{proof}
+\begin{lemma}\lean{isSpline_eval, isSpline_truncPow, IsSpline.add, IsSpline.const_smul}
+The polynomials of degree at most $k+1$ and the functions $(x-t)_+^{k+1}$, $t\in T$, are splines. Sums
+and multiples of splines are splines.
+\end{lemma}
+\begin{proof}
+An interval without $t$ in the interior is on one side of $t$, where $(x-t)_+^{k+1}$ is $0$ or $(x-t)^{k+1}$.
+\uses{IsSpline, truncPow, truncPow_of_le, truncPow_of_ge, contDiff_truncPow, forall_le_or_forall_ge}
+\mathlib{Polynomial.contDiff_aeval}
+\end{proof}
+\begin{definition}\lean{splineSpace, mem_splineSpace}
+$S_{k+1}(T)$ is the linear space of the splines of degree $k+1$ with the knots $T$.
+\uses{IsSpline, IsSpline.add, IsSpline.const_smul}
+\end{definition}
+\begin{lemma}\lean{hasDerivAt_iteratedDeriv, iteratedDeriv_eq_eval}
+Let $s$ be of class $C^k$. For $j<k$ the derivative of $s^{(j)}$ is $s^{(j+1)}$. If $s=r$ on $[u,v]$ with
+$u<v$ and $r$ a polynomial, then $s^{(j)}=r^{(j)}$ on $[u,v]$ for $j\le k$, endpoints included.
+\end{lemma}
+\begin{proof}
+On $[u,v]$ the derivatives of a function of class $C^j$ are the ones of its restriction.
+\uses{iteratedDeriv_eval}
+\mathlib{iteratedDeriv_succ, ContDiff.differentiable_iteratedDeriv, iteratedDerivWithin_eq_iteratedDeriv, iteratedDerivWithin_congr, uniqueDiffOn_Icc}
+\end{proof}
+\begin{lemma}\lean{exists_sub_eq_smul_pow}
+Let $s$ be of class $C^k$, equal to the polynomial $q$ on $[b,a]$ and to $p$ on $[a,c]$, $b<a<c$, with degrees at
+most $k+1$. Then $p-q=d\,(x-a)^{k+1}$ for some $d\in\mathbb R$.
+\end{lemma}
+\begin{proof}
+The derivatives of $p-q$ up to the order $k$ vanish at $a$, so $(x-a)^{k+1}$ divides $p-q$; compare the degrees.
+\uses{iteratedDeriv_eq_eval}
+\mathlib{Polynomial.lt_rootMultiplicity_of_isRoot_iterate_derivative, Polynomial.le_rootMultiplicity_iff}
+\end{proof}
+\begin{theorem}[Representation]\lean{isSpline_iff}
+$s\in S_{k+1}(T)$ if and only if $s(x)=p(x)+\sum_{t\in T}c_t(x-t)_+^{k+1}$ with a polynomial $p$ of degree at most
+$k+1$ and $c_t\in\mathbb R$.
+\end{theorem}
+\begin{proof}
+Induction on the number of knots. Let $a$ be the last one, $q$ the polynomial of $s$ just before $a$, and
+$d$ the number of the previous lemma. Then $s-d(x-a)_+^{k+1}$ equals $q$ also after $a$, so $a$ is not a
+knot any more.
+\uses{IsSpline, truncPow, truncPow_of_le, truncPow_of_ge, exists_sub_eq_smul_pow, isSpline_eval, isSpline_truncPow, IsSpline.add, IsSpline.const_smul, splineSpace, mem_splineSpace, forall_le_or_forall_ge}
+\mathlib{Finset.induction_on_max}
+\end{proof}
+\begin{definition}\lean{splineBasis}
+The family $1,x,\dots,x^{k+1}$ and $(x-t)_+^{k+1}$ for $t\in T$.
+\end{definition}
+\begin{lemma}\lean{eq_zero_of_add_sum_truncPow}
+If $p(x)+\sum_{t\in T}c_t(x-t)_+^{k+1}=0$ for all $x$, then $p=0$ and $c_t=0$ for all $t$.
+\end{lemma}
+\begin{proof}
+Before the first knot only $p$ is left, and a polynomial with infinitely many zeros is zero. If
+some $c_t\ne0$, let $a$ be the first such knot and $b$ the following knot, or $a+1$: at $b$ the sum is
+$c_a(b-a)^{k+1}\ne0$.
+\uses{truncPow, truncPow_of_le, truncPow_of_ge}
+\mathlib{Polynomial.eq_zero_of_infinite_isRoot, Finset.exists_min_image}
+\end{proof}
+\begin{theorem}[Basis and dimension]\lean{linearIndependent_splineBasis, span_splineBasis, finrank_splineSpace}
+The family above is a basis of $S_{k+1}(T)$, and $\dim S_{k+1}(T)=\#T+k+2$.
+\end{theorem}
+\begin{proof}
+The representation gives the span, the lemma the independence.
+\uses{splineBasis, splineSpace, mem_splineSpace, truncPow, isSpline_iff, isSpline_eval, isSpline_truncPow, eq_zero_of_add_sum_truncPow, linearIndependent_splineBasis, span_splineBasis}
+\mathlib{finrank_span_eq_card, Fintype.linearIndependent_iff}
+\end{proof}
+
+\subsection*{Interpolation with cubic splines}
+The nodes are $x_0<x_1<\dots<x_n$, $h_i=x_{i+1}-x_i$, and $a=x_0$, $b=x_n$.
+\begin{definition}\lean{interiorKnots}
+The knots are the interior nodes $x_1,\dots,x_{n-1}$.
+\end{definition}
+\begin{lemma}\lean{nodes_lt, nodes_le, card_interiorKnots, exists_mem_Icc_nodes}
+If $x_i<x_{i+1}$ for $i<n$, then $x_i<x_j$ for $i<j\le n$, and there are $n-1$ knots. If $n\ge1$, each
+$t\in[a,b]$ is in some $[x_i,x_{i+1}]$.
+\end{lemma}
+\begin{proof}
+Induction on $j$ and on $n$.
+\uses{interiorKnots, nodes_lt}
+\mathlib{Finset.card_image_of_injOn}
+\end{proof}
+\begin{lemma}\lean{IsSpline.exists_piece}
+On $[x_i,x_{i+1}]$ a cubic spline $s$, $s'$ and $s''$ are a polynomial of degree at most three and its derivatives.
+\end{lemma}
+\begin{proof}
+No knot is inside the interval.
+\uses{IsSpline, interiorKnots, nodes_le, iteratedDeriv_eq_eval}
+\end{proof}
+\begin{theorem}[Orthogonality]\lean{IsSpline.integral_mul_eq}
+Let $s$ be a cubic spline and $e\in C^2([a,b])$ with $e(x_i)=0$ for $0\le i\le n$. Then
+\[\int_a^bs''e''=s''(b)e'(b)-s''(a)e'(a).\]
+\end{theorem}
+\begin{proof}
+By parts on $[x_i,x_{i+1}]$, where $s'''=c$ is constant:
+$\int s''e''=[s''e']-c\int e'=[s''e']-c\,(e(x_{i+1})-e(x_i))=[s''e']$. The sum over $i$ is telescopic.
+\uses{IsSpline, interiorKnots, nodes_le, IsSpline.exists_piece}
+\mathlib{intervalIntegral.integral_mul_deriv_eq_deriv_mul_of_hasDerivWithinAt, intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le, intervalIntegral.sum_integral_adjacent_intervals, Finset.sum_range_sub}
+\end{proof}
+\begin{theorem}[Holladay \cite{Hol57}]\lean{IsSpline.integral_sq_eq, IsSpline.integral_sq_le, IsSpline.eqOn_of_integral_sq_le}
+Let $s$ be a cubic spline and $g\in C^2([a,b])$ with $g(x_i)=s(x_i)$ for all $i$. At each endpoint $z\in\{a,b\}$
+let $s''(z)=0$ or $g'(z)=s'(z)$. Then
+\[\int_a^b(g'')^2=\int_a^b(s'')^2+\int_a^b(g''-s'')^2.\]
+So $\int_a^b(s'')^2\le\int_a^b(g'')^2$, and for $n\ge1$ the equality holds only if $g=s$ on $[a,b]$.
+\end{theorem}
+\begin{proof}
+$e=g-s$ vanishes at the nodes, and by orthogonality $\int s''e''=0$. In the case of equality $e''=0$, so $e$ is linear,
+and it vanishes at $a$ and $b$.
+\uses{IsSpline, interiorKnots, nodes_lt, nodes_le, hasDerivAt_iteratedDeriv, IsSpline.integral_mul_eq, IsSpline.integral_sq_eq}
+\mathlib{intervalIntegral.integral_add, intervalIntegral.integral_nonneg, intervalIntegral.integral_pos, Convex.norm_image_sub_le_of_norm_hasDerivWithin_le}
+\end{proof}
+\begin{theorem}[Uniqueness]\lean{IsSpline.eq_zero_of_iteratedDeriv_two, IsSpline.eq_zero}
+Let $n\ge1$ and let $s$ be a cubic spline with $s(x_i)=0$ for all $i$, and with $s'(z)=0$ or $s''(z)=0$ at each
+endpoint $z$. Then $s=0$ on $\mathbb R$.
+\end{theorem}
+\begin{proof}
+Orthogonality with $e=s$ gives $\int_a^b(s'')^2=0$, so $s''=0$ on $[a,b]$. On an interval without knots
+inside, which contains some $[x_i,x_{i+1}]$, $s$ is a polynomial whose second derivative has infinitely many zeros: it is
+linear, with two zeros. These intervals, $(-\infty,x_1]$ and $[x_{n-1},\infty)$ included, cover the line.
+\uses{IsSpline, interiorKnots, nodes_lt, nodes_le, exists_mem_Icc_nodes, hasDerivAt_iteratedDeriv, iteratedDeriv_eq_eval, IsSpline.integral_mul_eq, IsSpline.eq_zero_of_iteratedDeriv_two}
+\mathlib{intervalIntegral.integral_pos, Polynomial.eq_zero_of_infinite_isRoot, Polynomial.exists_eq_X_add_C_of_natDegree_le_one}
+\end{proof}
+\begin{theorem}[The interpolating spline]\lean{existsUnique_cubicSpline}
+Let $n\ge1$, $y_0,\dots,y_n,\alpha,\beta\in\mathbb R$ and $j_0,j_1\in\{1,2\}$. There is exactly one cubic spline $s$ with
+\[s(x_i)=y_i\quad(0\le i\le n),\qquad s^{(j_0)}(a)=\alpha,\qquad s^{(j_1)}(b)=\beta.\]
+It is the \emph{clamped} spline for $j_0=j_1=1$, the \emph{natural} one for $j_0=j_1=2$ and $\alpha=\beta=0$.
+\end{theorem}
+\begin{proof}
+The data are a linear map from $S_3$, of dimension $(n-1)+4$, to $\mathbb R^{n+1}\times\mathbb R^2$, of the same
+dimension. It is injective by uniqueness, hence surjective.
+\uses{IsSpline, interiorKnots, splineSpace, mem_splineSpace, finrank_splineSpace, card_interiorKnots, IsSpline.eq_zero}
+\mathlib{LinearMap.injective_iff_surjective_of_finrank_eq_finrank, iteratedDeriv_add, iteratedDeriv_const_smul}
+\end{proof}
+
+\subsection*{Errors of the interpolation with cubic splines}
+Let $f\in C^4(\mathbb R)$, $\abs{f^{(4)}}\le M$ on $[a,b]$, $h_i\le h$, $n\ge1$. The cubic spline $s$ has the values of $f$
+at the nodes, and at each endpoint $z$ it has $s'(z)=f'(z)$ or $s''(z)=f''(z)$.
+\begin{lemma}\lean{abs_le_of_hasDerivAt_of_le_pow}
+If $\varphi(0)=0$ and $\abs{\varphi'(t)}\le Ct^m$ on $[0,l]$, then $\abs{\varphi(t)}\le\frac C{m+1}t^{m+1}$ on $[0,l]$.
+\end{lemma}
+\begin{proof}
+Compare $\varphi$ with the primitive of the bound.
+\mathlib{image_norm_le_of_norm_deriv_right_le_deriv_boundary}
+\end{proof}
+\begin{lemma}\lean{abs_derivResidual_left_le, abs_momentResidual_left_le, abs_iteratedDeriv_four_comp_neg_le, abs_derivResidual_right_le, abs_momentResidual_right_le}
+Let $u\in C^4(\mathbb R)$, $\abs{u^{(4)}}\le M$ on $[p,q]$ and $l=q-p$. Then
+\begin{align*}
+\Bigl\lvert l(2u'(p)+u'(q))-3(u(q)-u(p))+\tfrac{l^2}2u''(p)\Bigr\rvert&\le\tfrac M{24}l^4,\\
+\Bigl\lvert u(q)-u(p)-l\,u'(p)-\tfrac{l^2}6(2u''(p)+u''(q))\Bigr\rvert&\le\tfrac M{24}l^4,
+\end{align*}
+and the same with $p$ and $q$ exchanged (and $l$ replaced by $-l$ on the left).
+\end{lemma}
+\begin{proof}
+Put $q=p+t$ and let $\varphi(t)$ be the first expression. Then $\varphi(0)=\varphi'(0)=\varphi''(0)=0$ and
+$\varphi'''(t)=t\,u^{(4)}(p+t)$, so three integrations of $Mt$ give $Mt^4/24$. For the second expression $\chi$,
+$\chi''(t)=\frac23(u''(p+t)-u''(p)-t\,u'''(p+t))-\frac{t^2}6u^{(4)}(p+t)$. The bracket has the derivative
+$-t\,u^{(4)}(p+t)$, so $\abs{\chi''}\le\frac23\frac{Mt^2}2+\frac{Mt^2}6=\frac{Mt^2}2$. Apply both to $u(-t)$ for the other endpoint.
+\uses{hasDerivAt_iteratedDeriv, abs_le_of_hasDerivAt_of_le_pow, abs_derivResidual_left_le, abs_momentResidual_left_le, abs_iteratedDeriv_four_comp_neg_le}
+\mathlib{iteratedDeriv_comp_neg}
+\end{proof}
+\begin{lemma}\lean{add_mul_abs_le_of_dominant}
+If $\alpha,\beta\ge0$ and $\abs{D_1},\abs{D_2}\le\abs D$, then
+$(\alpha+\beta)\abs D\le\abs{\alpha(2D+D_1)+\beta(2D+D_2)}$.
+\end{lemma}
+\begin{proof}
+The right side is at least $2(\alpha+\beta)\abs D-\alpha\abs{D_1}-\beta\abs{D_2}$.
+\end{proof}
+\begin{lemma}\lean{IsSpline.exists_error}
+For each $i<n$ there is $u\in C^4(\mathbb R)$ with $u^{(4)}=f^{(4)}$, $u^{(j)}=f^{(j)}-s^{(j)}$ on $[x_i,x_{i+1}]$ for $j\le2$ and
+on $(x_i,x_{i+1})$ for $j=3$.
+\end{lemma}
+\begin{proof}
+$u=f-p$, where $p$ is the polynomial of $s$ on the interval.
+\uses{IsSpline, interiorKnots, IsSpline.exists_piece, iteratedDeriv_eval}
+\mathlib{iteratedDeriv_fun_sub, Polynomial.iterate_derivative_eq_zero, Filter.EventuallyEq.iteratedDeriv_eq}
+\end{proof}
+\begin{theorem}[Hall and Meyer \cite{HM76}]\lean{IsSpline.abs_deriv_sub_le, IsSpline.abs_sub_le, IsSpline.abs_iteratedDeriv_two_sub_node_le, IsSpline.abs_iteratedDeriv_two_sub_le, IsSpline.abs_iteratedDeriv_three_sub_le}
+For $t\in[a,b]$
+\[\abs{f(t)-s(t)}\le\tfrac5{384}Mh^4,\qquad\abs{f'(t)-s'(t)}\le\tfrac1{24}Mh^3,\qquad\abs{f''(t)-s''(t)}\le\tfrac38Mh^2,\]
+with $\abs{f''(x_i)-s''(x_i)}\le\frac14Mh^2$ at the nodes, and for $t\in(x_i,x_{i+1})$
+\[\abs{f'''(t)-s'''(t)}\le\frac M2\Bigl(h_i+\frac{h^2}{h_i}\Bigr).\]
+\end{theorem}
+\begin{proof}
+Let $e=f-s$.
+
+\emph{First derivative.} Let $c$ be a maximum point of $\abs{e'}$ on $[a,b]$. At an endpoint $e'(c)=0$ or $e''(c)=0$ by
+hypothesis, at an interior point $e''(c)=0$. In the second case let $c\in[x_i,x_{i+1}]$,
+$\alpha=x_{i+1}-c$ and $\beta=c-x_i$. The first inequality of the lemma on $[c,x_{i+1}]$ and its reflection on
+$[x_i,c]$ do not contain $e''(c)$; in their sum $e(c)$ cancels, and $e$ vanishes at the nodes:
+\[\abs{\alpha(2e'(c)+e'(x_{i+1}))+\beta(2e'(c)+e'(x_i))}\le\tfrac M{24}(\alpha^4+\beta^4)\le\tfrac M{24}(\alpha+\beta)h^3.\]
+The left side is at least $(\alpha+\beta)\abs{e'(c)}$.
+
+\emph{Function.} On $[x_i,x_{i+1}]$ let $H$ be the cubic Hermite interpolant of $e$. Then $\abs{e-H}\le\frac M{384}h_i^4$, and since $e$
+vanishes at the nodes
+\[H(t)=\frac{(t-x_i)(x_{i+1}-t)}{h_i^2}\bigl((x_{i+1}-t)e'(x_i)-(t-x_i)e'(x_{i+1})\bigr),\qquad
+\abs{H(t)}\le\frac{h_i}4\cdot\frac M{24}h^3.\]
+The sum is $\frac M{384}(1+4)h^4$.
+
+\emph{Second derivative.} Let $E_i=e''(x_i)$ and $d_i=e'(x_i)$. The second inequality of the lemma and its reflection are
+\[\abs{h_i(2E_i+E_{i+1})+6d_i}\le\tfrac M4h_i^3,\qquad\abs{h_i(2E_{i+1}+E_i)-6d_{i+1}}\le\tfrac M4h_i^3.\]
+Let $\abs{E_k}$ be the largest one. At an interior node the sum of two of them gives
+$(h_{k-1}+h_k)\abs{E_k}\le\frac M4(h_{k-1}^3+h_k^3)\le\frac M4(h_{k-1}+h_k)h^2$. At an endpoint $E_k=0$, or $d_k=0$ and one
+inequality is enough. Between the nodes add the error $\frac M8h^2$ of the linear interpolation of $e''$.
+
+\emph{Third derivative.} Taylor's formula for $e''$ at $t$ gives
+$\abs{h_ie'''(t)-(E_{i+1}-E_i)}\le\frac M2((x_{i+1}-t)^2+(t-x_i)^2)\le\frac M2h_i^2$, and $\abs{E_{i+1}-E_i}\le\frac M2h^2$.
+\uses{IsSpline, interiorKnots, nodes_le, exists_mem_Icc_nodes, hasDerivAt_iteratedDeriv, abs_derivResidual_left_le, abs_derivResidual_right_le, abs_momentResidual_left_le, abs_momentResidual_right_le, add_mul_abs_le_of_dominant, IsSpline.exists_error, IsSpline.abs_deriv_sub_le, hermiteCubic, hermiteCubic_spec, abs_sub_hermite_le, IsSpline.abs_iteratedDeriv_two_sub_node_le, norm_sub_lineInterp_le_div_eight, norm_sub_sub_smul_deriv_le_of_mem}
+\mathlib{IsCompact.exists_isMaxOn, IsLocalMax.hasDerivAt_eq_zero, pow_add_pow_le, Convex.norm_image_sub_le_of_norm_hasDerivWithin_le}
+\end{proof}
+If $h_i\ge h/\beta$ for all $i$, the last bound is at most $\frac12(\beta+\beta^{-1})Mh$, because $r+1/r$ is decreasing on $(0,1]$.
+The constants $5/384$ and $1/24$ cannot be improved: with equal steps and $f^{(4)}=\pm M$, of alternate sign on consecutive intervals, they
+are reached in the limit of many intervals, far from the endpoints (\cite{HM76}; checked numerically in \texttt{scripts/numerics.py}).
+
 \section{Quadrature}
 $f:[a,b]\to E$ is differentiable with values in a Banach space, and $f'$ is Lipschitz with constant
 $M$; if $f\in C^2$, $M$ is a bound of $\norm{f''}$. Let $c=(a+b)/2$.
@@ -8101,5 +8345,9 @@ Theorem 15.6.
 \bibitem{OP64} W. Oettli, W. Prager, \emph{Compatibility of approximate solution of linear equations with given error bounds for coefficients and right-hand sides}, Numer. Math. 6 (1964), 405--409, doi:10.1007/BF01386090.
 \bibitem{Da56} G. Dahlquist, \emph{Convergence and stability in the numerical integration of ordinary differential equations}, Math. Scand. 4 (1956), 33--53, doi:10.7146/math.scand.a-10454.
 \bibitem{HNW} E. Hairer, S. P. N\o rsett, G. Wanner, \emph{Solving Ordinary Differential Equations I. Nonstiff Problems}, 2nd ed., Springer, 1993, doi:10.1007/978-3-540-78862-1.
+\bibitem{Sch46} I. J. Schoenberg, \emph{Contributions to the problem of approximation of equidistant data by analytic functions. Part A}, Quart. Appl. Math. 4 (1946), no. 1, 45--99, doi:10.1090/qam/15914.
+\bibitem{dB78} C. de Boor, \emph{A Practical Guide to Splines}, Applied Mathematical Sciences 27, Springer, 1978, doi:10.1007/978-1-4612-6333-3.
+\bibitem{Hol57} J. C. Holladay, \emph{A smoothest curve approximation}, Math. Comp. 11 (1957), no. 60, 233--243, doi:10.1090/S0025-5718-1957-0093894-6.
+\bibitem{HM76} C. A. Hall, W. W. Meyer, \emph{Optimal error bounds for cubic spline interpolation}, J. Approx. Theory 16 (1976), no. 2, 105--122, doi:10.1016/0021-9045(76)90040-X.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}
