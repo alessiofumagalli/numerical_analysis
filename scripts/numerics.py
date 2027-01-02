@@ -1300,4 +1300,144 @@ report("integral_stochasticDot, mean", [r[0] for r in table])
 report("integral_stochasticDot, variance", [r[1] for r in table])
 report("measure_stochasticDot_gt_le", [r[2] for r in table])
 
+# --- Cholesky in low precision, diagonal scaling, preconditioners ------------------------------
+def float_cholesky(a, t):
+    """Factor with `t` digits, or None if a pivot is not positive."""
+    n = len(a)
+    r = np.zeros((n, n))
+    for j in range(n):
+        for i in range(j):
+            r[i, j] = quotient(a[i, j], r[:i, i], r[:i, j], r[i, i], t)
+        pivot = quotient(a[j, j], r[:j, j], r[:j, j], 1, t)
+        if pivot <= 0:
+            return None
+        r[j, j] = chop(math.sqrt(pivot), t)
+    return r
+
+
+def scaled(a):
+    """Ones on the diagonal, and the smallest eigenvalue."""
+    s = a / np.sqrt(np.outer(np.diag(a), np.diag(a)))
+    return s, np.linalg.eigvalsh(s)[0]
+
+
+def spd(n, rank):
+    """Positive semidefinite, with a bad scaling."""
+    b = rng.normal(size=(rank, n)) * 2.0 ** rng.integers(-9, 9, n)
+    return b.T @ b
+
+
+def cholesky_errors(n):
+    """Half precision, `u = 2 ** -11`: factor, columns, solution, error with the norm of the diagonal."""
+    u, a = 2.0**-11, chop(spd(n, 3 * n), 11)
+    lam, d, z = scaled(a)[1], np.sqrt(np.diag(a)), rng.normal(size=n)
+    r, b = float_cholesky(a, 11), a @ z
+    x = substitutions(r.T, r, b, 11)[1]
+    g, c = (n + 1) * u, (3 * n + 1) * u / (1 - (4 * n + 2) * u)
+    theta, size = c * n / lam, np.abs(r.T) @ np.abs(r)
+    return ((np.abs(r.T @ r - a) / (g / (1 - g) * size)).max(),
+            (np.abs(r.T @ r - a) / (g / (1 - 2 * g) * np.outer(d, d))).max(),
+            ((r**2).sum(0) / ((1 - g) / (1 - 2 * g) * d**2)).max(),
+            (np.abs(b - a @ x) / (c * d * (d @ np.abs(x)))).max(),
+            norm(d * (x - z)) / (theta / (1 - theta) * norm(d * z)) if theta < 1 else 0)
+
+
+def shifted(n, t):
+    """A singular matrix rounded to `t` digits, with the increase of the diagonal: the method must
+    reach the end."""
+    u, a = 2.0**-t, spd(n, max(1, n // 2))
+    mu = 1.001 * n * (n + 1) * u / (1 - 2 * (n + 1) * u)
+    c = chop(a, t)
+    np.fill_diagonal(c, chop((1 + (n - 1) * u) / (1 - mu) * np.diag(a) * (1 + 2 * u), t))
+    return 0 if float_cholesky(c, t) is not None else 2
+
+
+def worst_breakdown(n, u):
+    """The largest `lam` such that `(1 - lam) * ones + lam * identity` has a breakdown, with errors
+    of size `u` in the worst direction, over the threshold of the theorem."""
+    def breaks(c):
+        r = np.zeros((n, n))
+        for j in range(n):
+            for i in range(j):
+                v = c
+                for k in range(i):
+                    v = (v - r[k, i] * r[k, j] * (1 - u)) * (1 + u)
+                r[i, j] = v / r[i, i] * (1 + u)
+            v = 1.0
+            for k in range(j):
+                v = (v - r[k, j] ** 2 * (1 + u)) * (1 - u)
+            if v <= 0:
+                return True
+            r[j, j] = math.sqrt(v) * (1 - u)
+        return False
+    low, up = 0.0, 1.0
+    for _ in range(50):
+        mid = (low + up) / 2
+        low, up = (low, mid) if breaks(mid) else (mid, up)
+    return (1 - up) / (n * (n + 1) * u / (1 - 2 * (n + 1) * u))
+
+
+def van_der_sluis(n):
+    """Condition number with the diagonal, over `N` times the one with a random scaling; the largest
+    eigenvalue over `N`, for band matrices."""
+    b = np.triu(np.tril(rng.normal(size=(n, n)), 1)) * 2.0 ** rng.integers(-5, 5, n)
+    a = b.T @ b
+    count = (a != 0).sum(1).max()
+    values = np.linalg.eigvalsh(scaled(a)[0])
+    best = min(np.linalg.cond(a * np.outer(w, w)) for w in
+               [np.diag(a) ** -0.5 * np.exp(s * rng.normal(size=n)) for s in np.linspace(0, 1, 30)])
+    return values[-1] / values[0] / (count * best), values[-1] / count
+
+
+def rounded_form(n, u):
+    """One minus the smallest eigenvalue after the rounding, over its bound."""
+    a = spd(n, rng.integers(1, n + 1))
+    c, lam = a * (1 + u * rng.choice([-1, 1], (n, n))), scaled(a)[1]
+    c = np.triu(c, 1) + np.triu(c, 1).T + np.diag(np.diag(a) * rng.uniform(1, 2, n))
+    return (1 - scaled(c)[1]) / ((1 - lam + u * (n - 1)) * (np.diag(a) / np.diag(c)).max())
+
+
+def gmres(a, b, k):
+    """The iterate `k` from zero, by least squares on an orthonormal basis of the Krylov space."""
+    q = [b / norm(b)]
+    for _ in range(k - 1):
+        v = a @ q[-1]
+        for _ in range(2):
+            v = v - np.array(q).T @ (np.array(q) @ v)
+        q.append(v / norm(v))
+    q = np.array(q).T
+    return q @ np.linalg.lstsq(a @ q, b, rcond=None)[0] if k else 0 * b
+
+
+def preconditioned(n, theta, diagonal=False):
+    """`M = A (1 + E)` with `|E| = theta`: condition number, distance from the identity, GMRES."""
+    a = np.diag(10.0 ** rng.uniform(-3, 3, n))
+    e = np.diag(np.linspace(theta, -theta, n)) if diagonal else rng.normal(size=(n, n))
+    e, r = theta * e / norm(e, 2), a @ rng.normal(size=n)
+    p = np.linalg.inv(np.eye(n) + e)  # the operator `M ^ (-1) A`
+    d, g = np.linalg.solve(a, r), theta / (1 - theta)
+    errors = [norm(gmres(p, p @ d, k) - d) / ((1 + theta) / (1 - theta) * g**k * norm(d))
+              for k in range(1, min(n, 5))]
+    return (np.linalg.cond(p) / ((1 + theta) / (1 - theta)), norm(np.eye(n) - p, 2) / g, max(errors))
+
+
+table = [cholesky_errors(n) for n in list(range(1, 21)) * 2]
+for k, name in enumerate(("abs_sub_le", "abs_sub_le_sqrt", "sum_sq_le", "exists_solve", "diagNorm_sub_le")):
+    report(f"IsFloatCholesky.{name}", [r[k] for r in table])
+report("floatPivot_pos, worst rounding", [worst_breakdown(n, u) for n in (2, 3, 5, 10, 20)
+                                          for u in (1e-6, 1e-4, 1e-3)])
+report("floatPivot_pos_of_rounded", [shifted(n, t) for n, t in
+                                     [(2, 6), (4, 8), (8, 9), (12, 11), (24, 12), (40, 13)] * 6])
+table = [van_der_sluis(n) for n in list(range(2, 12)) * 4]
+report("diag_scaling_le", [r[0] for r in table])
+report("dotProduct_mulVec_le_card_mul", [r[1] for r in table] + [
+    np.linalg.eigvalsh(np.ones((n, n)))[-1] / n for n in range(1, 9)], sharp=True)
+report("le_dotProduct_mulVec_of_abs_sub_le", [rounded_form(n, u) for n in (2, 2, 3, 5, 9) * 4
+                                              for u in (0.5, 0.1, 1e-3)])
+table = [preconditioned(n, theta, diagonal) for n in range(2, 9) for theta in (0.01, 0.1, 0.4, 0.8)
+         for diagonal in (False, True)]
+report("cond_trans_symm_le_div", [r[0] for r in table], sharp=True)
+report("norm_sub_symm_apply_le", [r[1] for r in table], sharp=True)
+report("norm_sub_le_of_preconditioner", [r[2] for r in table])
+
 sys.exit(failed)

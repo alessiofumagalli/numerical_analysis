@@ -2,8 +2,10 @@ module -- shake: keep-all -- deprecated_module: ignore
 
 public import NumericalAnalysisTest.BSplines
 public import NumericalAnalysisTest.BrokenSpaces
+public import NumericalAnalysisTest.CholeskyErrors
 public import NumericalAnalysisTest.Complexes
 public import NumericalAnalysisTest.Control
+public import NumericalAnalysisTest.DiagonalScaling
 public import NumericalAnalysisTest.Diffusion
 public import NumericalAnalysisTest.Digits
 public import NumericalAnalysisTest.DivFree
@@ -50,6 +52,7 @@ public import NumericalAnalysisTest.Penalty
 public import NumericalAnalysisTest.Plane
 public import NumericalAnalysisTest.PointValues
 public import NumericalAnalysisTest.PoissonMesh
+public import NumericalAnalysisTest.Preconditioners
 public import NumericalAnalysisTest.QRAlgorithm
 public import NumericalAnalysisTest.Quadrature
 public import NumericalAnalysisTest.Quadrilaterals

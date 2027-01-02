@@ -44,6 +44,10 @@ C\'ea, symmetric form & $\sqrt{\norm a/\alpha}$ & same \\
 Discrete inf-sup & $1+\norm a/\beta$ & continuity, inf-sup \\
 LU pivots & $u_{ii}=\det A_{\le i}/\det A_{<i}$ & leading principal minors \\
 Cholesky factor, entries & $\abs{h_{ij}}\le\sqrt{a_{jj}}$ & diagonal of $A$ \\
+Cholesky, backward error & $\frac{(n+1)u}{1-2(n+1)u}\sqrt{a_{ii}a_{jj}}$ & order $n$, roundoff $u$ \\
+Cholesky, positive pivots & $\lambda>\frac{n(n+1)u}{1-2(n+1)u}$ & $\lambda$ smallest eigenvalue with ones on the diagonal; breakdown possible if $\lambda\le\frac u{1+u}$ \\
+Diagonal scaling & $N$ & entries different from zero in each row; times the best condition number \\
+Approximate preconditioner $M$ & $\frac{1+\theta}{1-\theta}$ & $\norm{A\inv(M-A)}\le\theta<1$ \\
 Conjugate gradient, energy norm & $2c^n/(1+c^{2n})$, $c=\frac{\sqrt M-\sqrt m}{\sqrt M+\sqrt m}$ & spectral bounds $m,M$; $n$ steps \\
 Simpson, one interval & $M(b-a)^5/2880$ & Lipschitz constant $M$ of $f'''$ \\
 Simpson, composite & $M(b-a)h^4/2880$ & same; $h$ length of each interval \\
@@ -1225,13 +1229,20 @@ $y_i=(b_i-\sum_{k<i}l_{ik}y_k)/l_{ii}$. Backward substitution for $Ux=y$ is the 
 $u_{ij}=a_{ij}-\sum_{k<i}l_{ik}u_{kj}$ for $i\le j$ and $l_{ij}=(a_{ij}-\sum_{k<j}l_{ik}u_{kj})/u_{jj}$ for $j<i$, with $l_{ii}=1$ and $u_{jj}\ne0$ where it divides.
 \uses{floatDot}
 \end{definition}
+\begin{lemma}\lean{sum_range_extend, isRoundedQuotient_exact}
+The vectors $x$ and $y$ have $n$ components and the computed sum uses their extensions by zero. For any weights $f_k$ the sum of $x_ky_kf_k$ over $k<m$ is the same. The exact value of $(c-\sum_{k<m}x_ky_k)/d$ is one of the computed values.
+\end{lemma}
+\begin{proof}
+The indices $k<m$ correspond to the numbers from $0$ to $m-1$. Take all the errors equal to zero.
+\uses{floatDot_eq_sum, sum_range_extend, IsRoundedQuotient, floatDot}
+\mathlib{Finset.sum_bij}
+\end{proof}
 \begin{lemma}\lean{IsRoundedQuotient.exists_eq}
 If $z$ is a computed value of $(c-\sum_{k<m}x_ky_k)/d$, with $d\ne0$ and $m<n$, there are $\abs{\theta_k}\le\gamma_n$ such that $\sum_{k<m}x_k(1+\theta_k)y_k+d(1+\theta_m)z=c$.
 \end{lemma}
 \begin{proof}
 Apply the theorem on the sum followed by a division to $-x$ and $y$.
-\uses{exists_floatDot_mul_eq, IsRoundedQuotient, floatDot}
-\mathlib{Finset.sum_bij}
+\uses{exists_floatDot_mul_eq, sum_range_extend, IsRoundedQuotient, floatDot}
 \end{proof}
 \begin{theorem}[Triangular systems]\lean{IsForwardSubstitution.exists_eq, IsBackwardSubstitution.exists_eq}
 Let $L$ be lower triangular of order $n$, with $l_{ii}\ne0$, and $y$ computed by forward substitution for $Ly=b$. There is $E$ with $|E|\le\gamma_n|L|$ and $(L+E)y=b$. The same holds for
@@ -1242,27 +1253,204 @@ The lemma in the row $i$ gives $e_{ik}=l_{ik}\theta_{ik}$. For an upper triangul
 \uses{IsRoundedQuotient.exists_eq, IsForwardSubstitution.exists_eq, IsForwardSubstitution, IsBackwardSubstitution}
 \mathlib{Fin.rev_lt_rev, Fintype.sum_equiv}
 \end{proof}
+\begin{lemma}[Products of triangular factors]\lean{abs_mul_apply_sub_le}
+Let $l_{ik}u_{kj}=0$ for $k>m$ and $\sum_{k\le m}l_{ik}(1+\theta_k)u_{kj}=a$, with $|\theta_k|\le\gamma$. Then $|(LU)_{ij}-a|\le\gamma\sum_k|l_{ik}||u_{kj}|$.
+\end{lemma}
+\begin{proof}
+$a-(LU)_{ij}=\sum_{k\le m}\theta_kl_{ik}u_{kj}$.
+\mathlib{Finset.abs_sum_le_sum_abs, Finset.sum_filter_add_sum_filter_not, Matrix.mul_apply}
+\end{proof}
 \begin{theorem}[Computed factors]\lean{IsFloatLU.abs_sub_le}
 If $L$ and $U$ are the factors computed for $A$, then $|LU-A|\le\gamma_n|L|\,|U|$.
 \end{theorem}
 \begin{proof}
-Let $m=\min(i,j)$. In both cases the lemma gives $a_{ij}=\sum_{k\le m}l_{ik}u_{kj}(1+\theta_k)$, and the terms with $k>m$ vanish. Hence $|(LU)_{ij}-a_{ij}|\le\sum_k|\theta_k||l_{ik}||u_{kj}|$.
-\uses{IsRoundedQuotient.exists_eq, IsFloatLU}
-\mathlib{Finset.abs_sum_le_sum_abs, Finset.sum_filter_add_sum_filter_not, Matrix.mul_apply}
+Let $m=\min(i,j)$. In both cases the lemma on the quotients gives $a_{ij}=\sum_{k\le m}l_{ik}u_{kj}(1+\theta_k)$, and the terms with $k>m$ vanish.
+\uses{IsRoundedQuotient.exists_eq, abs_mul_apply_sub_le, IsFloatLU}
+\end{proof}
+\begin{theorem}[Solution with two triangular factors]\lean{exists_solve_of_abs_sub_le}
+Let $L$ be lower and $U$ upper triangular, with $l_{ii}\ne0$ and $u_{ii}\ne0$, $|LU-A|\le\frac s{1-s}|L||U|$ with $s\ge0$ and $s+2nu<1$, $y$ computed for $Ly=b$ and $x$ for $Ux=y$. There is $E$ with $(A+E)x=b$ and
+\[|E|\le\frac{s+2nu}{1-(s+2nu)}\,|L|\,|U|.\]
+\end{theorem}
+\begin{proof}
+$(L+F)(U+G)x=b$ with $|F|\le\gamma_n|L|$ and $|G|\le\gamma_n|U|$. Then $E=(LU-A)+LG+FU+FG$ satisfies $|E|\le(\frac s{1-s}+2\gamma_n+\gamma_n^2)|L||U|$. With $t=nu$,
+$2\gamma_n+\gamma_n^2=(2t-t^2)/(1-t)^2\le2t/(1-(s+2t))$.
+\uses{IsForwardSubstitution.exists_eq, IsBackwardSubstitution.exists_eq, IsForwardSubstitution, IsBackwardSubstitution}
+\mathlib{Matrix.mulVec_mulVec, abs_add_le, Finset.abs_sum_le_sum_abs, Matrix.mul_apply}
 \end{proof}
 \begin{theorem}[Computed solution]\lean{IsFloatLU.exists_solve}
 Let $3nu<1$, $L$ and $U$ computed for $A$ with $u_{ii}\ne0$, $y$ computed for $Ly=b$ and $x$ for $Ux=y$. There is $E$ with $(A+E)x=b$ and
 \[|E|\le\frac{3nu}{1-3nu}\,|L|\,|U|.\]
 \end{theorem}
 \begin{proof}
-$(L+F)(U+G)x=b$ with $|F|\le\gamma_n|L|$ and $|G|\le\gamma_n|U|$. Then $E=(LU-A)+LG+FU+FG$ satisfies $|E|\le(3\gamma_n+\gamma_n^2)|L||U|$. With $t=nu$,
-$3\gamma_n+\gamma_n^2=(3t-2t^2)/(1-t)^2\le3t/(1-3t)$.
-\uses{IsFloatLU.abs_sub_le, IsForwardSubstitution.exists_eq, IsBackwardSubstitution.exists_eq, IsFloatLU, IsForwardSubstitution, IsBackwardSubstitution}
-\mathlib{Matrix.mulVec_mulVec, abs_add_le, Finset.abs_sum_le_sum_abs, Matrix.mul_apply}
+The last two theorems, with $s=nu$.
+\uses{IsFloatLU.abs_sub_le, exists_solve_of_abs_sub_le, IsFloatLU, IsForwardSubstitution, IsBackwardSubstitution}
 \end{proof}
 \begin{remark}
 With partial pivoting $|l_{ij}|\le1$, and $|u_{ij}|\le\rho\max|a_{ij}|$ where $\rho$ is the growth factor of the computed matrices: the perturbation is at most $n\gamma_{3n}\,\rho\max|a_{ij}|$ in every entry. This is the
 result of Wilkinson \cite{Wi61}; the form by components is in \cite[Theorems 8.5, 9.3 and 9.4]{Hi02}.
+\end{remark}
+
+\subsection{Scaling by the diagonal}\label{sec:diagscale}
+$A$ is a real matrix with $a_{ii}\ge0$. With $D$ the diagonal matrix of the numbers $\sqrt{a_{ii}}$, the matrix $H=D\inv AD\inv$ has ones on the diagonal, and $y^THy=x^TAx$, $\norm y=\norm{Dx}$ for $y=Dx$. Its smallest and largest eigenvalues are then the best constants in the inequalities between $x^TAx$ and $\sum_ia_{ii}x_i^2$.
+\begin{definition}\lean{diagNorm}
+$\norm x_D=\bigl(\sum_ia_{ii}x_i^2\bigr)^{1/2}$.
+\end{definition}
+\begin{lemma}\lean{diagNorm_sq, diagNorm_nonneg, diagNorm_add_le}
+If $a_{ii}\ge0$ for every $i$, then $\norm x_D^2=\sum_ia_{ii}x_i^2$, and $\norm\cdot_D$ is non-negative and satisfies the triangle inequality.
+\end{lemma}
+\begin{proof}
+It is the Euclidean norm of $Dx$.
+\uses{diagNorm}
+\mathlib{EuclideanSpace.norm_eq, norm_add_le, Real.sq_sqrt}
+\end{proof}
+\begin{lemma}\lean{abs_apply_le_sqrt_mul_sqrt}
+If $A$ is positive semidefinite, $\abs{a_{ij}}\le\sqrt{a_{ii}}\sqrt{a_{jj}}$.
+\end{lemma}
+\begin{proof}
+The minor with the rows and the columns $i$ and $j$ is non-negative: $a_{ii}a_{jj}-a_{ij}^2\ge0$.
+\mathlib{Matrix.PosSemidef.submatrix, Matrix.PosSemidef.det_nonneg, Matrix.det_fin_two, Matrix.PosSemidef.diag_nonneg}
+\end{proof}
+\begin{theorem}[Sparse matrices dominated by the diagonal]\lean{sum_abs_mul_le, abs_dotProduct_mulVec_le}
+Let $\abs{m_{ij}}\le c\sqrt{a_{ii}}\sqrt{a_{jj}}$ with $c\ge0$, and let $M$ have at most $N$ entries different from zero in each row and in each column. Then
+\[\abs{x^TMy}\le\sum_{i,j}\abs{m_{ij}}\abs{x_i}\abs{y_j}\le cN\norm x_D\norm y_D.\]
+\end{theorem}
+\begin{proof}
+Let $I_{ij}=1$ if $m_{ij}\ne0$ and $I_{ij}=0$ otherwise. By the inequality of Cauchy and Schwarz on the pairs $(i,j)$ the sum is at most $c\bigl(\sum_{ij}a_{ii}x_i^2I_{ij}\bigr)^{1/2}\bigl(\sum_{ij}a_{jj}y_j^2I_{ij}\bigr)^{1/2}$, where $\sum_jI_{ij}\le N$ and $\sum_iI_{ij}\le N$.
+\uses{diagNorm_sq, diagNorm_nonneg, sum_abs_mul_le, diagNorm}
+\mathlib{Real.sum_mul_le_sqrt_mul_sqrt, Fintype.sum_prod_type, Fintype.sum_prod_type_right, Finset.sum_boole, Finset.abs_sum_le_sum_abs}
+\end{proof}
+\begin{theorem}[Perturbed systems]\label{thm:diagperturbed}\lean{diagNorm_sub_le}
+Let $\lambda>0$, $\lambda\norm x_D^2\le x^TAx$ for every $x$, $Az=b$ and $(A+E)x=b$, where $E$ satisfies the hypotheses of the last theorem. If $\theta=cN/\lambda<1$, then
+\[\norm{x-z}_D\le\frac\theta{1-\theta}\norm z_D.\]
+\end{theorem}
+\begin{proof}
+With $w=x-z$, $Aw=-Ex$ and $\lambda\norm w_D^2\le-w^TEx\le cN\norm w_D\norm x_D$. Hence $\norm w_D\le\theta\norm x_D\le\theta(\norm w_D+\norm z_D)$.
+\uses{abs_dotProduct_mulVec_le, diagNorm_sq, diagNorm_nonneg, diagNorm_add_le, diagNorm}
+\end{proof}
+\begin{theorem}\lean{dotProduct_mulVec_le_card_mul}
+If $A$ is positive semidefinite with at most $N$ entries different from zero in each row, $x^TAx\le N\norm x_D^2$.
+\end{theorem}
+\begin{proof}
+Take $M=A$ and $c=1$.
+\uses{abs_dotProduct_mulVec_le, abs_apply_le_sqrt_mul_sqrt, diagNorm_sq, diagNorm}
+\mathlib{Matrix.PosSemidef.diag_nonneg}
+\end{proof}
+\begin{theorem}[van der Sluis]\label{thm:sluis}\lean{diag_scaling_le}
+Let $A$ be positive semidefinite with at most $N$ entries different from zero in each row. If for some weights $w_i$ and constants $m\ge0$, $M>0$
+\[m\sum_iw_ix_i^2\le x^TAx\le M\sum_iw_ix_i^2\quad\text{for every }x,\qquad\text{then}\qquad\frac mM\norm x_D^2\le x^TAx\le N\norm x_D^2.\]
+\end{theorem}
+\begin{proof}
+With $x=e_i$ the second inequality gives $a_{ii}\le Mw_i$. Then $\frac mM\norm x_D^2\le m\sum_iw_ix_i^2$.
+\uses{dotProduct_mulVec_le_card_mul}
+\end{proof}
+\begin{remark}
+For a diagonal scaling with the weights $w$ the condition number is the quotient $M/m$ of the best constants: with the diagonal of $A$ it is at most $N$ times the smallest one. The theorem is in \cite{vdS69}, and the matrix of ones attains $N$.
+\end{remark}
+\begin{theorem}[Rounding of the entries]\label{thm:roundedspd}\lean{le_dotProduct_mulVec_of_abs_sub_le}
+Let $A$ be positive semidefinite, with at most $N$ entries different from zero in each row out of the diagonal, and $\lambda\norm x_D^2\le x^TAx$ for every $x$. Let $\abs{c_{ij}-a_{ij}}\le u\abs{a_{ij}}$ for $i\ne j$, with $u\ge0$, and $(1-\lambda+uN)a_{ii}\le(1-\mu)c_{ii}$. Then $\mu\sum_ic_{ii}x_i^2\le x^TCx$ for every $x$.
+\end{theorem}
+\begin{proof}
+Let $M$ be $C-A$ without the diagonal: $\abs{x^TMx}\le uN\norm x_D^2$. Hence $x^TCx\ge(\lambda-uN)\norm x_D^2+\sum_i(c_{ii}-a_{ii})x_i^2=\sum_ic_{ii}x_i^2-(1-\lambda+uN)\norm x_D^2$.
+\uses{abs_dotProduct_mulVec_le, abs_apply_le_sqrt_mul_sqrt, diagNorm_sq, diagNorm}
+\mathlib{Matrix.PosSemidef.diag_nonneg, Matrix.mulVec_diagonal}
+\end{proof}
+\begin{remark}
+If $c_{ii}=a_{ii}$ the constant is $\mu=\lambda-uN$: a matrix may not be positive definite any more after the rounding, if $\lambda\le uN$. With $c_{ii}\ge\frac{1+uN}{1-\mu}a_{ii}$ the eigenvalues of the scaled matrix are at least $\mu$, for every $\lambda\ge0$.
+\end{remark}
+
+\subsection{Rounding errors of the method of Cholesky}\label{sec:cholfloat}
+$A$ is symmetric of order $n$, every operation has a relative error at most $u$, also the square roots, and $\norm\cdot_D$ is the norm of Section~\ref{sec:diagscale}.
+\begin{definition}\lean{floatPivot, IsFloatCholesky}
+The \emph{computed pivot} $p_j$ is the computed value of $a_{jj}-\sum_{k<j}r_{kj}r_{kj}$, from left to right. The first $m$ columns of an upper triangular matrix $R$ are \emph{computed by the method of Cholesky} if for every $j<m$
+\[r_{ij}=\frac{a_{ij}-\sum_{k<i}r_{ki}r_{kj}}{r_{ii}}\quad(i<j),\qquad r_{jj}=\sqrt{p_j},\quad p_j>0,\]
+where the quotients are computed values, and $r_{jj}=\sqrt{p_j}(1+\eta_j)$ with $\abs{\eta_j}\le u$. The method \emph{breaks down} in the column $m$ if $p_m\le0$.
+\uses{floatDot}
+\end{definition}
+\begin{lemma}\lean{abs_one_add_div_sub_one_le, IsFloatCholesky.exists_diag}
+If $t\ge0$, $t+u<1$, $\abs\theta\le\frac t{1-t}$ and $\abs\eta\le u$, then $\bigl|\frac{1+\theta}{1+\eta}-1\bigr|\le\frac{t+u}{1-(t+u)}$. Let $(n+1)u<1$ and $j<m$. Then $r_{jj}\ne0$ and there are $\abs{\theta_k}\le\gamma_{n+1}=\frac{(n+1)u}{1-(n+1)u}$ such that $\sum_{k\le j}r_{kj}^2(1+\theta_k)=a_{jj}$.
+\end{lemma}
+\begin{proof}
+$\frac{1+\theta}{1+\eta}-1=\frac{\theta-\eta}{1+\eta}$ and $(\frac t{1-t}+u)/(1-u)\le\frac{t+u}{1-(t+u)}$. The number $p_j(1+\eta_j)=r_{jj}^2/(1+\eta_j)$ is a computed quotient with the divisor $1$, and the lemma on the quotients gives $\sum_{k<j}r_{kj}^2(1+\theta_k)+\frac{1+\theta_j}{1+\eta_j}r_{jj}^2=a_{jj}$, with $\abs{\theta_k}\le\gamma_n$.
+\uses{IsRoundedQuotient.exists_eq, abs_one_add_div_sub_one_le, IsFloatCholesky, floatPivot}
+\mathlib{Real.mul_self_sqrt, abs_sub}
+\end{proof}
+\begin{theorem}[Backward error of the factor]\label{thm:choldemmel}\lean{IsFloatCholesky.abs_sub_le, IsFloatCholesky.sum_sq_le, IsFloatCholesky.sum_abs_mul_abs_le, IsFloatCholesky.abs_sub_le_sqrt}
+Let $(n+1)u<1$ and $i,j<m$. Then $\abs{(R^TR)_{ij}-a_{ij}}\le\gamma_{n+1}\sum_k\abs{r_{ki}}\abs{r_{kj}}$. If $2(n+1)u<1$,
+\[\sum_kr_{kj}^2\le\frac{1-(n+1)u}{1-2(n+1)u}\,a_{jj},\qquad\sum_k\abs{r_{ki}}\abs{r_{kj}}\le\frac{1-(n+1)u}{1-2(n+1)u}\sqrt{a_{ii}}\sqrt{a_{jj}},\]
+\[\abs{(R^TR)_{ij}-a_{ij}}\le\frac{(n+1)u}{1-2(n+1)u}\sqrt{a_{ii}}\sqrt{a_{jj}}.\]
+\end{theorem}
+\begin{proof}
+For $i<j$ and for $i=j$ the lemmas give $a_{ij}=\sum_{k\le i}r_{ki}r_{kj}(1+\theta_k)$; for $i>j$ use the symmetry. With $i=j$ the first inequality is $(1-\gamma_{n+1})\sum_kr_{kj}^2\le a_{jj}$, and the inequality of Cauchy and Schwarz gives the third one. The product of the two constants is the last one.
+\uses{IsRoundedQuotient.exists_eq, IsFloatCholesky.exists_diag, abs_mul_apply_sub_le, IsFloatCholesky.abs_sub_le, IsFloatCholesky.sum_sq_le, IsFloatCholesky.sum_abs_mul_abs_le, IsFloatCholesky}
+\mathlib{Real.sum_mul_le_sqrt_mul_sqrt, Real.sqrt_le_sqrt}
+\end{proof}
+\begin{theorem}[The method as a test of positivity]\lean{IsFloatCholesky.diag_pos, IsFloatCholesky.neg_le_dotProduct_mulVec}
+Let $2(n+1)u<1$. Then $a_{jj}>0$ for $j<m$. If the method reaches the end, $m=n$, then
+\[x^TAx\ge-\frac{n(n+1)u}{1-2(n+1)u}\norm x_D^2\qquad\text{for every }x.\]
+\end{theorem}
+\begin{proof}
+$0<r_{jj}^2\le\sum_kr_{kj}^2$ and the bound of this sum. Then $x^TAx=\norm{Rx}^2-x^T(R^TR-A)x$, and the last term is bounded by the theorem on the matrices dominated by the diagonal with $N=n$.
+\uses{IsFloatCholesky.exists_diag, IsFloatCholesky.sum_sq_le, IsFloatCholesky.diag_pos, IsFloatCholesky.abs_sub_le_sqrt, abs_dotProduct_mulVec_le, diagNorm_sq, IsFloatCholesky, diagNorm}
+\mathlib{Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose}
+\end{proof}
+\begin{lemma}\lean{exists_mulVec_eq_of_lt, exists_mulVec_eq_column}
+Let $M$ be a triangular matrix, upper or lower, with $m_{ii}\ne0$ for $i<m$. For every $b$ there is $y$ with $y_i=0$ for $i\ge m$ and $(My)_i=b_i$ for $i<m$. If $R$ is upper triangular with $r_{ii}\ne0$ for $i<m$, there is $y$ with $y_i=0$ for $i\ge m$, $(Ry)_i=r_{im}$ for $i<m$ and $(Ry)_i=0$ for $i\ge m$.
+\end{lemma}
+\begin{proof}
+Replace the rows and the columns from $m$ on with the ones of the identity: the matrix is triangular with a diagonal without zeros, so it is invertible.
+\uses{exists_mulVec_eq_of_lt}
+\mathlib{Matrix.det_of_isUpperTriangular, Matrix.det_of_isLowerTriangular, Matrix.isUnit_iff_isUnit_det, Matrix.mulVec_surjective_iff_isUnit}
+\end{proof}
+\begin{theorem}[No breakdown, Demmel]\label{thm:cholsuccess}\lean{IsFloatCholesky.floatPivot_pos}
+Let $a_{ii}>0$, $2(n+1)u<1$ and $\lambda\norm x_D^2\le x^TAx$ for every $x$, with
+\[\lambda>\frac{n(n+1)u}{1-2(n+1)u}.\]
+If the first $m$ columns and the entries $r_{im}$, $i<m$, have been computed, the pivot $p_m$ is positive, for any rounding errors.
+\end{theorem}
+\begin{proof}
+Let $\gamma=\gamma_{n+1}$ and $c=\frac\gamma{1-\gamma}=\frac{(n+1)u}{1-2(n+1)u}$: the hypothesis is $\lambda>nc$. Let $y$ be the vector of the lemma, $\rho^2=\sum_{i<m}r_{im}^2=\norm{Ry}^2$ and $q=\norm y_D$. For the errors in the previous columns
+\[\abs{y^TAy-\rho^2}\le cm\,q^2,\]
+because $y^TR^TRy=\rho^2$. In the new column $\abs{a_{im}-\sum_kr_{ki}r_{km}}\le\gamma\bigl(\sum_kr_{ki}^2\bigr)^{1/2}\rho\le\gamma\kappa\sqrt{a_{ii}}\rho$ with $\kappa^2=\frac1{1-\gamma}$, so that
+\[2\Bigl|\sum_iy_ia_{im}-\rho^2\Bigr|\le2\gamma\kappa\sqrt m\,q\rho\le cq^2+\gamma m\rho^2.\]
+With $x=e_m-y$ the hypothesis is $\lambda(q^2+a_{mm})\le a_{mm}-2\sum_iy_ia_{im}+y^TAy$, hence
+\[\lambda(q^2+a_{mm})\le a_{mm}-\rho^2+c(m+1)q^2+\gamma m\rho^2.\]
+If $p_m\le0$, then $a_{mm}\le(1+\gamma)\rho^2$. Since $\lambda\le1$, which is the hypothesis with $x=e_m$, and $c(m+1)\le cn<\lambda$, $\gamma\le c$, this gives $(\lambda-\gamma(m+1))\rho^2+\lambda\gamma\rho^2\le0$ and $\rho=0$, against $a_{mm}>0$.
+\uses{exists_mulVec_eq_column, IsRoundedQuotient.exists_eq, IsFloatCholesky.exists_diag, IsFloatCholesky.sum_sq_le, IsFloatCholesky.abs_sub_le_sqrt, abs_mul_apply_sub_le, abs_dotProduct_mulVec_le, diagNorm_sq, IsFloatCholesky, IsRoundedQuotient, floatPivot, floatDot, diagNorm}
+\mathlib{Real.sum_mul_le_sqrt_mul_sqrt, Matrix.dotProduct_mulVec, Matrix.vecMul_transpose, Matrix.mulVec_single_one, Fin.card_Iio}
+\end{proof}
+\begin{corollary}[A matrix rounded to low precision]\label{cor:cholshift}\lean{IsFloatCholesky.floatPivot_pos_of_rounded}
+Let $A$ be positive semidefinite with $N$ and $\lambda$ as in Theorem~\ref{thm:roundedspd}, and let $C$ be symmetric with $c_{ii}>0$, $\abs{c_{ij}-a_{ij}}\le u\abs{a_{ij}}$ for $i\ne j$ and $(1-\lambda+uN)a_{ii}\le(1-\mu)c_{ii}$. If $2(n+1)u<1$ and $\mu>\frac{n(n+1)u}{1-2(n+1)u}$, the method for the matrix $C$ does not break down.
+\end{corollary}
+\begin{proof}
+Theorem~\ref{thm:roundedspd} gives the hypothesis of Theorem~\ref{thm:cholsuccess} for $C$ with the constant $\mu$.
+\uses{IsFloatCholesky.floatPivot_pos, le_dotProduct_mulVec_of_abs_sub_le, IsFloatCholesky, IsRoundedQuotient, floatPivot}
+\end{proof}
+\begin{lemma}\lean{sum_col_mul_eq, floatDot_single, floatPivot_single}
+If $R$ is upper triangular, $\sum_kr_{ki}v_k=\sum_{k<i}r_{ki}v_k+r_{ii}v_i$. Let $(1+a)(1+b)=1$: if the only rounding errors of $c+\sum_{k<m}x_ky_k$, with $m\ge1$, are $a$ in the first product and $b$ in the first sum, the computed value is $c(1+b)+\sum_{k<m}x_ky_k$. In particular for $j\ge1$ the pivot $\frac{a_{jj}}{1+u}-\sum_{k<j}r_{kj}^2$ is possible.
+\end{lemma}
+\begin{proof}
+By induction on $m$. For the pivot $a=u$ and $b=-\frac u{1+u}$.
+\uses{floatDot_single, sum_range_extend, floatDot, floatPivot}
+\mathlib{Finset.sum_filter_add_sum_filter_not}
+\end{proof}
+\begin{theorem}[Breakdown, Demmel]\lean{exists_floatPivot_nonpos}
+Let $a_{ii}>0$ and let $x\ne0$ satisfy $x^TAx\le\frac u{1+u}\norm x_D^2$. There are a column $m$ and rounding errors at most $u$ for which the method reaches the column $m$ with $p_m\le0$.
+\end{theorem}
+\begin{proof}
+Let $C$ be the matrix $A$ with the diagonal divided by $1+u$: $x^TCx=x^TAx-\frac u{1+u}\norm x_D^2\le0$, so $C$ is not positive definite. The errors of the lemma give in every column the exact pivot of $C$; for the first column $r_{00}=\sqrt{a_{00}}(1+\eta)$ with $1+\eta=(1+u)^{-1/2}\ge1-u$. Let $m$ be the largest number of columns for which the exact method for $C$ has positive pivots. It is less than $n$, because otherwise $C=R^TR$ would be positive definite. The pivot of the column $m$ is then at most zero.
+\uses{IsCholesky.posDef, exists_mulVec_eq_of_lt, sum_col_mul_eq, isRoundedQuotient_exact, floatPivot_single, IsCholesky, IsFloatCholesky, IsRoundedQuotient, floatPivot, floatDot}
+\mathlib{Matrix.PosDef.dotProduct_mulVec_pos, Matrix.updateCol_ne, Real.sqrt_div, Real.mul_self_sqrt}
+\end{proof}
+\begin{theorem}[Computed solution]\label{thm:cholsolve}\lean{IsFloatCholesky.exists_solve, IsFloatCholesky.diagNorm_sub_le}
+Let $(4n+2)u<1$, $R$ computed for $A$, $y$ for $R^Ty=b$ and $x$ for $Rx=y$. There is $E$ with $(A+E)x=b$ and
+\[\abs{e_{ij}}\le\frac{(3n+1)u}{1-(4n+2)u}\sqrt{a_{ii}}\sqrt{a_{jj}}.\]
+If $\lambda>0$, $\lambda\norm x_D^2\le x^TAx$ for every $x$, $Az=b$ and $\theta=\frac{n(3n+1)u}{(1-(4n+2)u)\lambda}<1$, then $\norm{x-z}_D\le\frac\theta{1-\theta}\norm z_D$.
+\end{theorem}
+\begin{proof}
+The theorem on two triangular factors with $s=(n+1)u$ gives $|E|\le\frac{s'}{1-s'}|R^T||R|$ with $s'=(3n+1)u$, and $\frac{s'}{1-s'}\cdot\frac{1-s}{1-2s}\le\frac{s'}{1-s'-s}$ because $s'\ge s$. Then Theorem~\ref{thm:diagperturbed} with $N=n$.
+\uses{exists_solve_of_abs_sub_le, IsFloatCholesky.exists_diag, IsFloatCholesky.abs_sub_le, IsFloatCholesky.sum_abs_mul_abs_le, IsFloatCholesky.exists_solve, IsFloatCholesky.diag_pos, diagNorm_sub_le, IsFloatCholesky, IsForwardSubstitution, IsBackwardSubstitution, diagNorm}
+\end{proof}
+\begin{remark}
+Theorems~\ref{thm:choldemmel}, \ref{thm:cholsuccess} and \ref{thm:cholsolve} and the theorem on the breakdown are due to Demmel \cite{De89}; see also \cite[Section 10.1]{Hi02}. The constants depend on the smallest eigenvalue $\lambda$ of $D\inv AD\inv$ and not on the condition number of $A$, which can be larger by any factor: a scaling before the factorization is not necessary. The two theorems on the pivots say that the critical size of $\lambda$ is between $\frac u{1+u}$ and $\frac{n(n+1)u}{1-2(n+1)u}$. To increase the diagonal before the factorization in low precision is the method of Higham and Pranesh \cite{HP21}, with a multiple of $u$ near to $n^2$ in the theory, as in Corollary~\ref{cor:cholshift}, and a small constant in practice. The factors are then used as a preconditioner (Section~\ref{sec:approxprec}).
 \end{remark}
 
 \subsection{Iterative refinement}\label{sec:refinement}
@@ -1769,6 +1957,14 @@ $q=1+Xs$ with $s$ of degree at most $n-1$ (and $s=0$ if $n=0$). Then $y=-s(A)r_0
 \uses{aeval_apply_mem_krylov, IsGMRESIterate, krylov}
 \mathlib{Polynomial.X_mul_divX_add, Polynomial.natDegree_divX_eq_natDegree_tsub_one}
 \end{proof}
+\begin{corollary}[Operators near to the identity]\lean{IsGMRESIterate.norm_residual_le_pow}
+If $\eta\ge0$ and $\norm{v-Av}\le\eta\norm v$ for every $v$, then $\norm{b-Ax_n}\le\eta^n\norm{r_0}$.
+\end{corollary}
+\begin{proof}
+$q=(1-X)^n$.
+\uses{IsGMRESIterate.norm_residual_le_aeval, IsGMRESIterate}
+\mathlib{Polynomial.natDegree_pow_le, Polynomial.natDegree_sub_le}
+\end{proof}
 \begin{lemma}\lean{norm_sub_smul_apply_sq_le}
 Let $m\ge0$, $\Gamma>0$, $m\norm v^2\le(Av,v)$ and $\norm{Av}\le\Gamma\norm v$ for all $v$. Then
 $\norm{v-\frac m{\Gamma^2}Av}^2\le\bigl(1-\frac{m^2}{\Gamma^2}\bigr)\norm v^2$.
@@ -1787,6 +1983,30 @@ Take $q=(1-\frac m{\Gamma^2}X)^n$ and apply the lemma $n$ times.
 \end{proof}
 \begin{remark}
 With $\cos\beta=m/\Gamma$ this is the bound $\norm{r_n}\le\sin^n\beta\,\norm{r_0}$ of \cite[(C.3.14)]{CHQZ}. $A$ is not assumed symmetric, nor $H$ of finite dimension.
+\end{remark}
+
+\subsection{Approximate operators as preconditioners}\label{sec:approxprec}
+$A$ and $M$ are isomorphisms between the normed spaces $V$ and $W$, and $M$ is near to $A$: for instance the product of the factors of $A$ computed in low precision. The system $Ad=r$ becomes $M\inv Ad=M\inv r$.
+\begin{theorem}[Condition number]\lean{cond_trans_symm_le, norm_sub_symm_apply_le, cond_trans_symm_le_div}
+Let $\norm{A\inv(M-A)v}\le\theta\norm v$ and $\norm{M\inv(M-A)v}\le\eta\norm v$ for every $v$. Then $\cond(M\inv A)\le(1+\eta)(1+\theta)$. If only the first inequality is known and $\theta<1$, then
+\[\norm{v-M\inv Av}\le\frac\theta{1-\theta}\norm v,\qquad\cond(M\inv A)\le\frac{1+\theta}{1-\theta}.\]
+\end{theorem}
+\begin{proof}
+$M\inv A=1-M\inv(M-A)$ and $(M\inv A)\inv=1+A\inv(M-A)$. Let $w=M\inv Av$: $v-w=A\inv(M-A)w$, so $\norm{v-w}\le\theta\norm w\le\theta(\norm v+\norm{v-w})$. This is the second inequality with $\eta=\frac\theta{1-\theta}$, since $M\inv(M-A)v=v-M\inv Av$, and $(1+\eta)(1+\theta)=\frac{1+\theta}{1-\theta}$.
+\uses{cond_trans_symm_le, norm_sub_symm_apply_le, cond}
+\mathlib{ContinuousLinearMap.opNorm_le_bound, norm_sub_norm_le}
+\end{proof}
+\begin{theorem}[GMRES with an approximate operator]\lean{IsGMRESIterate.norm_sub_le_of_preconditioner}
+Let $V$ and $W$ be the same real inner product space, $\norm{A\inv(M-A)v}\le\theta\norm v$ for every $v$ with $\theta<1$, and $d_k$ the $k$-th iterate of GMRES for $M\inv Ad=M\inv r$ from zero. Then
+\[\norm{d_k-A\inv r}\le\frac{1+\theta}{1-\theta}\Bigl(\frac\theta{1-\theta}\Bigr)^k\norm{A\inv r}.\]
+\end{theorem}
+\begin{proof}
+The residual is reduced by $\eta=\frac\theta{1-\theta}$ in each iteration, and the condition number of $M\inv A$ is the factor between the relative residual and the relative error.
+\uses{IsGMRESIterate.norm_residual_le_pow, norm_sub_symm_apply_le, cond_trans_symm_le_div, IsGMRESIterate, cond}
+\mathlib{ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{remark}
+The constant is the number $\varphi$ of the iterative refinement in Section~\ref{sec:refinement}, where the correction is computed by GMRES: this is the method of Carson and Higham \cite{CH17}. The factors alone give $\varphi=\frac\theta{1-\theta}$, and each iteration of GMRES multiplies it by the same number. The estimate $(1+\eta)(1+\theta)$ also holds for $\theta\ge1$, where the refinement with the factors alone may not converge. In the plane, for $A$ and $M$ diagonal with relative errors $\theta$ and $-\theta$, the estimate $\frac{1+\theta}{1-\theta}$ is attained for every condition number of $A$.
 \end{remark}
 
 \section{Perturbation of eigenvalues}
@@ -9419,5 +9639,9 @@ Theorem 15.6.
 \bibitem{EASCP23} E.-M. El Arar, D. Sohier, P. de Oliveira Castro, E. Petit, \emph{Stochastic rounding variance and probabilistic bounds: a new approach}, SIAM J. Sci. Comput. 45 (2023), no. 5, C255--C275, doi:10.1137/22M1510819.
 \bibitem{For59} G. E. Forsythe, \emph{Reprint of a note on rounding-off errors}, SIAM Rev. 1 (1959), no. 1, 66--67, doi:10.1137/1001011.
 \bibitem{CFHMM22} M. Croci, M. Fasi, N. J. Higham, T. Mary, M. Mikaitis, \emph{Stochastic rounding: implementation, error analysis and applications}, R. Soc. Open Sci. 9 (2022), no. 3, 211631, doi:10.1098/rsos.211631.
+\bibitem{vdS69} A. van der Sluis, \emph{Condition numbers and equilibration of matrices}, Numer. Math. 14 (1969), no. 1, 14--23, doi:10.1007/BF02165096.
+\bibitem{De89} J. Demmel, \emph{On floating point errors in Cholesky}, LAPACK Working Note 14, Report UT-CS-89-87, University of Tennessee, 1989, \texttt{www.netlib.org/lapack/lawnspdf/lawn14.pdf}.
+\bibitem{HP21} N. J. Higham, S. Pranesh, \emph{Exploiting lower precision arithmetic in solving symmetric positive definite linear systems and least squares problems}, SIAM J. Sci. Comput. 43 (2021), no. 1, A258--A277, doi:10.1137/19M1298263.
+\bibitem{CH17} E. Carson, N. J. Higham, \emph{A new analysis of iterative refinement and its application to accurate solution of ill-conditioned sparse linear systems}, SIAM J. Sci. Comput. 39 (2017), no. 6, A2834--A2856, doi:10.1137/17M1122918.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

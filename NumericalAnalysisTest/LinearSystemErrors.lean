@@ -42,18 +42,13 @@ theorem floatDot_one (c x y : ℝ) {ε δ η : ℝ} (hε : |ε| ≤ 1 / 100) (h�
   norm_num at hθ
   exact ⟨θ 1, θ 0, hθ 1, hθ 0, by simpa [floatDot] using h⟩
 
-/-- The exact quotient is a computed quotient, for every unit roundoff. -/
-theorem isRoundedQuotient_exact (hu : 0 ≤ u) (c : ℝ) (x y : Fin n → ℝ) (d : ℝ) (m : Fin n) :
-    IsRoundedQuotient u c x y d m ((c - ∑ k with k < m, x k * y k) / d) := by
-  refine ⟨0, 0, 0, fun _ => by simpa using hu, fun _ => by simpa using hu, by simpa using hu, ?_⟩
-  rw [floatDot_start, add_zero, mul_one, sub_eq_add_neg, ← sum_neg_distrib]
-  congr 2
-  refine sum_bij (fun k _ => k.val) (fun k hk => ?_) (fun _ _ _ _ h => Fin.ext h)
-    (fun i hi => ?_) fun k _ => ?_
-  · simpa using hk
-  · exact ⟨⟨i, (mem_range.mp hi).trans m.isLt⟩,
-      mem_filter.mpr ⟨mem_univ _, Fin.lt_def.mpr (mem_range.mp hi)⟩, rfl⟩
-  · rw [Fin.val_injective.extend_apply, Fin.val_injective.extend_apply, Pi.neg_apply, neg_mul]
+/-- The sum of the products with the indices before `m`, without errors. -/
+theorem floatDot_extend (c : ℝ) (x y : Fin n → ℝ) (m : Fin n) :
+    floatDot c (Function.extend Fin.val (-x) 0) (Function.extend Fin.val y 0) 0 0 m =
+      c - ∑ k with k < m, x k * y k := by
+  have h := sum_range_extend (-x) y 1 m
+  simp only [Pi.one_apply, mul_one, Pi.neg_apply, neg_mul, sum_neg_distrib] at h
+  rw [floatDot_start, h, sub_eq_add_neg]
 
 /-- With `u = 0` only the exact quotient is possible. -/
 theorem isRoundedQuotient_zero {c : ℝ} {x y : Fin n → ℝ} {d z : ℝ} {m : Fin n}

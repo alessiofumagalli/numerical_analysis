@@ -16,6 +16,8 @@ symmetric.
 ## Main results
 
 * `IsGMRESIterate.norm_residual_le_aeval`: optimality among polynomials with value `1` at `0`.
+* `IsGMRESIterate.norm_residual_le_pow`: if `‖v - A v‖ ≤ η ‖v‖`, each step reduces the residual by
+  `η`.
 * `IsGMRESIterate.norm_residual_sq_le`: if `⟪A v, v⟫ ≥ m ‖v‖²` and `‖A v‖ ≤ Γ ‖v‖`, the square of
   the residual is reduced by `1 - m² / Γ²` per step.
 -/
@@ -56,6 +58,27 @@ theorem IsGMRESIterate.norm_residual_le_aeval {A : H →ₗ[ℝ] H} {b x₀ x : 
   rw [hA, LinearMap.add_apply, mul_apply_eq_comp, map_add]
   simp only [y, map_neg, one_apply_eq_self]
   abel
+
+/-- **Operators near to the identity**: each iteration reduces the residual by `η`, if
+`‖v - A v‖ ≤ η * ‖v‖`. -/
+theorem IsGMRESIterate.norm_residual_le_pow {A : H →ₗ[ℝ] H} {b x₀ x : H} {n : ℕ}
+    (h : IsGMRESIterate A b x₀ n x) {η : ℝ} (hη0 : 0 ≤ η) (hη : ∀ v, ‖v - A v‖ ≤ η * ‖v‖) :
+    ‖b - A x‖ ≤ η ^ n * ‖b - A x₀‖ := by
+  refine (h.norm_residual_le_aeval (q := (1 - X) ^ n) ?_ (by simp)).trans ?_
+  · refine natDegree_pow_le.trans ?_
+    have h1 : (1 - X : ℝ[X]).natDegree ≤ 1 := (natDegree_sub_le _ _).trans (by simp)
+    simpa using Nat.mul_le_mul_left n h1
+  · have h1 : ∀ k v, ‖aeval A ((1 - X : ℝ[X]) ^ k) v‖ ≤ η ^ k * ‖v‖ := fun k v => by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [pow_succ', map_mul, mul_apply_eq_comp]
+        have h2 : ∀ w, aeval A (1 - X : ℝ[X]) w = w - A w := fun w => by
+          rw [map_sub, map_one, aeval_X]
+          rfl
+        rw [h2, pow_succ', mul_assoc]
+        exact (hη _).trans (mul_le_mul_of_nonneg_left ih hη0)
+    exact h1 n _
 
 /-- One step of the Richardson iteration with parameter `m / Γ²` reduces the square of the residual
 by `1 - m² / Γ²`. -/
