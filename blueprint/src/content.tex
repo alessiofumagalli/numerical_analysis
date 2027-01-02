@@ -29,6 +29,10 @@ Richardson, optimal parameter & $(M-m)/(M+m)$ & spectral bounds $m,M$ \\
 Steepest descent, energy & $((M-m)/(M+m))^2$ & spectral bounds $m,M$ \\
 Bauer--Fike & $\cond X$ & eigenvector basis \\
 Newton, one step & $CL/(2(1-CLe))$ & $\norm{F'(x)\inv}$, Lipschitz $L$, error $e$ \\
+Newton with errors, rate & $(1+u)\frac{(1+\mu)CLe/2+\theta+\mu\cond(A)}{1-CLe-\theta}$ & relative errors $\mu$ (residual), $\theta$ (derivative, times $C$), $u$ (sum) \\
+Newton with errors, last error & $(1+u)\frac{C\psi}{1-CLr-\theta}+u\norm z$, over $1-\rho$ & absolute error $\psi$ of the residual, rate $\rho$ \\
+Inexact Newton, rate & $(\eta+(1+\eta)\varepsilon/2)/(1-\varepsilon)$ & relative residual $\eta$, $CLe\le\varepsilon$ \\
+Quadratic convergence with errors & $2\beta$ & $4K\beta\le1$ \\
 One-step methods & $e^{nh\Lambda}$ & $\Lambda$, final time \\
 Forward Euler & $\frac M2\,nh\,e^{nh\Lambda}$ & $\Lambda$, Lipschitz constant $M$ of $y'$ \\
 Linear projection & $1+\norm P$ & Lebesgue constant \\
@@ -2277,6 +2281,27 @@ $\norm{g(b)-g(a)-(b-a)g'(a)}\le\frac L2(b-a)^2$.
 The case $n=1$ of the theorem.
 \uses{norm_sub_taylorSum_le}
 \end{proof}
+\begin{lemma}\lean{norm_sub_sub_fderiv_le}\label{lem:taylorconvex}
+Let $g:s\to E$ be differentiable on a convex set $s$ of a normed space, with increments in $s$ only, and let $g'$ be Lipschitz of constant $M$ on $s$. Then
+$\norm{g(y)-g(x)-g'(x)(y-x)}\le\frac M2\norm{y-x}^2$ for $x,y\in s$.
+\end{lemma}
+\begin{proof}
+The one-dimensional formula for $t\mapsto g(x+t(y-x))$ on $[0,1]$.
+\uses{norm_sub_sub_smul_derivWithin_le}
+\mathlib{ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{lemma}\lean{norm_fderiv_add_sub_le, norm_le_norm_fderiv_add, norm_le_mul_norm_fderiv}\label{lem:newtoncorrection}
+Let $F(x)=0$, let $F$ be differentiable on the ball $B(x,R)$ with $\norm{F'(z)-F'(w)}\le L\norm{z-w}$, and let $y\in B(x,R)$, $e=\norm{y-x}$. For every correction $d$
+\[\norm{F'(x)(y+d-x)}\le\norm{F(y)+F'(y)d}+\frac L2e^2+Le\norm{y+d-x},\qquad\norm{F(y)}\le\norm{F'(x)(y-x)}+\frac L2e^2.\]
+If $F'(x)$ is invertible, $\norm v\le\norm{F'(x)\inv}\norm{F'(x)v}$ for every $v$.
+\end{lemma}
+\begin{proof}
+For the first,
+\[F'(x)(y+d-x)=F(y)+F'(y)d+\bigl(F(x)-F(y)-F'(y)(x-y)\bigr)-\bigl(F'(y)-F'(x)\bigr)(y+d-x),\]
+and Lemma~\ref{lem:taylorconvex} bounds the first bracket. The second is the same lemma at $x$.
+\uses{norm_sub_sub_fderiv_le}
+\mathlib{convex_ball, ContinuousLinearMap.le_opNorm}
+\end{proof}
 \begin{theorem}\lean{newton_step}
 Let $V$ be complete, $F(x)=0$, $F'(x)$ invertible, $C=\norm{F'(x)\inv}$, and let $F$ be
 differentiable on the ball $B(x,R)$ with $\norm{F'(z)-F'(w)}\le L\norm{z-w}$. If $y\in B(x,R)$ and
@@ -2284,11 +2309,8 @@ $e=\norm{y-x}$ satisfies $CLe<1$, then $F'(y)$ is invertible and
 \[ \norm{y-F'(y)\inv F(y)-x}\le\frac{CL}{2(1-CLe)}\,e^2. \]
 \end{theorem}
 \begin{proof}
-Theorem~\ref{thm:perturbed} with $E=F'(y)-F'(x)$ gives $\norm{F'(y)\inv}\le C/(1-CLe)$. The new error
-is $F'(y)\inv(F(x)-F(y)-F'(y)(x-y))$, and the lemma on the segment from $y$ to $x$ bounds the
-bracket by $\frac L2e^2$.
-\uses{exists_equiv_add_norm_symm_le, norm_sub_sub_smul_deriv_le}
-\mathlib{Convex.add_smul_sub_mem, HasFDerivAt.comp_hasDerivAt, ContinuousLinearMap.le_opNorm}
+Theorem~\ref{thm:perturbed} with $E=F'(y)-F'(x)$: $F'(y)$ is invertible. For $d=-F'(y)\inv F(y)$ the first term in Lemma~\ref{lem:newtoncorrection} is zero, and the new error $w=\norm{y+d-x}$ satisfies $w\le C\bigl(\frac L2e^2+Lew\bigr)$.
+\uses{exists_equiv_add_norm_symm_le, norm_fderiv_add_sub_le, norm_le_mul_norm_fderiv}
 \end{proof}
 \begin{remark}
 For $e\le1/(2CL)$ the constant is at most $CL$. The error decreases as long as $e<2/(3CL)$.
@@ -2300,6 +2322,64 @@ If $K,e_k\ge0$ and $e_{k+1}\le Ke_k^2$, then $Ke_k\le(Ke_0)^{2^k}$.
 Induction on $k$, from $Ke_{k+1}\le(Ke_k)^2$.
 \mathlib{pow_mul, pow_succ}
 \end{proof}
+
+\subsection{Newton's method with errors}\label{sec:newtonerrors}
+In a computed step the residual, the derivative, the solution of the linear equation and the sum have errors. They are rounding errors, possibly in different precisions, or the derivative is the one of a previous step, or an iterative method for the linear equation is stopped early. The assumptions on $F$ are those of the theorem above, $A=F'(x)$ and $C=\norm{A\inv}$.
+\begin{theorem}[One step: Tisseur]\lean{newton_errors_step}\label{thm:newtonerrors}
+Let $y\in B(x,R)$, $e=\norm{y-x}$, $\norm{f-F(y)}\le\mu\norm{F(y)}+\psi$, $(F'(y)+E)d=-f$ with $C\norm E\le\theta$, and $\norm{y'-(y+d)}\le u\norm{y+d}$. If $CLe+\theta<1$, then
+\[\norm{y'-x}\le(1+u)\,\frac{\bigl(\frac{1+\mu}2CLe+\theta+\mu\cond(A)\bigr)e+C\psi}{1-CLe-\theta}+u\norm x.\]
+\end{theorem}
+\begin{proof}
+Let $w=\norm{y+d-x}$. The residual is $F(y)+F'(y)d=-(f-F(y))-Ed$, with $\norm d\le w+e$ and $\norm{F(y)}\le\norm Ae+\frac L2e^2$. Lemma~\ref{lem:newtoncorrection} gives
+\[w\le C\Bigl(\mu\bigl(\norm Ae+\tfrac L2e^2\bigr)+\psi+\tfrac L2e^2+Lew\Bigr)+\theta(w+e),\]
+and $\norm{y'-x}\le(1+u)w+u\norm x$.
+\uses{norm_fderiv_add_sub_le, norm_le_norm_fderiv_add, norm_le_mul_norm_fderiv, cond}
+\mathlib{ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}[Limiting accuracy]\lean{newton_errors_norm_sub_le}\label{thm:newtonlimit}
+Let $z$ be the root and $r<R$. Let the errors have the bounds $\theta,\mu,\psi,u$ of Theorem~\ref{thm:newtonerrors} at every step which starts in the closed ball of radius $r$ around $z$, let $CLr+\theta<1$ and
+\[\rho=(1+u)\,\frac{\frac{1+\mu}2CLr+\theta+\mu\cond(A)}{1-CLr-\theta}<1,\qquad\beta=(1+u)\,\frac{C\psi}{1-CLr-\theta}+u\norm z,\qquad\rho r+\beta\le r.\]
+If $y_0$ is in this ball, all the iterates are, and $\norm{y_k-z}\le\rho^k\norm{y_0-z}+\dfrac\beta{1-\rho}$.
+\end{theorem}
+\begin{proof}
+By induction $\norm{y_{k+1}-z}\le\rho\norm{y_k-z}+\beta\le r$, and the recursion is solved as for the fixed point iterations.
+\uses{newton_errors_step, le_pow_mul_add_div, cond}
+\end{proof}
+\begin{remark}
+The errors $\theta$ of the derivative and of the linear solver change the speed, but not the order of the last error, which is $C\psi+u\norm z$. Hence the derivative and its factorization can have a low precision, while the residual needs an accurate one: this is the analysis of Tisseur \cite{Ti01} (see also \cite[Section 5.1]{HM22}), here with all the constants. With a factorization in the precision $u_f$ the number $\theta$ is a multiple of $u_f\cond(A)$. For a linear $F$ it is the iterative refinement of Section~\ref{sec:refinement}, and then the bound of Theorem~\ref{thm:newtonerrors} is attained, also by numbers. For $x^2=1$, with a derivative of relative error $10^{-3}$ and the other errors of $10^{-16}$, the last error is at most $2\cdot10^{-16}$. If the derivative is kept fixed at $y_0$ (chord method) then $\theta=2CLr$: for $r\le\frac1{10CL}$ the rate is at most $\frac5{14}$.
+\end{remark}
+\begin{theorem}[Inexact Newton methods: Dembo, Eisenstat, Steihaug]\lean{inexact_newton_step, inexact_newton_norm_le}
+Let $\norm{F(y)+F'(y)d}\le\eta\norm{F(y)}$ and $CL\norm{y-x}\le\varepsilon<1$. Then
+\[\norm{A(y+d-x)}\le t\,\norm{A(y-x)},\qquad t=\frac{\eta+(1+\eta)\frac\varepsilon2}{1-\varepsilon}.\]
+If all the corrections satisfy this with the same $\eta$, $r_0=C\norm{A(y_0-x)}<R$, $CLr_0\le\varepsilon$ and $t\le1$, then $\norm{A(y_k-x)}\le t^k\norm{A(y_0-x)}$.
+\end{theorem}
+\begin{proof}
+Let $a=\norm{A(y-x)}$ and $a'=\norm{A(y+d-x)}$. As $\norm{y-x}\le Ca$ and $\norm{y+d-x}\le Ca'$, Lemma~\ref{lem:newtoncorrection} gives $\frac L2\norm{y-x}^2\le\frac\varepsilon2a$ and $a'\le\eta\bigl(a+\frac\varepsilon2a\bigr)+\frac\varepsilon2a+\varepsilon a'$. In the iteration $\norm{A(y_k-x)}$ does not increase, so the assumptions on the distance hold at all the steps.
+\uses{norm_fderiv_add_sub_le, norm_le_norm_fderiv_add, norm_le_mul_norm_fderiv, inexact_newton_step}
+\end{proof}
+\begin{remark}
+Near the root the rate is the relative residual $\eta$ of the linear equations, and not a multiple of it with the condition number, because the error is measured by $\norm{A\,\cdot}$: this is the observation in \cite{DES82}. In dimension one, and for linear equations, the constant is attained.
+\end{remark}
+\begin{lemma}[The new residual]\lean{norm_newton_residual_le}
+Let $F$ be differentiable on a convex set $s$, with $F'$ Lipschitz of constant $L$. For $y,y'\in s$ and any $f$ and $d$
+\[\norm{F(y')}\le\norm{f-F(y)}+\norm{f+F'(y)d}+\norm{F'(y)}\norm{y'-(y+d)}+\frac L2\norm{y'-y}^2.\]
+\end{lemma}
+\begin{proof}
+$F(y')=-(f-F(y))+(f+F'(y)d)+F'(y)(y'-(y+d))+\bigl(F(y')-F(y)-F'(y)(y'-y)\bigr)$, and Lemma~\ref{lem:taylorconvex}.
+\uses{norm_sub_sub_fderiv_le}
+\mathlib{ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{lemma}[Quadratic convergence with errors]\lean{quadratic_decay_add}
+If $K>0$, $e_k\ge0$, $e_{k+1}\le Ke_k^2+\beta$ and $4K\beta\le1$, then
+\[e_k\le\max\Bigl\{\frac{(2Ke_0)^{2^k}}{2K},\,2\beta\Bigr\}.\]
+\end{lemma}
+\begin{proof}
+Induction on $k$. If $Ke_k^2\le\beta$ then $e_{k+1}\le2\beta$. Otherwise $e_{k+1}\le2Ke_k^2$, which preserves the first bound; and if $e_k\le2\beta$ then $e_{k+1}\le4K\beta^2+\beta\le2\beta$.
+\mathlib{pow_mul, pow_succ}
+\end{proof}
+\begin{remark}
+For $\beta=\frac1{4K}$ the number $2\beta$ is a fixed point of $e\mapsto Ke^2+\beta$, so the level $2\beta$ cannot be lowered. For $\beta>\frac1{4K}$ there are no fixed points, and the sequence with equality diverges. When the number of digits at each step is chosen freely, only the last steps of Newton's method need the full precision, because the correct digits double.
+\end{remark}
 
 \subsection*{The secant method}
 $f$ is differentiable on a convex set $s\subseteq\mathbb R$, $\abs{f'}\ge m>0$, $f'$ is Lipschitz of constant $M$ and $f(\alpha)=0$.
@@ -3466,19 +3546,11 @@ It is one column of the algorithm of \cite[Section 9.6]{QSS}, with the constant.
 
 \section{Convex combinations of values}\label{sec:convex}
 $g:s\to E$ is differentiable on a convex set $s$ of a normed space $X$ of any dimension, with increments in $s$ only, and $g'$ is Lipschitz of constant $M$ on $s$.
-\begin{lemma}\lean{norm_sub_sub_fderiv_le}
-$\norm{g(y)-g(x)-g'(x)(y-x)}\le\frac M2\norm{y-x}^2$ for $x,y\in s$.
-\end{lemma}
-\begin{proof}
-The one-dimensional formula for $t\mapsto g(x+t(y-x))$ on $[0,1]$.
-\uses{norm_sub_sub_smul_derivWithin_le}
-\mathlib{ContinuousLinearMap.le_opNorm}
-\end{proof}
 \begin{theorem}\lean{norm_sum_smul_sub_le}
 Let $w_i\ge0$, $\sum_iw_i=1$, $p_i\in s$ and $z=\sum_iw_ip_i$. Then $\norm{\sum_iw_ig(p_i)-g(z)}\le\frac M2\sum_iw_i\norm{p_i-z}^2$.
 \end{theorem}
 \begin{proof}
-Apply the lemma at $z$: the linear terms add up to $g'(z)\bigl(\sum_iw_i(p_i-z)\bigr)=0$.
+Apply Lemma~\ref{lem:taylorconvex} at $z$: the linear terms add up to $g'(z)\bigl(\sum_iw_i(p_i-z)\bigr)=0$.
 \uses{norm_sub_sub_fderiv_le}
 \mathlib{Convex.sum_mem, norm_sum_le}
 \end{proof}
@@ -9643,5 +9715,7 @@ Theorem 15.6.
 \bibitem{De89} J. Demmel, \emph{On floating point errors in Cholesky}, LAPACK Working Note 14, Report UT-CS-89-87, University of Tennessee, 1989, \texttt{www.netlib.org/lapack/lawnspdf/lawn14.pdf}.
 \bibitem{HP21} N. J. Higham, S. Pranesh, \emph{Exploiting lower precision arithmetic in solving symmetric positive definite linear systems and least squares problems}, SIAM J. Sci. Comput. 43 (2021), no. 1, A258--A277, doi:10.1137/19M1298263.
 \bibitem{CH17} E. Carson, N. J. Higham, \emph{A new analysis of iterative refinement and its application to accurate solution of ill-conditioned sparse linear systems}, SIAM J. Sci. Comput. 39 (2017), no. 6, A2834--A2856, doi:10.1137/17M1122918.
+\bibitem{Ti01} F. Tisseur, \emph{Newton's method in floating point arithmetic and iterative refinement of generalized eigenvalue problems}, SIAM J. Matrix Anal. Appl. 22 (2001), no. 4, 1038--1057, doi:10.1137/S0895479899359837.
+\bibitem{DES82} R. S. Dembo, S. C. Eisenstat, T. Steihaug, \emph{Inexact Newton methods}, SIAM J. Numer. Anal. 19 (1982), no. 2, 400--408, doi:10.1137/0719025.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

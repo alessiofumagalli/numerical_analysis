@@ -13,7 +13,8 @@ public import Mathlib
 * `norm_sub_taylorSum_le`: any order, for a vector valued function of one variable, with the
   remainder `L (t - a) ^ (n + 1) / (n + 1)!` if the last derivative is Lipschitz continuous.
 * `norm_sub_sub_smul_deriv_le`: first order, for a vector valued function with a Lipschitz
-  derivative, with the sharp constant `L / 2`; no second derivative is needed.
+  derivative, with the sharp constant `L / 2`; no second derivative is needed. The same in several
+  variables, on a convex set: `norm_sub_sub_fderiv_le`.
 * `abs_sub_taylorPoly_le`: any order in several variables, with the remainder
   `M ‖x - a‖ ^ (n + 1) / (n + 1)!`.
 -/
@@ -97,6 +98,29 @@ section SeveralVariables
 open scoped Nat
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] {f : X → ℝ} {a v x : X} {n : ℕ}
+
+/-- **First order Taylor formula on a convex set**, with values in a normed space. -/
+theorem norm_sub_sub_fderiv_le {s : Set X} {g : X → E} {g' : X → X →L[ℝ] E} {M : ℝ}
+    (hs : Convex ℝ s) (hg : ∀ x ∈ s, HasFDerivWithinAt g (g' x) s x)
+    (hM : ∀ x ∈ s, ∀ y ∈ s, ‖g' y - g' x‖ ≤ M * ‖y - x‖) {x y : X} (hx : x ∈ s) (hy : y ∈ s) :
+    ‖g y - g x - g' x (y - x)‖ ≤ M / 2 * ‖y - x‖ ^ 2 := by
+  have hseg : ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ s := fun t ht =>
+    hs.add_smul_sub_mem hx hy ht
+  have h := norm_sub_sub_smul_derivWithin_le (g := fun t : ℝ => g (x + t • (y - x)))
+    (g' := fun t => g' (x + t • (y - x)) (y - x)) (L := M * ‖y - x‖ ^ 2) zero_le_one
+    (fun t ht => by
+      have h1 : HasDerivAt (fun t : ℝ => x + t • (y - x)) (y - x) t := by
+        simpa using ((hasDerivAt_id t).smul_const (y - x)).const_add x
+      exact (hg _ (hseg t ht)).comp_hasDerivWithinAt t h1.hasDerivWithinAt hseg)
+    (fun t ht => by
+      rw [zero_smul, add_zero, ← sub_apply]
+      refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+      have h2 := hM x hx _ (hseg t ht)
+      rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1] at h2
+      calc _ ≤ M * (t * ‖y - x‖) * ‖y - x‖ := by gcongr
+        _ = _ := by ring)
+  simp only [one_smul, zero_smul, add_zero, sub_zero, add_sub_cancel] at h
+  exact h.trans (le_of_eq (by ring))
 
 /-- **The derivatives along a line** are the values of the differentials in its direction. -/
 theorem iteratedDeriv_line {t : ℝ} (hf : ContDiffAt ℝ n f (a + t • v)) :

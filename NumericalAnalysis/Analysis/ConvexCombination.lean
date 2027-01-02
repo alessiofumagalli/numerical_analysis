@@ -14,7 +14,6 @@ In a normed space of any dimension, with a Lipschitz derivative.
 
 ## Main results
 
-* `norm_sub_sub_fderiv_le`: first order Taylor formula, `M / 2 ‖y - x‖²`.
 * `norm_sum_smul_sub_le`: a convex combination of values of `g` differs from the value at the
   barycentre by at most `M / 2` times the variance of the points.
 * `sum_mul_norm_sub_sq_le`: the variance of `n` points at mutual distance at most `h` is at most
@@ -33,29 +32,6 @@ variable {X E ι : Type*} [NormedAddCommGroup X] [NormedAddCommGroup E] [NormedS
 section Normed
 
 variable [NormedSpace ℝ X] {s : Set X} {g : X → E} {g' : X → X →L[ℝ] E} {M : ℝ}
-
-/-- First order Taylor formula on a convex set. -/
-theorem norm_sub_sub_fderiv_le (hs : Convex ℝ s)
-    (hg : ∀ x ∈ s, HasFDerivWithinAt g (g' x) s x)
-    (hM : ∀ x ∈ s, ∀ y ∈ s, ‖g' y - g' x‖ ≤ M * ‖y - x‖) {x y : X} (hx : x ∈ s) (hy : y ∈ s) :
-    ‖g y - g x - g' x (y - x)‖ ≤ M / 2 * ‖y - x‖ ^ 2 := by
-  have hseg : ∀ t ∈ Icc (0 : ℝ) 1, x + t • (y - x) ∈ s := fun t ht =>
-    hs.add_smul_sub_mem hx hy ht
-  have h := norm_sub_sub_smul_derivWithin_le (g := fun t : ℝ => g (x + t • (y - x)))
-    (g' := fun t => g' (x + t • (y - x)) (y - x)) (L := M * ‖y - x‖ ^ 2) zero_le_one
-    (fun t ht => by
-      have h1 : HasDerivAt (fun t : ℝ => x + t • (y - x)) (y - x) t := by
-        simpa using ((hasDerivAt_id t).smul_const (y - x)).const_add x
-      exact (hg _ (hseg t ht)).comp_hasDerivWithinAt t h1.hasDerivWithinAt hseg)
-    (fun t ht => by
-      rw [zero_smul, add_zero, ← sub_apply]
-      refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
-      have h2 := hM x hx _ (hseg t ht)
-      rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1] at h2
-      calc _ ≤ M * (t * ‖y - x‖) * ‖y - x‖ := by gcongr
-        _ = _ := by ring)
-  simp only [one_smul, zero_smul, add_zero, sub_zero, add_sub_cancel] at h
-  exact h.trans (le_of_eq (by ring))
 
 /-- A convex combination of values against the value at the barycentre `z`. -/
 theorem norm_sum_smul_sub_le [Fintype ι] (hs : Convex ℝ s)

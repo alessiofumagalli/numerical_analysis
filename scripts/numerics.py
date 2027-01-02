@@ -1440,4 +1440,102 @@ report("cond_trans_symm_le_div", [r[0] for r in table], sharp=True)
 report("norm_sub_symm_apply_le", [r[1] for r in table], sharp=True)
 report("norm_sub_le_of_preconditioner", [r[2] for r in table])
 
+# --- Newton's method with errors ---------------------------------------------------------------
+def unit(v):
+    return v / norm(v)
+
+
+class Quadratic:
+    """`F(z + v) = A v + B(v, v)` with a symmetric `B`; `lip` bounds the change of the derivative."""
+    def __init__(self, n):
+        self.n, self.z = n, rng.normal(size=n)
+        self.a, b = rng.normal(size=(n, n)) + 2 * np.eye(n), rng.normal(size=(n, n, n)) / n
+        self.b = (b + b.transpose(0, 2, 1)) / 2
+        self.c, self.lip = norm(np.linalg.inv(self.a), 2), 2 * norm(self.b.reshape(n, n * n), 2)
+
+    def __call__(self, y):
+        v = y - self.z
+        return self.a @ v + self.b @ v @ v
+
+    def jacobian(self, y):
+        return self.a + 2 * self.b @ (y - self.z)
+
+    def near(self, t):
+        """A point with `C L |y - z| = t`."""
+        return self.z + t / (self.c * self.lip) * unit(rng.normal(size=self.n))
+
+
+def newton_errors(n, t, theta, mu, psi, u):
+    """One step with errors of the largest size, over its bound."""
+    f, size = Quadratic(n), lambda: unit(rng.normal(size=n))
+    y, e = f.near(t), rng.normal(size=(n, n))
+    res = f(y) + (mu * norm(f(y)) + psi) * size()
+    d = np.linalg.solve(f.jacobian(y) + theta / f.c * e / norm(e, 2), -res)
+    new = y + d + u * norm(y + d) * size()
+    rate = (1 + mu) * t / 2 + theta + mu * f.c * norm(f.a, 2)
+    bound = ((1 + u) * (rate * norm(y - f.z) + f.c * psi) / (1 - t - theta) + u * norm(f.z))
+    residual = (norm(res - f(y)) + norm(res + f.jacobian(y) @ d)
+                + norm(f.jacobian(y), 2) * norm(new - y - d) + f.lip / 2 * norm(new - y) ** 2)
+    return norm(new - f.z) / bound, norm(f(new)) / residual
+
+
+def inexact_newton(n, t, eta, steps=6):
+    """Relative residuals of size `eta` in the linear equations: one step and all the steps."""
+    f = Quadratic(n)
+    y, one, many = f.near(t), [], []
+    while f.c * f.lip * f.c * norm(f.a @ (y - f.z)) > t:
+        y = f.z + (y - f.z) / 2
+    first, rate = norm(f.a @ (y - f.z)), (eta + (1 + eta) * t / 2) / (1 - t)
+    for k in range(steps):
+        eps = f.c * f.lip * norm(y - f.z)
+        if eps < 1e-3:  # then the rounding errors of this script are visible
+            break
+        new = y + np.linalg.solve(f.jacobian(y), -f(y) + eta * norm(f(y)) * unit(rng.normal(size=n)))
+        one.append(norm(f.a @ (new - f.z)) / norm(f.a @ (y - f.z))
+                   / ((eta + (1 + eta) * eps / 2) / (1 - eps)))
+        y = new
+        many.append(norm(f.a @ (y - f.z)) / (rate ** (k + 1) * first))
+    return max(one, default=0), max(many, default=0)
+
+
+def newton_low_precision(n, digits, steps=12):
+    """Derivative rounded to `digits` binary digits, sums rounded to 24 digits."""
+    f, u, v = Quadratic(n), 2.0**-24, 2.0**-digits
+    r = 0.05 / (f.c * f.lip)
+    y = f.near(0.05)
+    theta = f.c * v * max(norm(abs(f.a) + 2 * abs(f.b) @ abs(y - f.z) * 3, 2), 1e-300)
+    shift = (1 + u) * (0.05 / 2 + theta) / (1 - 0.05 - theta)
+    level = u * norm(f.z) * n**0.5
+    if shift >= 1 or shift * r + level > r:
+        return 0
+    first, ratios = norm(y - f.z), []
+    for k in range(1, steps):
+        d = np.linalg.solve(chop(f.jacobian(y), digits), -f(y))
+        y = chop(y + d, 24)
+        ratios.append(norm(y - f.z) / (shift**k * first + level / (1 - shift)))
+    return max(ratios)
+
+
+def quadratic_sequence(k0, beta, e):
+    ratios, first = [], e
+    for k in range(9):
+        ratios.append(e / max((2 * k0 * first) ** 2**k / (2 * k0), 2 * beta))
+        e = k0 * e**2 + beta
+    return max(ratios)
+
+
+sizes = [(n, *10.0 ** rng.uniform([-3, -3, -4, -6, -6], [-0.5, -0.5, -0.5, -1, -1]))
+         for n in [1, 1, 1, 2, 3, 5] * 40]
+table = [newton_errors(*s) for s in sizes]
+report("newton_errors_step", [r[0] for r in table])
+report("norm_newton_residual_le", [r[1] for r in table])
+table = [inexact_newton(n, t, eta) for n in (1, 1, 2, 4) for t in (0.01, 0.1, 0.3)
+         for eta in (0, 0.01, 0.1, 0.5) for _ in range(3) if (eta + (1 + eta) * t / 2) / (1 - t) <= 1]
+report("inexact_newton_step", [r[0] for r in table])
+report("inexact_newton_norm_le", [r[1] for r in table])
+report("newton_errors_norm_sub_le", [newton_low_precision(n, t) for n in (1, 2, 4, 8)
+                                     for t in (6, 8, 11) for _ in range(4)])
+report("quadratic_decay_add", [quadratic_sequence(k, c / (4 * k), e / (2 * k)) for k in (0.1, 1, 7)
+                               for c in (1, 0.5, 1e-3, 1e-9) for e in (0, 0.5, 0.9, 1)], sharp=True)
+
 sys.exit(failed)

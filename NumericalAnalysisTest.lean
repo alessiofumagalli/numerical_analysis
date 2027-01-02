@@ -40,6 +40,7 @@ public import NumericalAnalysisTest.Multipliers
 public import NumericalAnalysisTest.Multistep
 public import NumericalAnalysisTest.MultistepMethods
 public import NumericalAnalysisTest.NavierStokes
+public import NumericalAnalysisTest.NewtonErrors
 public import NumericalAnalysisTest.Nonconforming
 public import NumericalAnalysisTest.Nonlinear
 public import NumericalAnalysisTest.NormalNormal

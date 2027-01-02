@@ -149,6 +149,21 @@ noncomputable def mulEquiv (a : ℝ) (ha : a ≠ 0) : ℝ ≃L[ℝ] ℝ :=
   .ofContinuousLinearMap (a • .id ℝ ℝ) (a⁻¹ • .id ℝ ℝ)
     (ContinuousLinearMap.ext fun x => by simp [ha]) (ContinuousLinearMap.ext fun x => by simp [ha])
 
+theorem norm_mulEquiv_symm (a : ℝ) (ha : a ≠ 0) :
+    ‖((mulEquiv a ha).symm : ℝ →L[ℝ] ℝ)‖ = |a|⁻¹ := by
+  change ‖a⁻¹ • ContinuousLinearMap.id ℝ ℝ‖ = _
+  rw [norm_smul, ContinuousLinearMap.norm_id, mul_one, norm_inv, Real.norm_eq_abs]
+
+theorem hasFDerivAt_sq_sub_one (z : ℝ) :
+    HasFDerivAt (fun x : ℝ => x ^ 2 - 1) ((2 * z) • ContinuousLinearMap.id ℝ ℝ) z :=
+  ((hasDerivAt_pow 2 z).sub_const 1).hasFDerivAt.congr_fderiv (by ext; simp)
+
+theorem norm_two_mul_smul_sub_le (z w : ℝ) :
+    ‖(2 * z) • ContinuousLinearMap.id ℝ ℝ - (2 * w) • ContinuousLinearMap.id ℝ ℝ‖ ≤
+      2 * ‖z - w‖ := by
+  rw [← sub_smul, norm_smul, ContinuousLinearMap.norm_id, mul_one, ← mul_sub, norm_mul,
+    Real.norm_ofNat]
+
 /-- **One step of Newton for `x ^ 2 = 1`** from `y`: the new error is `(y - 1) ^ 2 / (2 y)`, the
 bound of the theorem for `y < 1`. -/
 theorem newton_sq {y : ℝ} (h0 : 1 / 2 < y) (h1 : y < 1) :
@@ -157,19 +172,15 @@ theorem newton_sq {y : ℝ} (h0 : 1 / 2 < y) (h1 : y < 1) :
     |y - (2 * y)⁻¹ * (y ^ 2 - 1) - 1| =
       1 / 2 * 2 / (2 * (1 - 1 / 2 * 2 * |y - 1|)) * |y - 1| ^ 2 := by
   have hA : ‖((mulEquiv 2 two_ne_zero).symm : ℝ →L[ℝ] ℝ)‖ = 1 / 2 := by
-    change ‖(2 : ℝ)⁻¹ • ContinuousLinearMap.id ℝ ℝ‖ = _
-    rw [norm_smul, ContinuousLinearMap.norm_id]
-    norm_num
+    rw [norm_mulEquiv_symm, abs_two, one_div]
   have hy : |y - 1| = 1 - y := by rw [abs_of_neg (by linarith)]; ring
-  have hd (z : ℝ) : HasFDerivAt (fun x : ℝ => x ^ 2 - 1) ((2 * z) • ContinuousLinearMap.id ℝ ℝ) z :=
-    ((hasDerivAt_pow 2 z).sub_const 1).hasFDerivAt.congr_fderiv (by ext; simp)
   constructor
   · obtain ⟨B, hB, h⟩ := newton_step (F := fun x : ℝ => x ^ 2 - 1)
       (F' := fun x => (2 * x) • .id ℝ ℝ) (x := 1) (y := y) (R := 1) (L := 2)
-      (mulEquiv 2 two_ne_zero) (by rw [mul_one]; rfl) (by norm_num) (fun z _ => hd z)
-      (fun z _ w _ => by
-        rw [← sub_smul, norm_smul, ContinuousLinearMap.norm_id, mul_one, ← mul_sub, norm_mul,
-          Real.norm_ofNat]) (by rw [Metric.mem_ball, Real.dist_eq, hy]; linarith)
+      (mulEquiv 2 two_ne_zero) (by rw [mul_one]; rfl) (by norm_num)
+      (fun z _ => hasFDerivAt_sq_sub_one z)
+      (fun z _ w _ => by exact norm_two_mul_smul_sub_le z w)
+      (by rw [Metric.mem_ball, Real.dist_eq, hy]; linarith)
       (by rw [hA, Real.norm_eq_abs, hy]; linarith)
     have h2 : B.symm (y ^ 2 - 1) = (2 * y)⁻¹ * (y ^ 2 - 1) := by
       rw [ContinuousLinearEquiv.symm_apply_eq]
