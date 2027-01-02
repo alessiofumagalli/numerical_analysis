@@ -98,7 +98,10 @@ public import NumericalAnalysis.FloatingPoint.Format
 public import NumericalAnalysis.FloatingPoint.IterativeRefinement
 public import NumericalAnalysis.FloatingPoint.KahanSummation
 public import NumericalAnalysis.FloatingPoint.LinearSystem
+public import NumericalAnalysis.FloatingPoint.RandomErrors
+public import NumericalAnalysis.FloatingPoint.RandomTails
 public import NumericalAnalysis.FloatingPoint.Rounding
+public import NumericalAnalysis.FloatingPoint.StochasticRounding
 public import NumericalAnalysis.FloatingPoint.Summation
 public import NumericalAnalysis.LinearAlgebra.AffineBasis
 public import NumericalAnalysis.LinearAlgebra.BackwardError

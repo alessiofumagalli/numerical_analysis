@@ -53,6 +53,7 @@ public import NumericalAnalysisTest.PoissonMesh
 public import NumericalAnalysisTest.QRAlgorithm
 public import NumericalAnalysisTest.Quadrature
 public import NumericalAnalysisTest.Quadrilaterals
+public import NumericalAnalysisTest.RandomRounding
 public import NumericalAnalysisTest.Reference
 public import NumericalAnalysisTest.Refinement
 public import NumericalAnalysisTest.Rounding

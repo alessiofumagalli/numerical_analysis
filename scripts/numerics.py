@@ -1110,15 +1110,20 @@ report("abs_kahanSum_fst_sub_le, worst", [r[1] for r in table])
 
 
 # --- few digits: all the numbers, all the choices for the ties ---------------------------------
-def nearest(x, beta, t):
-    """All the numbers with `t` digits nearest to `x`, a fraction or an integer."""
-    if x == 0:
-        return [0]
+def last_unit(x, beta, t):
     unit = Fraction(1)
     while beta**t * unit <= abs(x):
         unit *= beta
     while beta ** (t - 1) * unit > abs(x):
         unit /= beta
+    return unit
+
+
+def nearest(x, beta, t):
+    """All the numbers with `t` digits nearest to `x`, a fraction or an integer."""
+    if x == 0:
+        return [0]
+    unit = last_unit(x, beta, t)
     low = x // unit * unit
     below, above = x - low, low + unit - x
     return [low] * (below <= above) + [low + unit] * (above <= below and below > 0)
@@ -1183,5 +1188,116 @@ def one_precision(n, sign, t=11):
 
 report("abs_compensatedSum_sub_le",
        [one_precision(n, sign) for n in (2, 3, 10, 50, 200) for sign in (-1, 0) for _ in range(10)])
+
+# --- random rounding errors: exact means, no simulation ------------------------------------------
+def all_signs(step, start, n, sizes):
+    """The values after `n` steps, for all the signs of the errors."""
+    values = np.array([start], dtype=float)
+    for k in range(n):
+        values = np.concatenate([step(k, values, e) for e in itertools.product(
+            *((-s, s) for s in sizes))])
+    return values
+
+
+def random_scheme(psi, rho, n, u, y):
+    values, exact = all_signs(lambda k, v, e: psi(v) + e[0], y, n, [u]), y
+    for _ in range(n):
+        exact = psi(exact)
+    return ((values - exact) ** 2).mean() / sum(rho ** (2 * k) * u * u for k in range(n))
+
+
+def signs_dot(n, w, u, s0, q):
+    """Mean and variance of a sum of products `q`, with errors `± w` and `± u`."""
+    values = all_signs(lambda k, v, e: (v + q[k] * (1 + e[0])) * (1 + e[1]), s0, n, [w, u])
+    exact, size = s0 + sum(q[:n]), abs(s0) + np.abs(q[:n]).sum()
+    return 1 + abs(values.mean() - exact), ((values - exact) ** 2).mean() / (
+        ((1 + w * w) * (1 + u * u) ** n - 1) * size**2)
+
+
+report("integral_norm_sub_sq_le", [random_scheme(lambda v: r * v, r, n, 0.1, 1.0)
+                                   for r in (0.5, 1, 1.2) for n in range(1, 12)], sharp=True)
+report("integral_norm_sub_sq_le, nonlinear", [random_scheme(lambda v: r * np.sin(v), r, n, 0.3, y)
+                                              for r in (0.5, 1, 1.2) for n in range(1, 12) for y in (0, 1, 2)])
+table = [signs_dot(n, *rng.uniform(0, 0.5, 2), rng.uniform(-1, 1), rng.uniform(-1, 1, 6))
+         for n in range(1, 7) for _ in range(20)]
+report("integral_floatDot, mean", [r[0] for r in table], sharp=True)
+report("integral_floatDot, variance", [r[1] for r in table])
+report("integral_floatDot, one product", [signs_dot(1, w, u, 0.0, np.ones(1))[1]
+                                          for w in (0.1, 0.5) for u in (0.1, 0.5)], sharp=True)
+
+
+def product_tail(n, u, t):
+    """Probability that a product of `n` factors `1 ± u` is far from one, over its bound."""
+    bound = math.exp(t * math.sqrt(n) * u + n * u * u / (2 * (1 - u))) - 1
+    far = [math.comb(n, k) for k in range(n + 1)
+           if abs(math.exp(k * math.log1p(u) + (n - k) * math.log1p(-u)) - 1) > bound]
+    return sum(far) / 2**n / (2 * math.exp(-t * t / 2))
+
+
+def product_bound(n, u):
+    d, sign = u * rng.uniform(-1, 1, n), rng.choice([-1, 1], n)
+    return abs(np.prod((1 + d) ** sign) - 1) / (
+        math.exp(abs(sign @ d) + n * u * u / (2 * (1 - u))) - 1)
+
+
+report("abs_log_one_add_sub_le", [abs(math.log1p(d * u) - d * u) / (u * u / (2 * (1 - u)))
+                                  for u in (1e-3, 0.1, 0.5, 0.99) for d in np.linspace(-1, 1, 41)])
+report("abs_prod_zpow_sub_one_le", [product_bound(n, u) for n in (1, 2, 10, 100)
+                                    for u in (1e-3, 0.1, 0.9) for _ in range(50)])
+report("measure_prod_gt_le", [product_tail(n, u, t) for n in (1, 2, 10, 100, 1000)
+                              for u in (2.0**-11, 0.01, 0.1) for t in np.arange(0.5, 5, 0.25)])
+
+
+def stochastic(x, beta, t):
+    """The results of stochastic rounding with their probabilities."""
+    if x == 0:
+        return [(0, 1)]
+    unit = last_unit(x, beta, t)
+    low = x // unit * unit
+    up = (x - low) / unit
+    return [(low, 1 - up), (low + unit, up)]
+
+
+def stochastic_dot(s0, q, beta, t):
+    """The exact law of the sum of the products `q`, each operation with stochastic rounding: error
+    of the mean, variance and probability of a large error over their bounds."""
+    law = {s0: Fraction(1)}
+    for v in q:
+        new = {}
+        for s, p in law.items():
+            for (a, pa), (r, pr) in ((a, b) for a in stochastic(v, beta, t)
+                                     for b in stochastic(s + a[0], beta, t)):
+                new[r] = new.get(r, 0) + p * pa * pr
+        law = new
+    u, n = Fraction(1, 2 * beta ** (t - 1)), len(q)
+    exact, size = s0 + sum(q), abs(s0) + sum(map(abs, q))
+    variance = sum(p * (s - exact) ** 2 for s, p in law.items())
+    scale = math.sqrt(n + 1) * 2 * u * (1 + 2 * u) ** n * size
+    return 2.0 * (sum(p * s for s, p in law.items()) != exact), \
+        float(variance / (((1 + u * u) ** (n + 1) - 1) * size**2)), \
+        max(float(sum(p for s, p in law.items() if abs(s - exact) > a * scale)) /
+            (2 * math.exp(-a * a / 2)) for a in (0.01, 0.1, 0.5, 1, 2))
+
+
+def one_rounding(x, beta, t):
+    """Mean, variance and largest value of the relative error."""
+    u, law = Fraction(1, 2 * beta ** (t - 1)), stochastic(x, beta, t)
+    return 2.0 * (sum(p * s for s, p in law) != x), \
+        float(sum(p * (s / x - 1) ** 2 for s, p in law) / u**2), \
+        max(float(abs(s / x - 1) / (2 * u)) for s, p in law if p)
+
+
+table = [one_rounding(Fraction(m, 64), beta, t) for m in range(-999, 1000) if m
+         for beta, t in ((2, 1), (2, 3), (10, 1), (10, 2))]
+report("integral_stochasticError, mean", [r[0] for r in table])
+report("integral_stochasticError, variance", [r[1] for r in table])
+report("abs_stochasticError_le", [r[2] for r in table])
+table = [stochastic_dot(Fraction(int(rng.integers(-99, 99)), 8), [
+    Fraction(int(v), 64) for v in rng.integers(-99 * sign, 99, n)], beta, t)
+    for beta, t in ((2, 2), (2, 5), (10, 1), (10, 2)) for n in (1, 2, 5, 12) for sign in (0, 1)
+    for _ in range(3)]
+report("integral_stochasticDot, mean", [r[0] for r in table])
+report("integral_stochasticDot, variance", [r[1] for r in table])
+report("measure_stochasticDot_gt_le", [r[2] for r in table])
 
 sys.exit(failed)

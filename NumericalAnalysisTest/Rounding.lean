@@ -22,14 +22,16 @@ namespace NumericalAnalysis.Test
 
 /-! ### Rounding -/
 
+/-- The position of the first digit, from two powers of the base. -/
+theorem log_eq {β : ℕ} (hβ : 1 < β) {x : ℝ} {k : ℤ} (h1 : (β : ℝ) ^ k ≤ x)
+    (h2 : x < (β : ℝ) ^ (k + 1)) : Int.log β x = k := by
+  have h0 : 0 < x := (zpow_pos (by exact_mod_cast (by omega : 0 < β)) k).trans_le h1
+  exact le_antisymm (Int.lt_add_one_iff.1 ((Int.lt_zpow_iff_log_lt hβ h0).1 h2))
+    ((Int.zpow_le_iff_le_log hβ h0).1 h1)
+
 /-- `12.7` with two decimal digits is `13`. -/
 theorem roundTo_ten : roundTo 10 2 (127 / 10) = 13 := by
-  have h : Int.log 10 |(127 / 10 : ℝ)| = 1 := by
-    rw [abs_of_pos (by norm_num)]
-    refine le_antisymm (Int.lt_add_one_iff.1 ((Int.lt_zpow_iff_log_lt (by norm_num)
-      (by norm_num)).1 (by norm_num))) ((Int.zpow_le_iff_le_log (by norm_num) (by norm_num)).1
-        (by norm_num))
-  rw [roundTo, h]
+  rw [roundTo, abs_of_pos (by norm_num), log_eq (k := 1) (by norm_num) (by norm_num) (by norm_num)]
   norm_num [round_eq]
 
 /-- Zero is rounded to zero, with any base. -/
