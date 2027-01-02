@@ -809,4 +809,45 @@ identity = [(e[0] + e[1]) / e[2] for (_, _, e), c in zip(table, itertools.cycle(
             if c]
 report("IsSpline.integral_sq_eq", identity + [1 / r for r in identity], sharp=True)
 
+
+def qr_iteration(x, lam, shifts):
+    """Largest ratios for the entries below the diagonal and on it, after the steps with `shifts`."""
+    n, y = len(lam), np.linalg.inv(x)
+    t = x @ np.diag(lam) @ y
+    for mu in shifts:
+        q, r = np.linalg.qr(t - mu * np.eye(n))
+        s = np.sign(np.diag(r))
+        t = (s[:, None] * r) @ (q * s) + mu * np.eye(n)
+    delta = np.abs([np.prod(v - shifts) for v in lam])
+    kappa = norm(x, 2) * norm(y, 2)
+    # the multipliers of each leading block, extended by zero, and the ratio of the polynomials
+    blocks = []
+    for p in range(n + 1):
+        g, ratio = np.zeros((n, n)), 0
+        if 0 < p < n:
+            g[p:, :p] = y[p:, :p] @ np.linalg.inv(y[:p, :p])
+            ratio = delta[p:].max() / delta[:p].min()
+        blocks.append((g, ratio))
+    low, diag = [], []
+    for j in range(n):
+        (g0, r0), (g1, r1) = blocks[j], blocks[j + 1]
+        if j < n - 1:
+            z = norm((lam[:, None] - lam) * g1)
+            low.append(np.abs(t[j + 1:, :j + 1]).max() / (kappa * z * r1))
+        bound = norm((lam - lam[j])[:, None] * g1) * r1 + norm(g0 * (lam - lam[j])) * r0
+        diag.append(abs(t[j, j] - lam[j]) / (kappa * bound))
+    return max(low), max(diag)
+
+
+table = []
+for n in (2, 3, 5):
+    for _ in range(40):
+        lam = np.cumsum(rng.uniform(0.5, 1, size=n))[::-1] * rng.choice([-1, 1], size=n)
+        x = np.eye(n) + rng.normal(size=(n, n)) / (2 * n)
+        k = rng.integers(0, 8)
+        table.append(qr_iteration(x, lam, rng.choice([0, 1]) * rng.uniform(-0.2, 0.2, size=k)))
+exact = qr_iteration(np.array([[1, 1], [1, -1]]) / np.sqrt(2), np.array([3.0, 1]), np.zeros(12))
+report("IsQRIteration.norm_apply_le", [r[0] for r in table] + [exact[0]], sharp=True)
+report("IsQRIteration.norm_diag_sub_le", [r[1] for r in table])
+
 sys.exit(failed)

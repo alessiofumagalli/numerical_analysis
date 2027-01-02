@@ -47,6 +47,7 @@ public import NumericalAnalysisTest.Penalty
 public import NumericalAnalysisTest.Plane
 public import NumericalAnalysisTest.PointValues
 public import NumericalAnalysisTest.PoissonMesh
+public import NumericalAnalysisTest.QRAlgorithm
 public import NumericalAnalysisTest.Quadrature
 public import NumericalAnalysisTest.Quadrilaterals
 public import NumericalAnalysisTest.Reference

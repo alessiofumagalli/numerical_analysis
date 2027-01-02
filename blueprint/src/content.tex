@@ -625,12 +625,12 @@ $A^*A=R^*Q^*QR=R^*R$; conversely $(AR\inv)^*(AR\inv)=R^{-*}R^*RR\inv=1$.
 \uses{IsCholesky.isUnit, IsCholesky, IsQR}
 \mathlib{Matrix.conjTranspose_mul, Matrix.mul_nonsing_inv}
 \end{proof}
-\begin{theorem}\lean{existsUnique_isQR}
-A matrix with full column rank has exactly one QR factorization.
+\begin{theorem}\lean{IsQR.unique, existsUnique_isQR}
+There is at most one QR factorization, and exactly one if $A$ has full column rank.
 \end{theorem}
 \begin{proof}
-$A^*A$ is positive definite; $R$ is its Cholesky factor and $Q=AR\inv$.
-\uses{exists_isCholesky, IsCholesky.unique, IsQR.isCholesky, IsCholesky.isQR, IsCholesky.isUnit, IsQR}
+$R$ is the Cholesky factor of $A^*A$, which is unique, and $Q=AR\inv$. With full column rank $A^*A$ is positive definite.
+\uses{exists_isCholesky, IsCholesky.unique, IsQR.isCholesky, IsCholesky.isQR, IsCholesky.isUnit, IsQR, IsQR.unique}
 \mathlib{Matrix.PosDef.conjTranspose_mul_self}
 \end{proof}
 Let now $A:E\to F$ be linear, $F$ a real inner product space and $b\in F$.
@@ -1309,6 +1309,151 @@ Apply the previous theorem to $\mu^kv+T^kw$, whose norm is at least $\abs\mu^k\n
 \uses{abs_rayleigh_sub_le, inner_pow_apply_and_norm_le, pow_apply_eigenvector}
 \mathlib{norm_add_sq_real}
 \end{proof}
+
+\section{QR iteration}\label{sec:qriteration}
+The method of Francis \cite{Fra61} and Kublanovskaya \cite{Kub62} for all the eigenvalues of a matrix; the analysis of the
+convergence follows \cite{Wil65b}, \cite{Wat82} and \cite{WE91}, here with explicit constants and for any sequence of shifts. See also
+\cite[\S 5.4--5.6]{QSSG}. Matrices are square of order $n$, real or complex, $\norm\cdot$ is the spectral norm and $\norm\cdot_F$ the norm
+of Frobenius.
+\subsection*{The iteration}
+\begin{definition}\lean{IsQRIteration}
+For a matrix $A$ and shifts $\mu_0,\mu_1,\dots$: $T_0=A$ and, for $k\ge0$,
+\[T_k-\mu_kI=Q_kR_k\ \text{(QR factorization, $R_k$ with positive diagonal)},\qquad T_{k+1}=R_kQ_k+\mu_kI.\]
+\end{definition}
+\begin{definition}\lean{shiftPoly}
+$\pi_k(z)=(z-\mu_0)\cdots(z-\mu_{k-1})$. Without shifts $\pi_k(A)=A^k$.
+\end{definition}
+\begin{lemma}\lean{mul_diag_pos, inv_diag_pos, aeval_shiftPoly_succ}
+Products and inverses of upper triangular matrices with positive diagonal have the same
+property. $\pi_{k+1}(A)=(A-\mu_kI)\pi_k(A)$.
+\end{lemma}
+\begin{proof}
+The diagonal of a product of triangular matrices is the product of the diagonals.
+\uses{shiftPoly}
+\mathlib{Matrix.IsUpperTriangular.diag_mul, Matrix.blockTriangular_inv_of_blockTriangular, Matrix.det_of_isUpperTriangular, Finset.prod_range_succ_comm}
+\end{proof}
+\begin{theorem}[The iteration factorizes a polynomial]\lean{IsQRIteration.exists_isQR}
+Let $\pi_k(A)=V_kW_k$ be the QR factorization. Then $T_k=V_k^*AV_k$. In particular $T_k$ is unitarily similar to $A$.
+\end{theorem}
+\begin{proof}
+Induction. If $V_kT_k=AV_k$, then $(A-\mu_kI)V_k=V_k(T_k-\mu_kI)=V_kQ_kR_k$, so
+$\pi_{k+1}(A)=(A-\mu_kI)V_kW_k=(V_kQ_k)(R_kW_k)$. Besides $T_{k+1}=Q_k^*T_kQ_k=(V_kQ_k)^*A(V_kQ_k)$.
+\uses{IsQRIteration, IsQR, shiftPoly, aeval_shiftPoly_succ, mul_diag_pos}
+\end{proof}
+\begin{theorem}[The iteration is well defined]\lean{exists_isQRIteration, IsQRIteration.unique}
+If no shift is an eigenvalue of $A$, the iteration exists and it is unique.
+\end{theorem}
+\begin{proof}
+$\pi_k(A)$ is invertible; let $V_kW_k$ be its factorization and $T_k=V_k^*AV_k$, $Q_k=V_k^*V_{k+1}$, $R_k=W_{k+1}W_k^{-1}$. From
+$(A-\mu_kI)V_kW_k=V_{k+1}W_{k+1}$ one has $T_k-\mu_kI=Q_kR_k$ and $T_{k+1}-\mu_kI=R_kQ_k$. Uniqueness step by step.
+\uses{IsQRIteration, IsQR, shiftPoly, aeval_shiftPoly_succ, existsUnique_isQR, IsQR.unique, mul_diag_pos, inv_diag_pos}
+\end{proof}
+\begin{theorem}[Structure]\lean{IsQRIteration.isHermitian, isUpperHessenberg_mul_left, isUpperHessenberg_mul_right, IsQRIteration.isUpperHessenberg}
+If $A$ is Hermitian, every $T_k$ is. If $A$ is upper Hessenberg, every $T_k$ is; so the iterates of a Hermitian tridiagonal matrix are
+tridiagonal.
+\end{theorem}
+\begin{proof}
+$T_k=V_k^*AV_k$. The product of a Hessenberg and an upper triangular matrix, in any order, is Hessenberg, and
+$T_{k+1}=R_k(T_k-\mu_kI)R_k^{-1}+\mu_kI$.
+\uses{IsQRIteration, IsQR, IsQRIteration.exists_isQR, inv_diag_pos, isUpperHessenberg_mul_left, isUpperHessenberg_mul_right}
+\mathlib{Matrix.isHermitian_conjTranspose_mul_mul, Matrix.IsUpperTriangular.isUpperHessenberg}
+\end{proof}
+
+\subsection*{Bounds}
+Let $A=XDY$ with $Y=X^{-1}$ and $D=\operatorname{diag}(\lambda_1,\dots,\lambda_n)$, and $\delta_i=\pi_k(\lambda_i)$.
+\begin{definition}\lean{IsBlockMultiplier, blockProj}
+Let $p$ be a leading block of indices, and $Y_{11}$, $Y_{21}$ the blocks of the columns in $p$. The \emph{multiplier} is
+$G=Y_{21}Y_{11}^{-1}$, extended by zero to order $n$: $G_{il}=0$ unless $i\notin p$, $l\in p$, and $Y_{ij}=(GY)_{ij}$ for $i\notin p$, $j\in p$.
+$P$ is the projection on the indices in $p$.
+\end{definition}
+\begin{lemma}\lean{mul_blockProj_apply, blockProj_mul_apply, blockProj_mul_self, blockProj_mul_mul_blockProj}
+$MP$ and $PM$ have the columns, respectively the rows, of $M$ in $p$, and zero elsewhere; $P^2=P$; $PWP=WP$ for $W$ upper triangular.
+\end{lemma}
+\begin{proof}
+By entries.
+\uses{blockProj, blockProj_mul_apply, mul_blockProj_apply}
+\end{proof}
+\begin{lemma}\lean{IsLU.exists_isBlockMultiplier}
+If $Y=LU$, the multiplier exists for every leading block.
+\end{lemma}
+\begin{proof}
+$G=(I-P)LPL^{-1}$: $GYP=(I-P)LPUP=(I-P)LUP$.
+\uses{IsLU, IsBlockMultiplier, blockProj, blockProj_mul_apply, mul_blockProj_apply, isUnit_of_isLowerTriangular, inv_isLowerTriangular}
+\end{proof}
+\begin{lemma}\lean{IsBlockMultiplier.conj_eq}
+Let $VW=X\operatorname{diag}(\delta)Y$ with $V$ unitary, $W$ upper triangular and invertible, $\delta_i\ne0$, and
+$N=\operatorname{diag}(\delta)\,G\operatorname{diag}(\delta)^{-1}$. Then
+\[YVP=(P+N)YVP,\qquad V^*X(P+N)=P\,V^*X(P+N).\]
+\end{lemma}
+\begin{proof}
+$YP=(P+G)YP$ by definition. $YVP=\operatorname{diag}(\delta)YW^{-1}P=\operatorname{diag}(\delta)YP\,W^{-1}P$, because $W^{-1}$ is upper triangular: this gives the
+first identity. Let $M=PYVP$ and $M'=PV^*X(P+N)$. By the first identity $M'M=PV^*X\,YVP=P$; the two matrices are square
+on the block, so $MM'=P$ too. Hence $V^*X(P+N)=V^*X(P+N)MM'=V^*X\,YVP\,M'=PM'$.
+\uses{IsBlockMultiplier, blockProj, blockProj_mul_self, blockProj_mul_apply, mul_blockProj_apply, blockProj_mul_mul_blockProj}
+\mathlib{mul_eq_one_comm, Matrix.blockTriangular_inv_of_blockTriangular}
+\end{proof}
+\begin{lemma}\lean{IsBlockMultiplier.conj_apply, IsBlockMultiplier.conj_diag}
+In the same hypotheses let $T=V^*AV$. For $i\notin p$ and $j\in p$
+\[T_{ij}=\bigl(V^*X(DN-ND)YV\bigr)_{ij}.\]
+For an index $j$ let $N$ and $N'$ be the matrices of the blocks $\{i\le j\}$ and $\{i<j\}$. Then
+\[T_{jj}-\lambda_j=\bigl(V^*X((D-\lambda_jI)N-N'(D-\lambda_jI))YV\bigr)_{jj}.\]
+\end{lemma}
+\begin{proof}
+$V^*XD\,YVP=V^*XD(P+N)YVP=V^*X(P+N)D\,YVP+V^*X(DN-ND)YVP$, and the first term is zero in the rows outside $p$. For the second formula let
+$E=D-\lambda_jI$ and $P,P'$ the two projections. Since $E_{jj}=0$, $EP=P'E$, so $E(P+N)=(P'+N')E+(EN-N'E)$, and the row $j$ of
+$V^*X(P'+N')$ is zero.
+\uses{IsBlockMultiplier, blockProj, mul_blockProj_apply, blockProj_mul_apply, IsBlockMultiplier.conj_eq}
+\end{proof}
+\begin{lemma}\lean{l2_opNorm_le_of_norm_apply_le, norm_conj_apply_le, aeval_shiftPoly_eq, IsQRIteration.exists_conj}
+If $\abs{Z_{il}}\le\rho\abs{B_{il}}$ for all $i,l$, then $\norm Z\le\rho\norm B_F$. If $V$ is unitary,
+$\abs{(V^*XZYV)_{ij}}\le\norm X\norm Y\norm Z$. $\pi_k(A)=X\operatorname{diag}(\delta)Y$, and $\delta_i\ne0$ if the iteration exists.
+\end{lemma}
+\begin{proof}
+$\norm Z\le\norm Z_F$; an entry is at most the spectral norm, which is invariant for unitary factors. Induction on $k$ for the third.
+$\pi_k(A)=V_kW_k$ is invertible.
+\uses{IsQRIteration, shiftPoly, aeval_shiftPoly_succ, IsQRIteration.exists_isQR, inv_diag_pos, IsQR, aeval_shiftPoly_eq}
+\mathlib{Matrix.l2_opNorm_le_frobenius_norm, Matrix.frobenius_norm_def, Matrix.norm_apply_le_l2_opNorm, CStarRing.norm_mem_unitary_mul, CStarRing.norm_mul_mem_unitary}
+\end{proof}
+\begin{theorem}[Entries below the diagonal]\lean{IsQRIteration.norm_apply_le}
+Let $G$ be the multiplier of a leading block $p$, and $\abs{\pi_k(\lambda_i)}\le\rho\abs{\pi_k(\lambda_l)}$ for $i\notin p$, $l\in p$. Then
+\[\abs{(T_k)_{ij}}\le\norm X\,\norm{X^{-1}}\;\norm{DG-GD}_F\;\rho\qquad(i\notin p,\ j\in p).\]
+\end{theorem}
+\begin{proof}
+$(DN-ND)_{il}=\frac{\delta_i}{\delta_l}(\lambda_i-\lambda_l)G_{il}$.
+\uses{IsQRIteration, IsBlockMultiplier, IsQRIteration.exists_conj, IsBlockMultiplier.conj_apply, norm_conj_apply_le, l2_opNorm_le_of_norm_apply_le}
+\end{proof}
+Without shifts, if $\abs{\lambda_1}>\dots>\abs{\lambda_n}$, the block $\{1,\dots,i-1\}$ gives $\rho=\abs{\lambda_i/\lambda_{i-1}}^k$ for $(T_k)_{i,i-1}$. The bound is
+asymptotically sharp for $A=\bigl(\begin{smallmatrix}2&1\\1&2\end{smallmatrix}\bigr)$, where it is $2\cdot3^{-k}$, while
+$(T_k)_{21}=2\cdot3^{-k}/(1+9^{-k})$. With shifts close to $\lambda_n$ the ratio for the last row is small: this is the reason of the shifts.
+\begin{theorem}[Diagonal entries]\lean{IsQRIteration.norm_diag_sub_le}
+Let $G$, $G'$ be the multipliers of the blocks $\{i\le j\}$ and $\{i<j\}$, and $\rho,\rho'\ge0$ the ratios of the previous theorem for them. Then
+\[\abs{(T_k)_{jj}-\lambda_j}\le\norm X\,\norm{X^{-1}}\bigl(\norm{(D-\lambda_jI)G}_F\,\rho+\norm{G'(D-\lambda_jI)}_F\,\rho'\bigr).\]
+\end{theorem}
+\begin{proof}
+As before, with the formula for the diagonal.
+\uses{IsQRIteration, IsBlockMultiplier, IsQRIteration.exists_conj, IsBlockMultiplier.conj_diag, norm_conj_apply_le, l2_opNorm_le_of_norm_apply_le}
+\end{proof}
+
+\subsection*{Convergence}
+\begin{lemma}\lean{exists_ratio_lt_one}
+Let $a_1>\dots>a_n\ge0$. For each leading block there is $r\in[0,1)$ with $a_i\le ra_l$ for $i$ after the block and $l$ in it.
+\end{lemma}
+\begin{proof}
+$r=a_{i_0}/a_{l_0}$, where $a_{i_0}$ is the largest value after the block and $a_{l_0}$ the smallest one in it.
+\mathlib{Finset.exists_max_image, Finset.exists_min_image}
+\end{proof}
+\begin{theorem}[Convergence]\lean{IsQRIteration.tendsto_apply_zero, IsQRIteration.tendsto_diag, IsQRIteration.tendsto_diagonal}
+Let the shift be constant, $\mu_k=\sigma$, let $\abs{\lambda_1-\sigma}>\dots>\abs{\lambda_n-\sigma}$, and let $X^{-1}$ have an LU factorization. Then
+$(T_k)_{ij}\to0$ for $i>j$ and $(T_k)_{jj}\to\lambda_j$. If $A$ is Hermitian, $T_k\to D$.
+\end{theorem}
+\begin{proof}
+$\rho=r^k$ with $r<1$ in the two bounds. For a Hermitian matrix the entries above the diagonal are the conjugates of the ones below.
+\uses{IsQRIteration, IsLU, IsBlockMultiplier, IsLU.exists_isBlockMultiplier, exists_ratio_lt_one, IsQRIteration.norm_apply_le, IsQRIteration.norm_diag_sub_le, IsQRIteration.tendsto_apply_zero, IsQRIteration.tendsto_diag, IsQRIteration.isHermitian}
+\mathlib{tendsto_pow_atTop_nhds_zero_of_lt_one, squeeze_zero_norm}
+\end{proof}
+Two remarks on the hypotheses, both checked in the tests. Without the LU factorization of $X^{-1}$ the eigenvalues can appear in another order:
+$\operatorname{diag}(1,2)$ is a fixed point. For a matrix which is not Hermitian the entries above the diagonal do not converge in general: for
+$A=\bigl(\begin{smallmatrix}1&1\\0&-1/2\end{smallmatrix}\bigr)$ one has $(T_k)_{12}=(-1)^k$.
 
 \section{Bisection and fixed point iterations}
 \begin{definition}[Bisection]\lean{bisectionStep, bisection}
@@ -8349,5 +8494,10 @@ Theorem 15.6.
 \bibitem{dB78} C. de Boor, \emph{A Practical Guide to Splines}, Applied Mathematical Sciences 27, Springer, 1978, doi:10.1007/978-1-4612-6333-3.
 \bibitem{Hol57} J. C. Holladay, \emph{A smoothest curve approximation}, Math. Comp. 11 (1957), no. 60, 233--243, doi:10.1090/S0025-5718-1957-0093894-6.
 \bibitem{HM76} C. A. Hall, W. W. Meyer, \emph{Optimal error bounds for cubic spline interpolation}, J. Approx. Theory 16 (1976), no. 2, 105--122, doi:10.1016/0021-9045(76)90040-X.
+\bibitem{Fra61} J. G. F. Francis, \emph{The QR transformation}, parts 1 and 2, Comput. J. 4 (1961--62), no. 3, 265--271, doi:10.1093/comjnl/4.3.265, and no. 4, 332--345, doi:10.1093/comjnl/4.4.332.
+\bibitem{Kub62} V. N. Kublanovskaya, \emph{On some algorithms for the solution of the complete eigenvalue problem}, USSR Comput. Math. Math. Phys. 1 (1962), no. 3, 637--657, doi:10.1016/0041-5553(63)90168-X.
+\bibitem{Wil65b} J. H. Wilkinson, \emph{Convergence of the LR, QR, and related algorithms}, Comput. J. 8 (1965), no. 1, 77--84, doi:10.1093/comjnl/8.1.77.
+\bibitem{Wat82} D. S. Watkins, \emph{Understanding the QR algorithm}, SIAM Rev. 24 (1982), no. 4, 427--440, doi:10.1137/1024100.
+\bibitem{WE91} D. S. Watkins, L. Elsner, \emph{Convergence of algorithms of decomposition type for the eigenvalue problem}, Linear Algebra Appl. 143 (1991), 19--47, doi:10.1016/0024-3795(91)90004-G.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

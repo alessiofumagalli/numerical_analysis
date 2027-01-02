@@ -57,18 +57,22 @@ theorem IsCholesky.isQR {A : Matrix m n 𝕜} {R : Matrix n n 𝕜} (h : IsChole
       mul_nonsing_inv _ hdet, conjTranspose_one]
   · rw [Matrix.mul_assoc, nonsing_inv_mul _ hdet, Matrix.mul_one]
 
+/-- Uniqueness of the QR factorization. -/
+theorem IsQR.unique {A Q Q' : Matrix m n 𝕜} {R R' : Matrix n n 𝕜} (h : IsQR A Q R)
+    (h' : IsQR A Q' R') : Q = Q' ∧ R = R' := by
+  have hR : R = R' := h.isCholesky.unique h'.isCholesky
+  have hdet := (isUnit_iff_isUnit_det _).mp h'.isCholesky.isUnit
+  have hQ : Q * R' = Q' * R' := by rw [← hR, h.mul_eq, hR, h'.mul_eq]
+  refine ⟨?_, hR⟩
+  rw [← Matrix.mul_one Q, ← mul_nonsing_inv _ hdet, ← Matrix.mul_assoc, hQ, Matrix.mul_assoc,
+    mul_nonsing_inv _ hdet, Matrix.mul_one]
+
 /-- **QR factorization**. A matrix with full column rank is `Q R`, for exactly one `Q` with
 orthonormal columns and one upper triangular `R` with positive diagonal. -/
 theorem existsUnique_isQR {A : Matrix m n 𝕜} (hA : Function.Injective A.mulVec) :
     ∃! QR : Matrix m n 𝕜 × Matrix n n 𝕜, IsQR A QR.1 QR.2 := by
   obtain ⟨R, hR⟩ := exists_isCholesky (PosDef.conjTranspose_mul_self A hA)
-  refine ⟨(A * R⁻¹, R), hR.isQR, fun ⟨Q', R'⟩ h' => ?_⟩
-  replace h' : IsQR A Q' R' := h'
-  have hRR : R' = R := h'.isCholesky.unique hR
-  have hdet := (isUnit_iff_isUnit_det _).mp hR.isUnit
-  refine Prod.ext ?_ hRR
-  change Q' = A * R⁻¹
-  rw [← h'.mul_eq, hRR, Matrix.mul_assoc, mul_nonsing_inv _ hdet, Matrix.mul_one]
+  exact ⟨(A * R⁻¹, R), hR.isQR, fun _ h' => Prod.ext (h'.unique hR.isQR).1 (h'.unique hR.isQR).2⟩
 
 /-- With a QR factorization the normal equations are a triangular system. -/
 theorem IsQR.normal_equations_iff {A Q : Matrix m n 𝕜} {R : Matrix n n 𝕜} (h : IsQR A Q R)
