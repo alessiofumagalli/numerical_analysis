@@ -46,7 +46,7 @@ theorem roundTo_single (x : ℝ) : |roundTo 2 24 x - x| ≤ 2⁻¹ ^ 24 * |x| �
 
 /-- Without errors the algorithm gives the scalar product, here `1 * 3 + 2 * 4`. -/
 theorem floatDot_exact (x y : ℕ → ℝ) (n : ℕ) :
-    floatDot x y 0 0 n = ∑ i ∈ range n, x i * y i := by
+    floatDot 0 x y 0 0 n = ∑ i ∈ range n, x i * y i := by
   induction n with
   | zero => simp [floatDot]
   | succ n ih => simp [floatDot, ih, sum_range_succ]
@@ -57,13 +57,13 @@ theorem floatDot_two :
     let x : ℕ → ℝ := fun k => k + 1
     let y : ℕ → ℝ := fun k => k + 3
     let δ : ℕ → ℝ := fun k => if k = 0 then 0 else 1 / 100
-    floatDot x y (fun _ => 1 / 100) δ 2 = 112211 / 10000 := by
+    floatDot 0 x y (fun _ => 1 / 100) δ 2 = 112211 / 10000 := by
   norm_num [floatDot]
 
 /-- The estimate for these numbers: `n u / (1 - n u) = 1 / 49`, and the error is not zero. -/
 theorem floatDot_two_le {ε δ : ℕ → ℝ} (hε : ∀ k, |ε k| ≤ 1 / 100) (hδ : ∀ k, |δ k| ≤ 1 / 100)
     (hδ0 : δ 0 = 0) :
-    |floatDot (fun k => k + 1) (fun k => k + 3) ε δ 2 - 11| ≤ 11 / 49 := by
+    |floatDot 0 (fun k => k + 1) (fun k => k + 3) ε δ 2 - 11| ≤ 11 / 49 := by
   obtain ⟨θ, hθ, h⟩ := exists_floatDot_eq (fun k => k + 1) (fun k => k + 3) (n := 2)
     (by norm_num) (by norm_num) hε hδ hδ0
   have h0 := abs_le.1 (hθ 0 (by norm_num))
@@ -76,7 +76,7 @@ theorem floatDot_two_le {ε δ : ℕ → ℝ} (hε : ∀ k, |ε k| ≤ 1 / 100) 
 of the absolute values is less than `1.2e-13`. -/
 theorem floatDot_double (x y : ℕ → ℝ) {ε δ : ℕ → ℝ} (hε : ∀ k, |ε k| ≤ 2⁻¹ ^ 53)
     (hδ : ∀ k, |δ k| ≤ 2⁻¹ ^ 53) (hδ0 : δ 0 = 0) :
-    |floatDot x y ε δ 1000 - ∑ i ∈ range 1000, x i * y i| ≤
+    |floatDot 0 x y ε δ 1000 - ∑ i ∈ range 1000, x i * y i| ≤
       12 / 10 ^ 14 * ∑ i ∈ range 1000, |x i * y i| := by
   obtain ⟨θ, hθ, h⟩ := exists_floatDot_eq x y (n := 1000) (by positivity) (by norm_num) hε hδ hδ0
   rw [h, ← sum_sub_distrib, mul_sum]

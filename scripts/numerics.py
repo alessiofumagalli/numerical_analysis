@@ -672,4 +672,58 @@ for kind, name in (("pivots", "IsLU.norm_activeMatrix_le"),
                    ("spd", "IsLU.norm_activeMatrix_le_of_posDef")):
     report(name, [elimination(n, kind) for n in list(range(2, 9)) * 6])
 
+
+def half_precision(n):
+    """Elimination without exchanges and substitutions, in half precision: `u = 2 ** -11`."""
+    half, u = np.float16, 2.0**-11
+    a = (rng.uniform(-1, 1, (n, n)) + 2 * np.eye(n)).astype(half)
+    b, low, up = rng.uniform(-1, 1, n).astype(half), np.eye(n, dtype=half), np.zeros((n, n), half)
+
+    def quotient(c, x, y, d):
+        for p, q in zip(x, y):
+            c = half(c - half(p * q))
+        return half(c / d)
+
+    for j in range(n):
+        for i in range(n):
+            m = min(i, j)
+            value = quotient(a[i, j], low[i, :m], up[:m, j], half(1) if i <= j else up[j, j])
+            (up if i <= j else low)[i, j] = value
+    y, x = np.zeros(n, half), np.zeros(n, half)
+    for i in range(n):
+        y[i] = quotient(b[i], low[i, :i], y[:i], low[i, i])
+    for i in reversed(range(n)):
+        x[i] = quotient(y[i], up[i, :i:-1], x[:i:-1], up[i, i])
+    a, b, low, up, x, y = (v.astype(float) for v in (a, b, low, up, x, y))
+    g, g3, size = n * u / (1 - n * u), 3 * n * u / (1 - 3 * n * u), np.abs(low) @ np.abs(up)
+    return ((np.abs(low @ up - a) / (g * size)).max(),
+            (np.abs(b - low @ y) / (g * np.abs(low) @ np.abs(y))).max(),
+            (np.abs(b - a @ x) / (g3 * size @ np.abs(x))).max())
+
+
+table = [half_precision(n) for n in list(range(1, 13)) * 4]
+for k, name in enumerate(("IsFloatLU.abs_sub_le", "IsForwardSubstitution.exists_eq",
+                          "IsFloatLU.exists_solve")):
+    report(name, [r[k] for r in table])
+
+
+def backward_error(n):
+    """Random perturbations, and the smallest one in the Euclidean norm."""
+    a, y = rng.normal(size=(n, n)), rng.normal(size=n)
+    size, g, eps = rng.uniform(0, 1, (n, n)), rng.uniform(0, 1, n), rng.uniform(0, 1)
+    signs = rng.choice([-1, 1], n)
+    e, f = eps * size * np.outer(signs, np.sign(y)), -eps * g * signs
+    b = (a + e) @ y - f
+    r, alpha, beta = b - a @ y, norm(e, 2), norm(f)
+    s = alpha * norm(y) + beta
+    best = alpha / s * np.outer(r, y) / norm(y)
+    return ((np.abs(r) / (eps * (size @ np.abs(y) + g))).max(), norm(r) / s,
+            norm(best @ y + beta / s * r - r) + norm(best, 2) / (alpha * norm(r) / s))
+
+
+table = [backward_error(n) for n in list(range(1, 9)) * 4]
+report("exists_perturbation_iff_forall_norm_le", [r[0] for r in table], sharp=True)
+report("exists_perturbation_iff_norm_le", [r[1] for r in table])
+report("exists_perturbation_iff_norm_le, optimal", [r[2] for r in table], sharp=True)
+
 sys.exit(failed)

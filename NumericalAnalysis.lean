@@ -83,8 +83,10 @@ public import NumericalAnalysis.FiniteElement.WhitneyInterpolation
 public import NumericalAnalysis.FiniteVolume.FluxLimiter
 public import NumericalAnalysis.FiniteVolume.Monotone
 public import NumericalAnalysis.FiniteVolume.TwoPointFlux
+public import NumericalAnalysis.FloatingPoint.LinearSystem
 public import NumericalAnalysis.FloatingPoint.Rounding
 public import NumericalAnalysis.LinearAlgebra.AffineBasis
+public import NumericalAnalysis.LinearAlgebra.BackwardError
 public import NumericalAnalysis.LinearAlgebra.Complementarity
 public import NumericalAnalysis.LinearAlgebra.Compliance
 public import NumericalAnalysis.LinearAlgebra.Conditioning

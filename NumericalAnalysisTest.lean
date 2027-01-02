@@ -22,6 +22,7 @@ public import NumericalAnalysisTest.Krylov
 public import NumericalAnalysisTest.Limiters
 public import NumericalAnalysisTest.LineMesh
 public import NumericalAnalysisTest.LinearElements
+public import NumericalAnalysisTest.LinearSystemErrors
 public import NumericalAnalysisTest.LinearSystems
 public import NumericalAnalysisTest.Mesh
 public import NumericalAnalysisTest.MeshFixtures

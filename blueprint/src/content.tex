@@ -327,15 +327,24 @@ $(1-nu)^{-1}-1=\gamma_n\ge nu$.
 \mathlib{one_add_mul_le_pow, Finset.prod_le_prod₀}
 \end{proof}
 \begin{definition}\lean{floatDot}
-The inner product computed from left to right: $s_0=0$, $s_{k+1}=\bigl(s_k+x_ky_k(1+\varepsilon_k)\bigr)(1+\delta_k)$.
+The inner product computed from left to right and added to $c$: $s_0=c$, $s_{k+1}=\bigl(s_k+x_ky_k(1+\varepsilon_k)\bigr)(1+\delta_k)$.
 \end{definition}
 \begin{theorem}[Backward stability of the inner product]\lean{exists_floatDot_eq}
-Let $\abs{\varepsilon_k},\abs{\delta_k}\le u$, $nu<1$ and $\delta_0=0$, since the first sum is exact. Then $s_n=\sum_{i<n}x_iy_i(1+\theta_i)$ with $\abs{\theta_i}\le\gamma_n$.
+Let $c=0$, $\abs{\varepsilon_k},\abs{\delta_k}\le u$, $nu<1$ and $\delta_0=0$, since the first sum is exact. Then $s_n=\sum_{i<n}x_iy_i(1+\theta_i)$ with $\abs{\theta_i}\le\gamma_n$.
 \end{theorem}
 \begin{proof}
 By induction $1+\theta_i=(1+\varepsilon_i)\prod_{k=i}^{n-1}(1+\delta_k)$. Since $\delta_0=0$, at most $n$ factors differ from one.
 \uses{abs_prod_sub_one_le, floatDot}
 \mathlib{Finset.sum_range_succ, Finset.prod_Ico_succ_top}
+\end{proof}
+\begin{theorem}[Sum followed by a division]\lean{exists_floatDot_mul_eq}
+Let $\abs{\varepsilon_k},\abs{\delta_k},\abs\eta\le u$, $m<n$ and $nu<1$. There are $\theta_i$ with $\abs{\theta_i}\le\gamma_n$ and $s_m(1+\eta)(1+\theta_m)=c+\sum_{i<m}x_iy_i(1+\theta_i)$.
+The number $c$ is not perturbed.
+\end{theorem}
+\begin{proof}
+Divide by the errors of the sums: by induction $s_m\prod_{k<m}(1+\delta_k)^{-1}=c+\sum_{i<m}x_iy_i(1+\varepsilon_i)\prod_{k<i}(1+\delta_k)^{-1}$. Each product has at most $m+1\le n$ factors.
+\uses{abs_prod_sub_one_le, floatDot}
+\mathlib{Finset.sum_range_succ, Finset.prod_range_succ, Finset.prod_subset}
 \end{proof}
 \begin{remark}
 $\gamma_n$ is the quantity in the a posteriori bounds of \cite{QSSG}, Chapter 3.
@@ -416,6 +425,29 @@ $\norm w\le\norm{b-Ay}/(1-\norm R)$.
 \uses{exists_equiv_add_norm_symm_le}
 \mathlib{ContinuousLinearMap.norm_id_le, ContinuousLinearMap.le_opNorm, norm_sub_le}
 \end{proof}
+
+\subsection{Backward error}
+Let $y$ be an approximate solution of $Ax=b$. Which perturbations of the data make it exact?
+\begin{theorem}[Backward error in norm]\lean{exists_perturbation_iff_norm_le}
+Let $A:V\to W$ be bounded and linear between real or complex normed spaces, $b\in W$, $y\in V$, and $\varepsilon,\alpha,\beta\ge0$. There are $E$ and $e$ with $\norm E\le\varepsilon\alpha$, $\norm e\le\varepsilon\beta$ and
+$(A+E)y=b+e$ if and only if $\norm{b-Ay}\le\varepsilon(\alpha\norm y+\beta)$.
+\end{theorem}
+\begin{proof}
+If $E$ and $e$ exist, $b-Ay=Ey-e$. Conversely let $r=b-Ay$, $s=\alpha\norm y+\beta$, and let $g$ be a functional with $\norm g\le1$ and $g(y)=\norm y$, which exists by the theorem of Hahn and Banach. The choice
+$Ev=\frac\alpha s\,g(v)\,r$, $e=-\frac\beta s\,r$ satisfies the bounds and $Ey-e=r$. If $s=0$ then $r=0$, and $E=0$, $e=0$.
+\mathlib{exists_dual_vector'', ContinuousLinearMap.norm_smulRight_apply, ContinuousLinearMap.le_opNorm}
+\end{proof}
+\begin{theorem}[Backward error by components]\lean{exists_perturbation_iff_forall_norm_le}
+Let $A$ be a real or complex matrix, also rectangular, $G\ge0$ a matrix and $g\ge0$ a vector, $\varepsilon\ge0$. There are $E$ and $e$ with $|E|\le\varepsilon G$, $|e|\le\varepsilon g$ and $(A+E)y=b+e$ if and only if
+$|b-Ay|\le\varepsilon(G|y|+g)$.
+\end{theorem}
+\begin{proof}
+As before, row by row: with $r=b-Ay$, $s=G|y|+g$ and $|c_j|\le1$ such that $c_jy_j=|y_j|$, take $e_{ij}=\frac{r_i}{s_i}g_{ij}c_j$ and $e_i=-\frac{r_i}{s_i}g_i$.
+\mathlib{exists_dual_vector'', Matrix.add_mulVec, norm_sum_le}
+\end{proof}
+\begin{remark}
+The first theorem is in \cite{RG67}, for norms in finite dimension, and the second in \cite{OP64}. The smallest $\varepsilon$ is the \emph{backward error} of $y$, with $\alpha=\norm A$ and $\beta=\norm b$ the relative one.
+\end{remark}
 
 \section{Diagonally dominant matrices and M-matrices}
 Vectors carry the maximum norm.
@@ -718,6 +750,54 @@ $\sum_l|h_{li}|^2=a_{ii}$ gives the bound.
 \begin{remark}
 The matrix $\begin{pmatrix}1&1\\-1&1\end{pmatrix}$ attains the factor two. Without any of these hypotheses there is no bound: the second pivot of $\begin{pmatrix}\varepsilon&1\\1&0\end{pmatrix}$ is $-1/\varepsilon$. The
 factor $2^{n-1}$ is in \cite{Wi61}, the other bounds are in \cite[Chapters 9 and 10]{Hi02}.
+\end{remark}
+
+\subsection{Rounding errors of the elimination}
+Every operation has a relative error at most $u$, and $\gamma_n=nu/(1-nu)$, with $nu<1$. Absolute values and inequalities between matrices are by components.
+\begin{definition}\lean{IsRoundedQuotient, IsForwardSubstitution, IsBackwardSubstitution, IsFloatLU}
+$z$ is a \emph{computed value} of $(c-\sum_{k<m}x_ky_k)/d$ if $z=s_m(1+\eta)/d$, where $s_m$ is the computed value of $c+\sum_{k<m}(-x_k)y_k$ and $\abs\eta\le u$. Forward substitution for $Ly=b$ computes
+$y_i=(b_i-\sum_{k<i}l_{ik}y_k)/l_{ii}$. Backward substitution for $Ux=y$ is the same with rows and unknowns in the opposite order. The method of Doolittle computes
+$u_{ij}=a_{ij}-\sum_{k<i}l_{ik}u_{kj}$ for $i\le j$ and $l_{ij}=(a_{ij}-\sum_{k<j}l_{ik}u_{kj})/u_{jj}$ for $j<i$, with $l_{ii}=1$ and $u_{jj}\ne0$ where it divides.
+\uses{floatDot}
+\end{definition}
+\begin{lemma}\lean{IsRoundedQuotient.exists_eq}
+If $z$ is a computed value of $(c-\sum_{k<m}x_ky_k)/d$, with $d\ne0$ and $m<n$, there are $\abs{\theta_k}\le\gamma_n$ such that $\sum_{k<m}x_k(1+\theta_k)y_k+d(1+\theta_m)z=c$.
+\end{lemma}
+\begin{proof}
+Apply the theorem on the sum followed by a division to $-x$ and $y$.
+\uses{exists_floatDot_mul_eq, IsRoundedQuotient, floatDot}
+\mathlib{Finset.sum_bij}
+\end{proof}
+\begin{theorem}[Triangular systems]\lean{IsForwardSubstitution.exists_eq, IsBackwardSubstitution.exists_eq}
+Let $L$ be lower triangular of order $n$, with $l_{ii}\ne0$, and $y$ computed by forward substitution for $Ly=b$. There is $E$ with $|E|\le\gamma_n|L|$ and $(L+E)y=b$. The same holds for
+backward substitution and an upper triangular matrix.
+\end{theorem}
+\begin{proof}
+The lemma in the row $i$ gives $e_{ik}=l_{ik}\theta_{ik}$. For an upper triangular matrix reverse the order of rows and columns.
+\uses{IsRoundedQuotient.exists_eq, IsForwardSubstitution.exists_eq, IsForwardSubstitution, IsBackwardSubstitution}
+\mathlib{Fin.rev_lt_rev, Fintype.sum_equiv}
+\end{proof}
+\begin{theorem}[Computed factors]\lean{IsFloatLU.abs_sub_le}
+If $L$ and $U$ are the factors computed for $A$, then $|LU-A|\le\gamma_n|L|\,|U|$.
+\end{theorem}
+\begin{proof}
+Let $m=\min(i,j)$. In both cases the lemma gives $a_{ij}=\sum_{k\le m}l_{ik}u_{kj}(1+\theta_k)$, and the terms with $k>m$ vanish. Hence $|(LU)_{ij}-a_{ij}|\le\sum_k|\theta_k||l_{ik}||u_{kj}|$.
+\uses{IsRoundedQuotient.exists_eq, IsFloatLU}
+\mathlib{Finset.abs_sum_le_sum_abs, Finset.sum_filter_add_sum_filter_not, Matrix.mul_apply}
+\end{proof}
+\begin{theorem}[Computed solution]\lean{IsFloatLU.exists_solve}
+Let $3nu<1$, $L$ and $U$ computed for $A$ with $u_{ii}\ne0$, $y$ computed for $Ly=b$ and $x$ for $Ux=y$. There is $E$ with $(A+E)x=b$ and
+\[|E|\le\frac{3nu}{1-3nu}\,|L|\,|U|.\]
+\end{theorem}
+\begin{proof}
+$(L+F)(U+G)x=b$ with $|F|\le\gamma_n|L|$ and $|G|\le\gamma_n|U|$. Then $E=(LU-A)+LG+FU+FG$ satisfies $|E|\le(3\gamma_n+\gamma_n^2)|L||U|$. With $t=nu$,
+$3\gamma_n+\gamma_n^2=(3t-2t^2)/(1-t)^2\le3t/(1-3t)$.
+\uses{IsFloatLU.abs_sub_le, IsForwardSubstitution.exists_eq, IsBackwardSubstitution.exists_eq, IsFloatLU, IsForwardSubstitution, IsBackwardSubstitution}
+\mathlib{Matrix.mulVec_mulVec, abs_add_le, Finset.abs_sum_le_sum_abs, Matrix.mul_apply}
+\end{proof}
+\begin{remark}
+With partial pivoting $|l_{ij}|\le1$, and $|u_{ij}|\le\rho\max|a_{ij}|$ where $\rho$ is the growth factor of the computed matrices: the perturbation is at most $n\gamma_{3n}\,\rho\max|a_{ij}|$ in every entry. This is the
+result of Wilkinson \cite{Wi61}; the form by components is in \cite[Theorems 8.5, 9.3 and 9.4]{Hi02}.
 \end{remark}
 
 \section{Stationary iterative methods}
@@ -7899,5 +7979,7 @@ Theorem 15.6.
 \bibitem{BPCPE} S.~Boyd, N.~Parikh, E.~Chu, B.~Peleato, J.~Eckstein, Distributed optimization and statistical learning via the alternating direction method of multipliers, \emph{Found. Trends Mach. Learn.} 3 (2011), 1--122, doi:10.1561/2200000016.
 \bibitem{Wi61} J. H. Wilkinson, \emph{Error analysis of direct methods of matrix inversion}, J. ACM 8 (1961), no. 3, 281--330, doi:10.1145/321075.321076.
 \bibitem{Hi02} N. J. Higham, \emph{Accuracy and Stability of Numerical Algorithms}, 2nd ed., SIAM, 2002, doi:10.1137/1.9780898718027.
+\bibitem{RG67} J. L. Rigal, J. Gaches, \emph{On the compatibility of a given solution with the data of a linear system}, J. ACM 14 (1967), no. 3, 543--548, doi:10.1145/321406.321416.
+\bibitem{OP64} W. Oettli, W. Prager, \emph{Compatibility of approximate solution of linear equations with given error bounds for coefficients and right-hand sides}, Numer. Math. 6 (1964), 405--409, doi:10.1007/BF01386090.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}

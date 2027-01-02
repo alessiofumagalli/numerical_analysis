@@ -19,6 +19,7 @@ The standard model of floating point arithmetic, without overflow and underflow.
 * `abs_prod_sub_one_le`: a product of `n` factors `(1 + δ) ^ (± 1)`, `|δ| ≤ u`, differs from one by
   at most `n u / (1 - n u)`.
 * `exists_floatDot_eq`: backward stability of the inner product computed from left to right.
+* `exists_floatDot_mul_eq`: the same for the number `(c + ∑ x k * y k) / d`, with `c` not perturbed.
 -/
 
 @[expose] public section
@@ -91,19 +92,19 @@ theorem abs_prod_sub_one_le {ι : Type*} (s : Finset ι) {c : ι → ℝ} {u : �
   rw [abs_le]
   constructor <;> linarith
 
-/-- Inner product from left to right: `ε k` is the rounding error of the `k`-th product and `δ k`
-the one of the sum that follows. -/
-def floatDot (x y ε δ : ℕ → ℝ) : ℕ → ℝ
-  | 0 => 0
-  | k + 1 => (floatDot x y ε δ k + x k * y k * (1 + ε k)) * (1 + δ k)
+/-- Inner product from left to right, added to `c`: `ε k` is the rounding error of the `k`-th
+product and `δ k` the one of the sum that follows. -/
+def floatDot (c : ℝ) (x y ε δ : ℕ → ℝ) : ℕ → ℝ
+  | 0 => c
+  | k + 1 => (floatDot c x y ε δ k + x k * y k * (1 + ε k)) * (1 + δ k)
 
 /-- **Backward stability of the inner product**: the computed value is the exact inner product of
 data with relative perturbations at most `n u / (1 - n u)`. The first sum is exact. -/
 theorem exists_floatDot_eq (x y : ℕ → ℝ) {ε δ : ℕ → ℝ} {u : ℝ} {n : ℕ} (hu : 0 ≤ u)
     (hn : n * u < 1) (hε : ∀ k, |ε k| ≤ u) (hδ : ∀ k, |δ k| ≤ u) (hδ0 : δ 0 = 0) :
     ∃ θ : ℕ → ℝ, (∀ i < n, |θ i| ≤ n * u / (1 - n * u)) ∧
-      floatDot x y ε δ n = ∑ i ∈ range n, x i * y i * (1 + θ i) := by
-  have hexp : ∀ n, floatDot x y ε δ n =
+      floatDot 0 x y ε δ n = ∑ i ∈ range n, x i * y i * (1 + θ i) := by
+  have hexp : ∀ n, floatDot 0 x y ε δ n =
       ∑ i ∈ range n, x i * y i * ((1 + ε i) * ∏ k ∈ Ico i n, (1 + δ k)) := fun n => by
     induction n with
     | zero => simp [floatDot]
@@ -138,5 +139,54 @@ theorem exists_floatDot_eq (x y : ℕ → ℝ) {ε δ : ℕ → ℝ} {u : ℝ} {
     exact h2
   · rw [hexp]
     exact sum_congr rfl fun i _ => by ring
+
+/-- **Backward error of a sum followed by a division.** -/
+theorem exists_floatDot_mul_eq (c : ℝ) (x y : ℕ → ℝ) {ε δ : ℕ → ℝ} {η u : ℝ} {m n : ℕ}
+    (hu : 0 ≤ u) (hn : n * u < 1) (hm : m < n) (hε : ∀ k, |ε k| ≤ u) (hδ : ∀ k, |δ k| ≤ u)
+    (hη : |η| ≤ u) : ∃ θ : ℕ → ℝ, (∀ i, |θ i| ≤ n * u / (1 - n * u)) ∧
+      floatDot c x y ε δ m * (1 + η) * (1 + θ m) =
+        c + ∑ i ∈ range m, x i * y i * (1 + θ i) := by
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast (Nat.zero_le m).trans_lt hm
+  have h0 : ∀ {t : ℝ}, |t| ≤ u → 1 + t ≠ 0 := fun {t} ht => by
+    have := (abs_le.mp ht).1
+    nlinarith
+  have hexp : ∀ m, floatDot c x y ε δ m * ∏ k ∈ range m, (1 + δ k)⁻¹ =
+      c + ∑ i ∈ range m, x i * y i * ((1 + ε i) * ∏ k ∈ range i, (1 + δ k)⁻¹) := fun m => by
+    induction m with
+    | zero => simp [floatDot]
+    | succ m ih =>
+      rw [sum_range_succ, ← add_assoc, ← ih, prod_range_succ, floatDot]
+      field_simp [h0 (hδ m)]
+  -- at most `n` factors are different from one
+  have hbound : ∀ {t : ℝ} {i : ℕ}, i < n → (∃ δ, |δ| ≤ u ∧ (t = 1 + δ ∨ t = (1 + δ)⁻¹)) →
+      |t * ∏ k ∈ range i, (1 + δ k)⁻¹ - 1| ≤ n * u / (1 - n * u) := fun {t i} hi ht => by
+    have h1 := abs_prod_sub_one_le (range n)
+      (c := fun k => if k < i then (1 + δ k)⁻¹ else if k = i then t else 1) hu (by simpa using hn)
+      fun k _ => by
+        split_ifs
+        · exact ⟨_, hδ k, Or.inr rfl⟩
+        · exact ht
+        · exact ⟨0, by simpa using hu, Or.inl (by simp)⟩
+    rw [card_range, ← prod_subset (range_subset_range.mpr hi) fun k _ hk => by
+      have := mem_range.not.mp hk
+      rw [ite_eq_right (by omega), ite_eq_right (by omega)], prod_range_succ] at h1
+    rw [mul_comm]
+    convert h1 using 4
+    · exact prod_congr rfl fun k hk => (ite_eq_left (mem_range.mp hk)).symm
+    · simp
+  have hγ : 0 ≤ n * u / (1 - n * u) := div_nonneg (by positivity) (sub_nonneg.mpr hn.le)
+  refine ⟨fun i => if i < m then (1 + ε i) * ∏ k ∈ range i, (1 + δ k)⁻¹ - 1 else
+    if i = m then (1 + η)⁻¹ * ∏ k ∈ range m, (1 + δ k)⁻¹ - 1 else 0, fun i => ?_, ?_⟩
+  · beta_reduce
+    split_ifs with h1 h2
+    · exact hbound (h1.trans hm) ⟨_, hε i, Or.inl rfl⟩
+    · exact hbound hm ⟨_, hη, Or.inr rfl⟩
+    · simpa using hγ
+  · beta_reduce
+    rw [ite_eq_right (lt_irrefl m), ite_eq_left rfl, add_sub_cancel]
+    rw [show floatDot c x y ε δ m * (1 + η) * ((1 + η)⁻¹ * ∏ k ∈ range m, (1 + δ k)⁻¹) =
+      floatDot c x y ε δ m * ∏ k ∈ range m, (1 + δ k)⁻¹ by field_simp [h0 hη], hexp]
+    congr 1
+    exact sum_congr rfl fun i hi => by rw [ite_eq_left (mem_range.mp hi), add_sub_cancel]
 
 end NumericalAnalysis
