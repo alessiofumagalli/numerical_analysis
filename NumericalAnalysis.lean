@@ -5,6 +5,7 @@ public import NumericalAnalysis.Analysis.Inequalities
 public import NumericalAnalysis.Analysis.InnerProductSpace.ConjugateGradient
 public import NumericalAnalysis.Analysis.InnerProductSpace.FiniteDimensional
 public import NumericalAnalysis.Analysis.InnerProductSpace.GMRES
+public import NumericalAnalysis.Analysis.InnerProductSpace.InexactKrylov
 public import NumericalAnalysis.Analysis.InnerProductSpace.Semidefinite
 public import NumericalAnalysis.Analysis.Matrix.Cholesky
 public import NumericalAnalysis.Analysis.Matrix.GrowthFactor
@@ -101,6 +102,7 @@ public import NumericalAnalysis.FloatingPoint.KahanSummation
 public import NumericalAnalysis.FloatingPoint.LinearSystem
 public import NumericalAnalysis.FloatingPoint.RandomErrors
 public import NumericalAnalysis.FloatingPoint.RandomTails
+public import NumericalAnalysis.FloatingPoint.ResidualGap
 public import NumericalAnalysis.FloatingPoint.Rounding
 public import NumericalAnalysis.FloatingPoint.StochasticRounding
 public import NumericalAnalysis.FloatingPoint.Summation

@@ -1538,4 +1538,94 @@ report("newton_errors_norm_sub_le", [newton_low_precision(n, t) for n in (1, 2, 
 report("quadratic_decay_add", [quadratic_sequence(k, c / (4 * k), e / (2 * k)) for k in (0.1, 1, 7)
                                for c in (1, 0.5, 1e-3, 1e-9) for e in (0, 0.5, 0.9, 1)], sharp=True)
 
+# --- recurrences for the residual, inexact Krylov methods ---------------------------------------
+def rounded_cg(n, low, high, steps):
+    """Conjugate gradients with products in `low` digits and sums in `high` digits: the residual gap
+    over its bounds, in the maximum norm."""
+    top, u = (lambda v: abs(v).max()), 2.0**-high
+    c, gamma = (1 + u) ** 2, n * 2.0**-low / (1 - n * 2.0**-low)
+    a, b = spd(n, n), rng.normal(size=n)
+    size, x = abs(a).sum(1).max(), np.zeros(n)
+    r = p = b
+    xs, ds, total, ratios = [0], [], 0, []
+    for k in range(1, steps + 1):
+        q = np.zeros(n)
+        for j in range(n):  # accumulation by columns
+            q = chop(q + chop(chop(a[:, j], 53) * p[j], low), low)
+        if p @ q <= 0:
+            break
+        alpha, old, true = (r @ r) / (p @ q), r @ r, b - a @ x
+        ds.append(top(true))
+        total += size * (u * top(x) + (c - 1) * top(alpha * p)) + u * top(true)
+        total += (c * (1 + gamma) - 1) * size * top(alpha * p)
+        x, r = chop(x + chop(alpha * p, high), high), chop(r - chop(alpha * q, high), high)
+        xs.append(top(x))
+        gap, grow = top(b - a @ x - r), (1 + u) ** k
+        step = u * (size * max(xs) + max(ds))
+        step += (c * (2 + gamma) - 2) * (2 + u) / (2 - c) * size * max(xs)
+        ratios.append((gap / (grow * total), gap / (grow * k * step)))
+        p = r + (r @ r) / old * p
+    return np.array(ratios).max(0)
+
+
+def inexact_gmres(n, m, tau):
+    """Products with the largest allowed errors: difference of the residuals, coefficients."""
+    a, r = np.eye(n) + rng.normal(size=(n, n)) / (3 * n**0.5), rng.normal(size=n)
+    v, p, res, f = [unit(r)], [], [norm(r)], []
+    for j in range(m):
+        f.append(tau / m / res[-1] * 0.3 * unit(rng.normal(size=n)))
+        p.append(a @ v[-1] + f[-1])
+        y = np.linalg.lstsq(np.array(p).T, r, rcond=None)[0]
+        res.append(norm(r - np.array(p).T @ y))
+        w = p[-1]
+        for _ in range(2):
+            w = w - np.array(v).T @ (np.array(v) @ w)
+        v.append(unit(w) if norm(w) > 1e-12 else w)
+    p, v = np.array(p).T, np.array(v[:m]).T
+    sigma = 1 / np.sqrt(np.diag(np.linalg.inv(p.T @ p)))  # distances from the other columns
+    bound = sum(res[j] * norm(f[j]) / sigma[j] for j in range(m))
+    low = np.linalg.svd(a)[1][-1] - norm(np.array(f))
+    return (norm(r - a @ v @ y) - res[-1]) / bound, max(sigma * abs(y) / res[:m]), low / sigma.min()
+
+
+def flexible_cg(n, theta, steps):
+    """Preconditioned residuals with the relative error `theta` in energy at each step."""
+    a = spd(n, n)
+    energy = lambda v, w: v @ a @ w
+    e = rng.normal(size=n)
+    first, p, ratios = energy(e, e), None, []
+    for k in range(1, steps + 1):
+        if energy(e, e) < 1e-18 * first:
+            break
+        d = rng.normal(size=n)
+        z = e + theta * (energy(e, e) / energy(d, d)) ** 0.5 * d
+        p = z if p is None else z - energy(z, p) / energy(p, p) * p
+        e = e - energy(e, p) / energy(p, p) * p
+        ratios.append(energy(e, e) / (theta ** (2 * k) * first))
+    return max(ratios)
+
+
+def inexact_step(n, delta):
+    a = spd(n, n)
+    e = rng.normal(size=n)
+    p = e + rng.uniform(0, 1) * rng.normal(size=n)
+    t = e @ a @ p / (p @ a @ p)
+    new, best = e - t * (1 + delta) * p, e - t * p
+    return new @ a @ new / (best @ a @ best + delta**2 * e @ a @ e)
+
+
+table = [rounded_cg(n, *digits, 2 * n) for n in (1, 2, 3, 5, 8, 12) for _ in range(4)
+         for digits in ((11, 24), (24, 24), (11, 11))]
+report("norm_residual_gap_le", [r[0] for r in table])
+report("norm_residual_gap_float_le", [r[1] for r in table])
+table = [inexact_gmres(n, m, 10.0**-t) for n, m in ((1, 1), (2, 2), (3, 2), (6, 6), (12, 5), (20, 9))
+         for t in (1, 2, 4) for _ in range(3)]
+report("norm_residual_inexact_gmres_le", [r[0] for r in table], sharp=True)
+report("mul_abs_coeff_le", [r[1] for r in table], sharp=True)
+report("mul_abs_le_norm_sum_of_orthonormal", [r[2] for r in table])
+report("flexible_cg_energy_le", [flexible_cg(n, theta, 5) for n in (2, 3, 5, 10)
+                                 for theta in (0.01, 0.1, 0.5, 0.9) for _ in range(3)])
+report("energy_inexact_step_le", [inexact_step(n, d) for n in (1, 2, 5) for d in (0.01, 0.1, 0.5, -0.3)
+                                  for _ in range(5)], sharp=True)
+
 sys.exit(failed)

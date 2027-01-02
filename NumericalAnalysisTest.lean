@@ -22,6 +22,7 @@ public import NumericalAnalysisTest.Godunov
 public import NumericalAnalysisTest.HellingerReissner
 public import NumericalAnalysisTest.HermiteNodes
 public import NumericalAnalysisTest.Inequalities
+public import NumericalAnalysisTest.InexactKrylov
 public import NumericalAnalysisTest.Interpolation
 public import NumericalAnalysisTest.Krylov
 public import NumericalAnalysisTest.Limiters
@@ -60,6 +61,7 @@ public import NumericalAnalysisTest.Quadrilaterals
 public import NumericalAnalysisTest.RandomRounding
 public import NumericalAnalysisTest.Reference
 public import NumericalAnalysisTest.Refinement
+public import NumericalAnalysisTest.ResidualGap
 public import NumericalAnalysisTest.Rounding
 public import NumericalAnalysisTest.SaddlePoint
 public import NumericalAnalysisTest.ScalarElements

@@ -52,6 +52,10 @@ Cholesky, backward error & $\frac{(n+1)u}{1-2(n+1)u}\sqrt{a_{ii}a_{jj}}$ & order
 Cholesky, positive pivots & $\lambda>\frac{n(n+1)u}{1-2(n+1)u}$ & $\lambda$ smallest eigenvalue with ones on the diagonal; breakdown possible if $\lambda\le\frac u{1+u}$ \\
 Diagonal scaling & $N$ & entries different from zero in each row; times the best condition number \\
 Approximate preconditioner $M$ & $\frac{1+\theta}{1-\theta}$ & $\norm{A\inv(M-A)}\le\theta<1$ \\
+Residual gap, per step & $u(\norm AX+D)+c\norm AX$, $c=\bigl((1+u)^2(2+\gamma)-2\bigr)\frac{2+u}{2-(1+u)^2}$ & largest iterate $X$ and residual $D$; errors $\gamma$ of the products, $u$ of the sums \\
+GMRES, error $f_i$ of the product $i$ & $\rho_i\norm{f_i}/\sigma_i$ & residual $\rho_i$ before it, distance $\sigma_i$ of the product from the span of the others \\
+Flexible conjugate gradients, per step & $\theta$ & relative energy error of the preconditioner \\
+Error $\delta$ of the step length, energy & $\delta^2$ & any direction \\
 Conjugate gradient, energy norm & $2c^n/(1+c^{2n})$, $c=\frac{\sqrt M-\sqrt m}{\sqrt M+\sqrt m}$ & spectral bounds $m,M$; $n$ steps \\
 Simpson, one interval & $M(b-a)^5/2880$ & Lipschitz constant $M$ of $f'''$ \\
 Simpson, composite & $M(b-a)h^4/2880$ & same; $h$ length of each interval \\
@@ -2011,6 +2015,106 @@ The residual is reduced by $\eta=\frac\theta{1-\theta}$ in each iteration, and t
 \end{proof}
 \begin{remark}
 The constant is the number $\varphi$ of the iterative refinement in Section~\ref{sec:refinement}, where the correction is computed by GMRES: this is the method of Carson and Higham \cite{CH17}. The factors alone give $\varphi=\frac\theta{1-\theta}$, and each iteration of GMRES multiplies it by the same number. The estimate $(1+\eta)(1+\theta)$ also holds for $\theta\ge1$, where the refinement with the factors alone may not converge. In the plane, for $A$ and $M$ diagonal with relative errors $\theta$ and $-\theta$, the estimate $\frac{1+\theta}{1-\theta}$ is attained for every condition number of $A$.
+\end{remark}
+
+\subsection{Residuals computed by recurrences}\label{sec:residualgap}
+The conjugate gradients and many other methods update the approximation and its residual with the same corrections, $x_{j+1}=x_j+s_j$ and $r_{j+1}=r_j-As_j$, where $s_j=\alpha_jp_j$. In exact arithmetic $r_j=b-Ax_j$. With rounding errors $r_j$ often goes to zero while the true residual does not. In this section nothing is assumed on the corrections, which can have any error.
+\begin{theorem}[The residual gap is a sum]\lean{residual_gap_eq}
+Let $A$ be linear between two modules. For any sequences $x_j$, $s_j$, $r_j$
+\[b-Ax_k-r_k=b-Ax_0-r_0-\sum_{j<k}\Bigl(A\bigl(x_{j+1}-(x_j+s_j)\bigr)+\bigl(r_{j+1}-(r_j-As_j)\bigr)\Bigr).\]
+\end{theorem}
+\begin{proof}
+Induction on $k$: the terms in $s_j$ cancel.
+\mathlib{Finset.sum_range_succ}
+\end{proof}
+\begin{theorem}[Greenbaum]\lean{norm_residual_gap_le, norm_residual_gap_le_of_norm_le}\label{thm:residualgap}
+Let $A:V\to W$ be linear and bounded between normed spaces and, for $j<k$,
+\[\norm{x_{j+1}-(x_j+s_j)}\le u\norm{x_j}+v\norm{s_j},\qquad\norm{r_{j+1}-(r_j-As_j)}\le u'\norm{r_j}+w_j\norm{s_j},\]
+with $u',w_j\ge0$. Then
+\[\norm{b-Ax_k-r_k}\le(1+u')^k\Bigl(\norm{b-Ax_0-r_0}+\sum_{j<k}\bigl(\norm A(u\norm{x_j}+v\norm{s_j})+u'\norm{b-Ax_j}+w_j\norm{s_j}\bigr)\Bigr).\]
+If moreover $u\ge0$, $0\le v<1$, $w_j=w$ for every $j$, $\norm{x_j}\le X$ for $j\le k$ and $\norm{b-Ax_j}\le D$ for $j<k$, then
+\[\norm{b-Ax_k-r_k}\le(1+u')^k\Bigl(\norm{b-Ax_0-r_0}+k\Bigl(\norm AuX+u'D+(\norm Av+w)\frac{2+u}{1-v}X\Bigr)\Bigr).\]
+\end{theorem}
+\begin{proof}
+Let $g_j$ be the norm of the gap. As $\norm{r_j}\le\norm{b-Ax_j}+g_j$, one has $g_{j+1}\le(1+u')g_j+c_j$, where $c_j$ is the term of the sum. For the second part $\norm{s_j}\le\norm{x_{j+1}}+\norm{x_j}+u\norm{x_j}+v\norm{s_j}$.
+\uses{norm_residual_gap_le}
+\mathlib{ContinuousLinearMap.le_opNorm, one_le_pow₀, Finset.sum_le_card_nsmul}
+\end{proof}
+\begin{lemma}\lean{abs_float_axpy_sub_le}
+If $\abs\varepsilon,\abs\delta\le u$, then $\abs{(x+t(1+\varepsilon))(1+\delta)-(x+t)}\le u\abs x+((1+u)^2-1)\abs t$.
+\end{lemma}
+\begin{proof}
+The left side is $\abs{\delta x+(\varepsilon+\delta+\varepsilon\delta)t}$.
+\mathlib{abs_add_le, abs_mul}
+\end{proof}
+\begin{corollary}[Two precisions]\lean{norm_residual_gap_float_le}
+Let $A$ be a matrix with $n$ columns and, for $j<k$ and every component,
+\[\abs{q_j-Ap_j}\le\gamma\abs A\abs{p_j},\quad x_{j+1}=\bigl(x_j+\alpha_jp_j(1+\varepsilon)\bigr)(1+\delta),\quad r_{j+1}=\bigl(r_j-\alpha_jq_j(1+\varepsilon')\bigr)(1+\delta'),\]
+where $\abs\varepsilon,\abs\delta,\abs{\varepsilon'},\abs{\delta'}\le u$ depend on $j$ and on the component, and $(1+u)^2<2$. In the maximum norm, with $X$ and $D$ as in Theorem~\ref{thm:residualgap},
+\[\norm{b-Ax_k-r_k}\le(1+u)^k\Bigl(\norm{b-Ax_0-r_0}+k\Bigl(u(\norm AX+D)+\bigl((1+u)^2(2+\gamma)-2\bigr)\frac{2+u}{2-(1+u)^2}\norm AX\Bigr)\Bigr).\]
+\end{corollary}
+\begin{proof}
+By the lemma the theorem holds with $u'=u$, $v=(1+u)^2-1$ and $w=\bigl((1+u)^2(1+\gamma)-1\bigr)\norm A$.
+\uses{norm_residual_gap_le_of_norm_le, abs_float_axpy_sub_le, abs_mulVec_le, norm_map_abs}
+\mathlib{Matrix.linfty_opNorm_eq_opNorm, Matrix.linfty_opNorm_mulVec, pi_norm_le_iff_of_nonneg, norm_le_pi_norm}
+\end{proof}
+\begin{remark}
+Since $\norm{b-Ax_k}\le\norm{r_k}+\norm{b-Ax_k-r_k}$, the last bound is the attainable accuracy of the method \cite{Gr97}: the errors are added, without amplification, and they are proportional to the largest iterate and not to the solution. For products with the roundoff $v$ one can take $\gamma=\frac{nv}{1-nv}$. At first order the coefficient of $k\norm AX$ is $9u+2\gamma$, so the lowest precision decides, in contrast with the iterative refinement (Section~\ref{sec:refinement}), where the residual is computed from its definition. The same can be done here in some steps \cite{VY00}, \cite{CD14}: the theorem holds from the last of them, and $k$ is the number of the steps after it. In the form with the sum the errors $w_j$ of the products can increase while the corrections $s_j$ decrease. In the methods with other recurrences, for instance for the products $Ap_j$, the errors can also be amplified \cite{CYAGV18}.
+\end{remark}
+
+\subsection{Inexact products and variable preconditioners}\label{sec:inexactkrylov}
+\begin{theorem}[Coefficients of a least squares problem]\lean{mul_abs_coeff_le}\label{thm:lscoeff}
+Let $p_1,\dots,p_m$ and $r$ be vectors of a real inner product space $W$, let $y$ minimize $\norm{\sum_jy_jp_j-r}$, and $\sigma\abs{z_i}\le\norm{\sum_jz_jp_j}$ for every $z\in\mathbb R^m$. If $c_i=0$, then $\sigma\abs{y_i}\le\norm{\sum_jc_jp_j-r}$.
+\end{theorem}
+\begin{proof}
+The residual of $y$ is orthogonal to the vectors $p_j$, so $\norm{\sum_jc_jp_j-r}^2=\norm{\sum_jy_jp_j-r}^2+\norm{\sum_j(c_j-y_j)p_j}^2$, and the last norm is at least $\sigma\abs{c_i-y_i}$.
+\uses{norm_sub_le_iff_inner_eq_zero, norm_sub_sq_eq_of_inner_eq_zero}
+\mathlib{Fintype.linearCombination}
+\end{proof}
+The best $\sigma$ is the distance of $p_i$ from the span of the other vectors.
+\begin{theorem}[GMRES with inexact products: Simoncini and Szyld, van den Eshof and Sleijpen]\lean{norm_residual_inexact_gmres_le}
+Let $A:V\to W$ be linear, $v_i\in V$ the stored basis, $p_i\in W$ the computed products by $A$, $x_0\in V$ and $r\in W$ the computed residual of $x_0$. Let $y$ minimize $\norm{\sum_jy_jp_j-r}$, let $\sigma_i>0$ be as in Theorem~\ref{thm:lscoeff}, and let $\norm{\sum_jc_jp_j-r}\le\rho_i$ for some $c$ with $c_i=0$. If $\rho_i\norm{p_i-Av_i}\le\sigma_i\tau_i$ for every $i$, then
+\[\Bigl\lVert b-A\Bigl(x_0+\sum_jy_jv_j\Bigr)\Bigr\rVert\le\Bigl\lVert\sum_jy_jp_j-r\Bigr\rVert+\norm{b-Ax_0-r}+\sum_i\tau_i.\]
+\end{theorem}
+\begin{proof}
+The true residual is the computed one, $r-\sum_jy_jp_j$, plus $b-Ax_0-r$ and $\sum_jy_j(p_j-Av_j)$. By Theorem~\ref{thm:lscoeff} $\sigma_i\abs{y_i}\norm{p_i-Av_i}\le\rho_i\norm{p_i-Av_i}$.
+\uses{mul_abs_coeff_le}
+\mathlib{norm_add₃_le, norm_sum_le}
+\end{proof}
+\begin{lemma}\lean{mul_abs_le_norm_sum_of_orthonormal}
+Let the vectors $v_i$ be orthonormal, $a\norm x\le\norm{Ax}$ for every $x$, and $\sum_i\norm{p_i-Av_i}^2\le\varphi^2$ with $0\le\varphi\le a$. Then one can take $\sigma_i=a-\varphi$.
+\end{lemma}
+\begin{proof}
+Let $x=\sum_jz_jv_j$. Then $\abs{z_i}\le\norm x$, and $\norm{\sum_jz_jp_j}\ge\norm{Ax}-\sum_j\abs{z_j}\norm{p_j-Av_j}\ge(a-\varphi)\norm x$ by the inequality of Cauchy and Schwarz.
+\mathlib{Orthonormal.inner_sum, Finset.sum_mul_sq_le_sq_mul_sq, Finset.single_le_sum}
+\end{proof}
+\begin{remark}
+In GMRES the vectors are computed in order, and $\rho_i$ can be the computed residual before the product $i$. Hence the error allowed in this product is inversely proportional to the residual: when the residual is smaller by six digits, the products need six digits less \cite{SS03}, \cite{ES04}. The basis can have any loss of orthogonality, which has an effect on the constants $\sigma_i$ only. The theorem compares the two residuals; it says nothing on the speed, that is on the computed one. In the plane, for $A=I$, $b=(1,\varepsilon)$ and the relative error $\delta$ in the second product, the bound is attained.
+\end{remark}
+In the next results $A:H\to H$ is symmetric with $(Ax,x)\ge0$, $H$ is a real inner product space, $e$ is the error, so that $Ae$ is the residual, and $\norm x_A^2=(Ax,x)$ is the energy.
+\begin{theorem}[One step of the flexible conjugate gradients]\lean{energy_flexible_step_le}\label{thm:flexiblestep}
+Let $(Ae,q)=0$, $p=z+\beta q$ with $(Ap,q)=0$, and $\alpha(Ap,p)=(Ae,p)$. Then $(A(e-\alpha p),p)=0$, and $\norm{e-\alpha p}_A\le\norm{e-(cz+dq)}_A$ for all $c,d\in\mathbb R$.
+\end{theorem}
+\begin{proof}
+$A(e-\alpha p)$ is orthogonal to $p$ and $q$, hence to $w=(\alpha-c)p+(c\beta-d)q$, and $e-(cz+dq)=e-\alpha p+w$.
+\mathlib{LinearMap.IsSymmetric}
+\end{proof}
+\begin{theorem}[Variable preconditioners: Golub and Ye, Notay]\lean{flexible_cg_energy_le}
+Let $p_0=z_0$ and, for $k\ge0$, $e_{k+1}=e_k-\alpha_kp_k$, $\alpha_k(Ap_k,p_k)=(Ae_k,p_k)$, $p_{k+1}=z_{k+1}+\beta_kp_k$ with $(Ap_{k+1},p_k)=0$. If $\norm{e_k-z_k}_A\le\theta\norm{e_k}_A$ for every $k$, then $\norm{e_n}_A\le\theta^n\norm{e_0}_A$.
+\end{theorem}
+\begin{proof}
+Theorem~\ref{thm:flexiblestep} with $c=1$ and $d=0$; its first part gives the orthogonality needed in the following step.
+\uses{energy_flexible_step_le}
+\end{proof}
+\begin{theorem}[Errors of the step length]\lean{energy_inexact_step_le}
+If $\alpha(Ap,p)=(Ae,p)$ and $\abs{\alpha'-\alpha}\le\delta\abs\alpha$, then $\norm{e-\alpha'p}_A^2\le\norm{e-\alpha p}_A^2+\delta^2\norm e_A^2$.
+\end{theorem}
+\begin{proof}
+$\norm{e-tp}_A^2$ is a parabola in $t$ with minimum at $\alpha$: the difference is $(\alpha'-\alpha)^2(Ap,p)\le\delta^2\alpha^2(Ap,p)$, and $\alpha^2(Ap,p)=\norm e_A^2-\norm{e-\alpha p}_A^2$.
+\mathlib{LinearMap.IsSymmetric}
+\end{proof}
+\begin{remark}
+Here $z_k$ is the preconditioned residual, an approximation of $e_k=A\inv r_k$. It can come from a multigrid cycle or from a factorization in low precision, different at each step: only its relative error $\theta$ matters, and $\theta=\frac12$ already gives one binary digit per step. These are bounds for one step, and in general the method is faster \cite{GY99}, \cite{No00}; they do not contain the rounding errors in the recurrences, which are in Section~\ref{sec:residualgap}. For the steepest descent with eigenvalues between $1$ and $9$ the energy is multiplied by $0.64$, and by $0.6401$ if the step length has a relative error of one percent.
 \end{remark}
 
 \section{Perturbation of eigenvalues}
@@ -9717,5 +9821,13 @@ Theorem 15.6.
 \bibitem{CH17} E. Carson, N. J. Higham, \emph{A new analysis of iterative refinement and its application to accurate solution of ill-conditioned sparse linear systems}, SIAM J. Sci. Comput. 39 (2017), no. 6, A2834--A2856, doi:10.1137/17M1122918.
 \bibitem{Ti01} F. Tisseur, \emph{Newton's method in floating point arithmetic and iterative refinement of generalized eigenvalue problems}, SIAM J. Matrix Anal. Appl. 22 (2001), no. 4, 1038--1057, doi:10.1137/S0895479899359837.
 \bibitem{DES82} R. S. Dembo, S. C. Eisenstat, T. Steihaug, \emph{Inexact Newton methods}, SIAM J. Numer. Anal. 19 (1982), no. 2, 400--408, doi:10.1137/0719025.
+\bibitem{Gr97} A. Greenbaum, \emph{Estimating the attainable accuracy of recursively computed residual methods}, SIAM J. Matrix Anal. Appl. 18 (1997), no. 3, 535--551, doi:10.1137/S0895479895284944.
+\bibitem{VY00} H. A. van der Vorst, Q. Ye, \emph{Residual replacement strategies for Krylov subspace iterative methods for the convergence of true residuals}, SIAM J. Sci. Comput. 22 (2000), no. 3, 835--852, doi:10.1137/S1064827599353865.
+\bibitem{CD14} E. Carson, J. Demmel, \emph{A residual replacement strategy for improving the maximum attainable accuracy of $s$-step Krylov subspace methods}, SIAM J. Matrix Anal. Appl. 35 (2014), no. 1, 22--43, doi:10.1137/120893057.
+\bibitem{CYAGV18} S. Cools, E. F. Yetkin, E. Agullo, L. Giraud, W. Vanroose, \emph{Analyzing the effect of local rounding error propagation on the maximal attainable accuracy of the pipelined conjugate gradient method}, SIAM J. Matrix Anal. Appl. 39 (2018), no. 1, 426--450, doi:10.1137/17M1117872.
+\bibitem{SS03} V. Simoncini, D. B. Szyld, \emph{Theory of inexact Krylov subspace methods and applications to scientific computing}, SIAM J. Sci. Comput. 25 (2003), no. 2, 454--477, doi:10.1137/S1064827502406415.
+\bibitem{ES04} J. van den Eshof, G. L. G. Sleijpen, \emph{Inexact Krylov subspace methods for linear systems}, SIAM J. Matrix Anal. Appl. 26 (2004), no. 1, 125--153, doi:10.1137/S0895479802403459.
+\bibitem{GY99} G. H. Golub, Q. Ye, \emph{Inexact preconditioned conjugate gradient method with inner-outer iteration}, SIAM J. Sci. Comput. 21 (1999), no. 4, 1305--1320, doi:10.1137/S1064827597323415.
+\bibitem{No00} Y. Notay, \emph{Flexible conjugate gradients}, SIAM J. Sci. Comput. 22 (2000), no. 4, 1444--1460, doi:10.1137/S1064827599362314.
 \bibitem{MH78} D.~S.~Malkus, T.~J.~R.~Hughes, Mixed finite element methods -- reduced and selective integration techniques: a unification of concepts, \emph{Comput. Methods Appl. Mech. Engrg.} 15 (1978), 63--81, doi:10.1016/0045-7825(78)90005-1.
 \end{thebibliography}
